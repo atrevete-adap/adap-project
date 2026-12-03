@@ -4,8 +4,8 @@
 > **Institution:** E.T.S. de Ingeniería Informática — Universidad de Málaga (UMA)  
 > **Academic Year:** 2026/2027  
 > **Team:** Atrévete  
-> **Current submission:** Submission 2 — System Design (delivery date: November 17, 2026)  
-> **Previous submission:** Submission 1 — Requirements Analysis and Use Cases (delivered, week of October 20, 2026)  
+> **Current submission:** Submission 3: User Interface Design, Design Patterns, and Documentation (delivery date: December 15, 2026)  
+> **Previous submissions:** Submission 2 — System Design (delivered, November 17, 2026); Submission 1 — Requirements Analysis and Use Cases (delivered, week of October 20, 2026)  
 
 ---
 
@@ -23,13 +23,13 @@ This project models and designs an **independent, internal responsive web applic
 
 ## 2. Team Members — Group "Atrévete"
 
-| Full Name | GitHub User | Submission 1 | Submission 2 |
-| :--- | :--- | :--- | :--- |
-| **Adam Antonio Ehmidi Álvarez** | `@T00sahic` | Scrum Master | Team Member |
-| **Héctor Encinas García** | `@HecTPlay` | Team Member | Team Member |
-| **Deniz Klaastjerk Inan** | `@DenizUMA` | Team Member | Scrum Master |
-| **Víctor Navas Ramos** | `@victornr1` | Team Member | Team Member |
-| **Pablo Pérez Arcas** | `@ByCur` | Team Member | Team Member |
+| Full Name | GitHub User | Submission 1 | Submission 2 | Submission 3 |
+| :--- | :--- | :--- | :--- | :--- |
+| **Adam Antonio Ehmidi Álvarez** | `@T00sahic` | Scrum Master | Team Member | Team Member |
+| **Héctor Encinas García** | `@HecTPlay` | Team Member | Team Member | Scrum Master |
+| **Deniz Klaastjerk Inan** | `@DenizUMA` | Team Member | Scrum Master | Team Member |
+| **Víctor Navas Ramos** | `@victornr1` | Team Member | Team Member | Team Member |
+| **Pablo Pérez Arcas** | `@ByCur` | Team Member | Team Member | Team Member |
 
 - **Project Board (GitHub Projects):** [ADAP - Atrévete](https://github.com/orgs/atrevete-adap/projects)
 - **Workflow:** every change reaches `main` through a pull request reviewed by another member (branch protection on `main`).
@@ -61,7 +61,30 @@ This project models and designs an **independent, internal responsive web applic
 
 ---
 
-## 4. Submission 2 — System Design (delivery date: November 17, 2026)
+## 4. Submission 3: User Interface Design, Design Patterns, and Documentation (delivery date: December 15, 2026)
+
+Status as of 03/12/2026. Work begins by addressing the Submission 2 evaluation feedback (#78–#84) alongside the Submission 3 deliverables and Scrum tracking (#85–#91).
+
+| Work Item | Issue | Status |
+| :--- | :--- | :--- |
+| Reorganize repository folders by architectural and diagram views | #78 | Open |
+| Fix physical ER diagram constraints (`invoice_number` uniqueness) | #79 | Open |
+| UML class diagram: remove invalid stereotypes, fix enums, and redesign `AnnotationTarget` | #80 | Open |
+| UML class diagram: complete core classes, fix bidirectional associations, and document views | #81 | Open |
+| Architecture & component diagram: split God components, fix interfaces, client/server boundary, and intra-layer links | #82 | Open |
+| UML sequence diagrams: add missing activation boxes and review UML notation | #83 | Open |
+| Manual cross-diagram consistency audit (ERD, Class, Component, Sequence) | #84 | Open |
+| Update README for Submission 3 | #85 | In Progress |
+| Scrum Report – Submission 3 | #86 | Open |
+| Export Submission 3 artifacts to PDF in `doc/` | #87 | Open |
+| Presentation – Submission 3 slides | #88 | Open |
+| Presentation – rehearsal with timer | #89 | Open |
+| Balls method peer evaluation – Submission 3 | #90 | Open |
+| Submit `.zip` + repo URL to Campus Virtual – Submission 3 | #91 | Open |
+
+---
+
+## 5. Submission 2 — System Design (delivered)
 
 Status as of 15/11/2026. Each artifact is tracked as an issue on the project board.
 
@@ -89,6 +112,6 @@ The feedback on Submission 1 that affects the design was applied first, in Sprin
 
 ---
 
-## 5. Submission 1 — Requirements Analysis and Use Cases (delivered)
+## 6. Submission 1 — Requirements Analysis and Use Cases (delivered)
 
 Requirements document, UML use case diagram, use case specifications and Scrum Report, exported to `doc/` and submitted in the week of October 20, 2026.
