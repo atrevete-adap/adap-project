@@ -4,7 +4,7 @@ import re, sys, os, glob
 # Usage: python3 scripts/check-design-consistency.py
 root = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 src = os.path.join(root, 'doc', 'src')
-cd = open(os.path.join(src, 'class-diagram.pu')).read()
+cd = open(os.path.join(src, 'structure-diagrams', 'class-diagram.pu')).read()
 
 # --- parse class diagram types and operations
 types = {}   # name -> {'kind','ops':{name:[nparams...]}, 'attrs':set, 'stereo'}
@@ -35,12 +35,12 @@ print(f"class diagram: {len(types)} types, {sum(len(t['ops']) for t in types.val
 problems = []
 
 # --- domain model concepts present
-dm = open(os.path.join(src, 'domain-model.pu')).read()
+dm = open(os.path.join(src, 'structure-diagrams', 'domain-model.pu')).read()
 for c in re.findall(r'^\s*class\s+(\w+)', dm, re.M):
     if c not in types: problems.append(f"[domain] concept {c} missing in class diagram")
 
 # --- component names (a sequence lifeline may be a component of #46)
-comp_names = set(re.findall(r'^\s*component\s+"([^"]+)"', open(os.path.join(src, 'component-diagram.pu')).read(), re.M))
+comp_names = set(re.findall(r'^\s*component\s+"([^"]+)"', open(os.path.join(src, 'architectural-view', 'component-diagram.pu')).read(), re.M))
 
 # --- sequence diagrams
 def split_args(s):
@@ -55,7 +55,7 @@ def split_args(s):
     out.append(buf)
     return [a for a in out if a.strip()]
 
-for f in sorted(glob.glob(os.path.join(src, 'sequence-*.pu'))):
+for f in sorted(glob.glob(os.path.join(src, 'behavioral-diagrams', 'sequence-*.pu'))):
     name = os.path.basename(f)
     txt = open(f).read()
     parts = {}
@@ -88,7 +88,7 @@ for f in sorted(glob.glob(os.path.join(src, 'sequence-*.pu'))):
                 problems.append(f"[{name}:{ln}] value {v} is not an enum value in the class diagram")
 
 # --- component diagram names vs class diagram
-comp = open(os.path.join(src, 'component-diagram.pu')).read()
+comp = open(os.path.join(src, 'architectural-view', 'component-diagram.pu')).read()
 for i in re.findall(r'^interface\s+"(\w+)"', comp, re.M):
     if i in ('Repositories','JobTrigger','SQL','PaymentsAPI','SendEmail','SendMessage') or i.endswith('API') or i.endswith('Model'):
         continue
@@ -115,13 +115,13 @@ for c,p in sorted(compdeps):
         problems.append(f"[component] {c} -> {p} is in the component diagram but not in the class diagram")
 
 # --- ER diagram (if present)
-for f in glob.glob(os.path.join(src, 'er-diagram*.pu')):
+for f in glob.glob(os.path.join(src, 'data-design', 'er-diagram*.pu')):
     print('ER diagram found:', os.path.basename(f), '(check tables against classes manually)')
 
 
 # --- controller -> port/repository calls in sequences must be declared dependencies in the class diagram
 alldeps = set(re.findall(r'^(\w+)\s+\.\.>\s+(\w+)', cd, re.M))
-for f in sorted(glob.glob(os.path.join(src, 'sequence-*.pu'))):
+for f in sorted(glob.glob(os.path.join(src, 'behavioral-diagrams', 'sequence-*.pu'))):
     txt = open(f).read(); name = os.path.basename(f)
     parts = {a: l.split(':')[-1].strip() for a, l in re.findall(r'^\s*participant\s+(\w+)\s+as\s+"([^"]+)"', txt, re.M)}
     seen = set()

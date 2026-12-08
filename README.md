@@ -38,20 +38,21 @@ This project models and designs an **independent, internal responsive web applic
 
 ## 3. Repository Structure
 
-- `doc/` — Final deliverables in PDF format.
-  - Submission 1: `requirements.pdf`, `use-case-diagram.pdf`, `use-case-specification.pdf`, `scrum-report.pdf`.
-  - Submission 2: `domain-model.pdf`, `architecture.pdf` (pattern, rationale and component diagram), `component-diagram.pdf`, `class-diagram.pdf` (seven views), `class-diagram-traceability.pdf`, `er-diagram.pdf`, `sequence-diagrams.pdf` (four scenarios) and `scrum-report-delivery-2.pdf`.
-- `doc/src/` — Editable source files:
-  - `requirements.md` — Business, User, Functional (with sub-requirements and MoSCoW priorities) and Non-Functional Requirements, contradictions and out-of-scope items.
-  - `use-case-diagram.pu` — PlantUML source of the use case diagram (overview and four views).
-  - [`use-cases/`](doc/src/use-cases/README.md) — one Cockburn-style contract per use case (UC-01 to UC-22) with an index and traceability; `use-case-specification.md` redirects to this index.
-  - `domain-model.pu` — Domain model: the main concepts of the problem domain, their attributes and associations.
-  - `architecture.md` — Architectural pattern (layered, client-server) and its rationale, the Scheduler, and the components per layer.
-  - `class-diagram.pu` and `class-diagram-traceability.md` — UML class diagram (one source, seven views) and its traceability to the use cases.
-  - `component-diagram.pu` — UML component diagram of the layered architecture.
-  - `sequence-*.pu` — UML sequence diagrams of the main use case scenarios.
-  - `scrum-report.md` — Scrum Report of Submission 1.
-  - `img/` — Exported diagram images and GitHub Projects board screenshots.
+- `doc/` — Final deliverables in PDF format, organized by view:
+  - `doc/architectural-view/` — `architecture.pdf`, `component-diagram.pdf`.
+  - `doc/structure-diagrams/` — `domain-model.pdf`, `class-diagram.pdf` (seven views), `class-diagram-traceability.pdf`.
+  - `doc/behavioral-diagrams/` — `use-case-diagram.pdf`, `use-case-specification.pdf`, `sequence-diagrams.pdf` (four scenarios).
+  - `doc/data-design/` — `er-diagram.pdf`.
+  - `doc/requirements/` — `requirements.pdf`.
+  - `doc/scrum-reports/` — `scrum-report.pdf`, `scrum-report-delivery-2.pdf`.
+- `doc/src/` — Editable source files, mirroring the same view folders:
+  - `doc/src/architectural-view/` — `architecture.md` (pattern, rationale, Scheduler and layers) and `component-diagram.pu`.
+  - `doc/src/structure-diagrams/` — `domain-model.pu`, `class-diagram.pu` (one source, seven views) and `class-diagram-traceability.md`.
+  - `doc/src/behavioral-diagrams/` — `use-case-diagram.pu`, [`use-cases/`](doc/src/behavioral-diagrams/use-cases/README.md) (Cockburn contracts UC-01 to UC-22 with index and traceability; `use-case-specification.md` redirects to this index), and `sequence-*.pu`.
+  - `doc/src/data-design/` — `er-diagram.pu`.
+  - `doc/src/requirements/` — `requirements.md` (Business, User, Functional with sub-requirements and MoSCoW priorities, Non-Functional Requirements, contradictions and out-of-scope items).
+  - `doc/src/scrum-reports/` — `scrum-report.md` (Submission 1) and `scrum-report-delivery-2.md` (Submission 2).
+  - `doc/src/img/` — Exported diagram images and GitHub Projects board screenshots.
 - `notes/` — Coordination and review notes; not part of the deliverables.
 - `scripts/validate-use-cases.cjs` — `node scripts/validate-use-cases.cjs` checks the use case contracts' structure, links and traceability against the requirements.
 - `scripts/validate-class-diagram.cjs` — `node scripts/validate-class-diagram.cjs` checks the class diagram's consistency with the domain model and the use cases.
@@ -67,14 +68,14 @@ Status as of 03/12/2026. Work begins by addressing the Submission 2 evaluation f
 
 | Work Item | Issue | Status |
 | :--- | :--- | :--- |
-| Reorganize repository folders by architectural and diagram views | #78 | Open |
+| Reorganize repository folders by architectural and diagram views | #78 | In Review |
 | Fix physical ER diagram constraints (`invoice_number` uniqueness) | #79 | Open |
 | UML class diagram: remove invalid stereotypes, fix enums, and redesign `AnnotationTarget` | #80 | Open |
 | UML class diagram: complete core classes, fix bidirectional associations, and document views | #81 | Open |
 | Architecture & component diagram: split God components, fix interfaces, client/server boundary, and intra-layer links | #82 | Open |
 | UML sequence diagrams: add missing activation boxes and review UML notation | #83 | Open |
 | Manual cross-diagram consistency audit (ERD, Class, Component, Sequence) | #84 | Open |
-| Update README for Submission 3 | #85 | In Progress |
+| Update README for Submission 3 | #85 | Done (PR #92) |
 | Scrum Report – Submission 3 | #86 | Open |
 | Export Submission 3 artifacts to PDF in `doc/` | #87 | Open |
 | Presentation – Submission 3 slides | #88 | Open |
@@ -90,17 +91,17 @@ Status as of 15/11/2026. Each artifact is tracked as an issue on the project boa
 
 | Artifact | Source (`doc/src/`) | Issue | Status |
 | :--- | :--- | :--- | :--- |
-| Domain model | `domain-model.pu` | #42 | Done |
-| Architecture pattern and rationale | `architecture.md` | #43 | Done |
-| Physical Entity-Relationship diagram | `er-diagram.pu` | #44 | Done (PR #73) |
-| UML class diagram | `class-diagram.pu`, `class-diagram-traceability.md` | #45 | Done |
-| UML component diagram | `component-diagram.pu` | #46 | Done |
-| UML sequence diagram: monthly invoice generation | `sequence-monthly-generation.pu` | #48 | Done |
-| UML sequence diagram: prepare, issue and send an invoice | `sequence-issue-invoice.pu` | #47 | Done |
-| UML sequence diagram: reconcile a payment | `sequence-reconcile-payment.pu` | #49 | Done |
-| UML sequence diagram: cancellation with debt query | `sequence-cancellation.pu` | #50 | Done (PR #75) |
-| Consistency check across the design artifacts | `scripts/check-design-consistency.py`, decisions in `class-diagram-traceability.md` (section 9) | #51 | Done (final check 15/11: 0 problems) |
-| Scrum Report (Markdown + PDF) | `scrum-report-delivery-2.md` and `doc/scrum-report-delivery-2.pdf` | #53 | Final version in PR #39 |
+| Domain model | `structure-diagrams/domain-model.pu` | #42 | Done |
+| Architecture pattern and rationale | `architectural-view/architecture.md` | #43 | Done |
+| Physical Entity-Relationship diagram | `data-design/er-diagram.pu` | #44 | Done (PR #73) |
+| UML class diagram | `structure-diagrams/class-diagram.pu`, `structure-diagrams/class-diagram-traceability.md` | #45 | Done |
+| UML component diagram | `architectural-view/component-diagram.pu` | #46 | Done |
+| UML sequence diagram: monthly invoice generation | `behavioral-diagrams/sequence-monthly-generation.pu` | #48 | Done |
+| UML sequence diagram: prepare, issue and send an invoice | `behavioral-diagrams/sequence-issue-invoice.pu` | #47 | Done |
+| UML sequence diagram: reconcile a payment | `behavioral-diagrams/sequence-reconcile-payment.pu` | #49 | Done |
+| UML sequence diagram: cancellation with debt query | `behavioral-diagrams/sequence-cancellation.pu` | #50 | Done (PR #75) |
+| Consistency check across the design artifacts | `scripts/check-design-consistency.py`, decisions in `structure-diagrams/class-diagram-traceability.md` (section 9) | #51 | Done (final check 15/11: 0 problems) |
+| Scrum Report (Markdown + PDF) | `scrum-reports/scrum-report-delivery-2.md` and `doc/scrum-reports/scrum-report-delivery-2.pdf` | #53 | Final version in PR #39 |
 
 The feedback on Submission 1 that affects the design was applied first, in Sprint 3 (#27–#38): Functional Requirements consolidated into 80 parent FRs with sub-requirements and MoSCoW priorities on the parents, User Requirements in standard format with UR → FR traceability, measurable NFRs, use case diagram notation fixes, and the Time actor replaced by the system Scheduler.
 

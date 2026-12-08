@@ -87,9 +87,9 @@ No capture of the board was taken at the Sprint 1 planning meeting, because the 
 
 #### Board Status at Sprint Retrospective
 
-![Sprint 1 retrospective: Sprint Backlog board](img/sprint1-retrospective-board.png)
+![Sprint 1 retrospective: Sprint Backlog board](../img/sprint1-retrospective-board.png)
 
-![Sprint 1 retrospective: Product Backlog table](img/sprint1-retrospective-product-backlog.png)
+![Sprint 1 retrospective: Product Backlog table](../img/sprint1-retrospective-product-backlog.png)
 
 ### Sprint 2
 
@@ -104,23 +104,23 @@ No capture of the board was taken at the Sprint 1 planning meeting, because the 
 
 #### Board Status at Sprint Planning
 
-![Sprint 2 planning: Sprint Backlog board](img/sprint2-planning-board.png)
+![Sprint 2 planning: Sprint Backlog board](../img/sprint2-planning-board.png)
 
-![Sprint 2 planning: Product Backlog table](img/sprint2-planning-product-backlog.png)
+![Sprint 2 planning: Product Backlog table](../img/sprint2-planning-product-backlog.png)
 
 #### Board Status at Sprint Retrospective
 
 Board at the Sprint 2 review and retrospective (17/10/2026):
 
-![Sprint 2 retrospective: Sprint Backlog board](img/sprint2-progress-check-board.png)
+![Sprint 2 retrospective: Sprint Backlog board](../img/sprint2-progress-check-board.png)
 
-![Sprint 2 retrospective: Product Backlog table](img/sprint2-progress-check-product-backlog.png)
+![Sprint 2 retrospective: Product Backlog table](../img/sprint2-progress-check-product-backlog.png)
 
 Board after the tasks assigned at the closing meeting were completed (18/10/2026), before the submission tasks:
 
-![End of Sprint 2: Product Backlog table filtered by Sprint 2](img/sprint2-end-sprint2-items.png)
+![End of Sprint 2: Product Backlog table filtered by Sprint 2](../img/sprint2-end-sprint2-items.png)
 
-![End of Sprint 2: full Product Backlog table](img/sprint2-end-product-backlog.png)
+![End of Sprint 2: full Product Backlog table](../img/sprint2-end-product-backlog.png)
 
 ## 4. Issues and Risks
 
