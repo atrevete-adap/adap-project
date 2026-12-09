@@ -24,7 +24,7 @@ const section = (text, heading) => {
 };
 const rows = text => text.split('\n').filter(line => /^\| /.test(line)).map(line => line.split('|').slice(1, -1).map(cell => cell.trim()));
 
-const requirements = read('doc/src/requirements.md');
+const requirements = read('doc/src/requirements/requirements.md');
 const definitions = [...requirements.matchAll(/^( *)- \*\*(FR\d+(?:\.\d+)*)\.\*\*/gm)]
   .map(m => ({ id: m[2], child: !!m[1] }));
 const defined = new Map(definitions.map(def => [def.id, def]));
@@ -37,7 +37,7 @@ for (const child of children) {
   check(defined.has(parentOf(child.id)), `${child.id}: defining parent is missing.`);
 }
 const otherDefinitions = new Set([...requirements.matchAll(/^- ((?:BR|UR|NFR)-\d+):/gm)].map(m => m[1]));
-const directory = 'doc/src/use-cases';
+const directory = 'doc/src/behavioral-diagrams/use-cases';
 const names = fs.readdirSync(path.join(root, directory));
 check(names.every(name => name === 'README.md' || /^UC-\d{2}\.md$/.test(name)), 'Unexpected file in use-cases directory.');
 const contracts = names.filter(name => /^UC-\d{2}\.md$/.test(name)).sort().map(name => {
@@ -53,7 +53,7 @@ check(same(inventory.flatMap(row => ucRefs(row[0])), ids), 'Inventory IDs differ
 check(inventory.length === contracts.length, 'Inventory has duplicate or missing rows.');
 const active = [
   ['README.md', read('README.md')],
-  ['doc/src/use-case-specification.md', read('doc/src/use-case-specification.md')],
+  ['doc/src/behavioral-diagrams/use-case-specification.md', read('doc/src/behavioral-diagrams/use-case-specification.md')],
   [`${directory}/README.md`, index],
   ['notes/delivery2-use-case-handoff.md', read('notes/delivery2-use-case-handoff.md')],
   ...contracts.map(uc => [uc.file, uc.text])

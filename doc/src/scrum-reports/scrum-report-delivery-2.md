@@ -129,15 +129,15 @@ The Submission 2 design and delivery tasks were created on 28/10 in the product 
 
 #### Board Status at Sprint Planning
 
-![Sprint 3 planning: Sprint Backlog board](img/sprint3-planning-board.png)
+![Sprint 3 planning: Sprint Backlog board](../img/sprint3-planning-board.png)
 
-![Sprint 3 planning: Product Backlog table](img/sprint3-planning-product-backlog.png)
+![Sprint 3 planning: Product Backlog table](../img/sprint3-planning-product-backlog.png)
 
 #### Board Status at Sprint Retrospective
 
-![Sprint 3 retrospective: Sprint Backlog board](img/sprint3-retrospective-board.png)
+![Sprint 3 retrospective: Sprint Backlog board](../img/sprint3-retrospective-board.png)
 
-![Sprint 3 retrospective: Product Backlog table](img/sprint3-retrospective-product-backlog.png)
+![Sprint 3 retrospective: Product Backlog table](../img/sprint3-retrospective-product-backlog.png)
 
 ### Sprint 4
 
@@ -152,15 +152,15 @@ The Submission 2 design and delivery tasks were created on 28/10 in the product 
 
 #### Board Status at Sprint Planning
 
-![Sprint 4 planning: Sprint Backlog board](img/sprint4-planning-board.png)
+![Sprint 4 planning: Sprint Backlog board](../img/sprint4-planning-board.png)
 
-![Sprint 4 planning: Product Backlog table](img/sprint4-planning-product-backlog.png)
+![Sprint 4 planning: Product Backlog table](../img/sprint4-planning-product-backlog.png)
 
 #### Board Status at Sprint Retrospective
 
-![Sprint 4 retrospective: Sprint Backlog board](img/sprint4-retrospective-board.png)
+![Sprint 4 retrospective: Sprint Backlog board](../img/sprint4-retrospective-board.png)
 
-![Sprint 4 retrospective: Product Backlog table](img/sprint4-retrospective-product-backlog.png)
+![Sprint 4 retrospective: Product Backlog table](../img/sprint4-retrospective-product-backlog.png)
 
 ### Sprint 5
 
@@ -175,17 +175,17 @@ The Submission 2 design and delivery tasks were created on 28/10 in the product 
 
 #### Board Status at Sprint Planning
 
-![Sprint 5 planning: Sprint Backlog board](img/sprint5-planning-board.png)
+![Sprint 5 planning: Sprint Backlog board](../img/sprint5-planning-board.png)
 
-![Sprint 5 planning: Product Backlog table](img/sprint5-planning-product-backlog.png)
+![Sprint 5 planning: Product Backlog table](../img/sprint5-planning-product-backlog.png)
 
 The Product Backlog table above shows the board after Sprint 4 was closed and Sprint 5 was planned on 11/11, so it is the same view as the Sprint 4 retrospective table.
 
 #### Board Status at Sprint Retrospective
 
-![Sprint 5 retrospective: Sprint Backlog board](img/sprint5-retrospective-board.png)
+![Sprint 5 retrospective: Sprint Backlog board](../img/sprint5-retrospective-board.png)
 
-![Sprint 5 retrospective: Product Backlog table](img/sprint5-retrospective-product-backlog.png)
+![Sprint 5 retrospective: Product Backlog table](../img/sprint5-retrospective-product-backlog.png)
 
 ## 4. Issues and Risks
 

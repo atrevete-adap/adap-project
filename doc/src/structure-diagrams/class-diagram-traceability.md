@@ -1,24 +1,24 @@
 # Class Diagram Traceability
 
-Companion to [class-diagram.pu](class-diagram.pu) (#45). The matrix shows which classes and operations carry the main success scenario of each [use case contract](use-cases/README.md). It describes a design; no application has been implemented or tested. `node scripts/validate-class-diagram.cjs` checks that every operation cited below exists with the same name in the diagram.
+Companion to [class-diagram.pu](class-diagram.pu) (#45). The matrix shows which classes and operations carry the main success scenario of each [use case contract](../behavioral-diagrams/use-cases/README.md). It describes a design; no application has been implemented or tested. `node scripts/validate-class-diagram.cjs` checks that every operation cited below exists with the same name in the diagram.
 
 ## 1. Reading the diagram
 
 - **Base.** The 15 concepts of [domain-model.pu](domain-model.pu) keep their names, attributes and association multiplicities. The domain model is not changed by this diagram.
-- **Layers.** Names follow the architecture in [architecture.md](architecture.md) (#43, merged in PR #64): controllers coordinate and check permissions, entities hold the business rules, and the domain declares ports that infrastructure adapters implement.
+- **Layers.** Names follow the architecture in [architecture.md](../architectural-view/architecture.md) (#43, merged in PR #64): controllers coordinate and check permissions, entities hold the business rules, and the domain declares ports that infrastructure adapters implement.
 - **`ctx: ExecutionContext`.** The caller's identity on every protected operation: a user, an API client or the system identity used by `Scheduler`. Automatic jobs therefore pass through the same controllers and checks as people.
 - **Views.** All classes are defined once in `class-diagram.pu`. The `$VIEW` line at the top selects `all`, `core`, `customers`, `invoicing`, `governance`, `application` or `types`; no view redefines a class. Controller-to-port dependencies appear only in the `application` and `core` views.
 - **Colours.** Yellow: main entities (the domain model concepts plus `Reconciliation`). White: supporting entities and domain contracts. Blue: controllers. Green: ports. Grey: value objects and infrastructure.
 
 | View | Image | Content |
 | --- | --- | --- |
-| `core` | [class-diagram-core.png](img/class-diagram-core.png) | Summary for review and presentation: the main invoicing flow with members hidden. Labels on the dashed dependencies name the real operations. Start here. |
-| `all` | [class-diagram.png](img/class-diagram.png) | Every class and relationship except the controller-to-port dependencies. Very large: open it at full size. |
-| `customers` | [class-diagram-customers.png](img/class-diagram-customers.png) | Customers, subscriptions, annual reviews, cancellation. |
-| `invoicing` | [class-diagram-invoicing.png](img/class-diagram-invoicing.png) | Invoices, delivery, payments, reconciliations, reminders, issues. |
-| `governance` | [class-diagram-governance.png](img/class-diagram-governance.png) | Users, approvals, audit, policies, automation, reports, backups. |
-| `application` | [class-diagram-application.png](img/class-diagram-application.png) | Controllers, Scheduler, ports, adapters and their dependencies. |
-| `types` | [class-diagram-types.png](img/class-diagram-types.png) | Value objects and enumerations. |
+| `core` | [class-diagram-core.png](../img/class-diagram-core.png) | Summary for review and presentation: the main invoicing flow with members hidden. Labels on the dashed dependencies name the real operations. Start here. |
+| `all` | [class-diagram.png](../img/class-diagram.png) | Every class and relationship except the controller-to-port dependencies. Very large: open it at full size. |
+| `customers` | [class-diagram-customers.png](../img/class-diagram-customers.png) | Customers, subscriptions, annual reviews, cancellation. |
+| `invoicing` | [class-diagram-invoicing.png](../img/class-diagram-invoicing.png) | Invoices, delivery, payments, reconciliations, reminders, issues. |
+| `governance` | [class-diagram-governance.png](../img/class-diagram-governance.png) | Users, approvals, audit, policies, automation, reports, backups. |
+| `application` | [class-diagram-application.png](../img/class-diagram-application.png) | Controllers, Scheduler, ports, adapters and their dependencies. |
+| `types` | [class-diagram-types.png](../img/class-diagram-types.png) | Value objects and enumerations. |
 
 ## 2. Main scenario traceability
 
@@ -106,7 +106,7 @@ The examples below use the signed-difference convention (decision 1 in section 9
 
 ## 6. Coordination with the architecture and component diagram
 
-The architecture ([architecture.md](architecture.md), PR #64) and the component diagram ([component-diagram.pu](component-diagram.pu), PR #67) are merged and use the same names as this diagram:
+The architecture ([architecture.md](../architectural-view/architecture.md), PR #64) and the component diagram ([component-diagram.pu](../architectural-view/component-diagram.pu), PR #67) are merged and use the same names as this diagram:
 
 1. **Names used as published:** `PaymentGateway`, `CommunicationService`, `DocumentStorage`, `PdfRenderer`, `InvoiceRepository` and `Scheduler`. The grouped application components become `AccessController`, `CustomerSubscriptionController`, `InvoicingController`, `CollectionsController`, `ApprovalController`, `ReportingOperationsController`, `ConfigurationController` and `AuditBackupController`.
 2. **`PaymentGateway` naming.** The contracts state that TurbineH does not operate a payment gateway. The port is kept with its published name but only queries and verifies transactions. The team may prefer to rename it in #64.

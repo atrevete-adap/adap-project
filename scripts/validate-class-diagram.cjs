@@ -15,9 +15,9 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\
 const errors = [];
 const check = (ok, message) => { if (!ok) errors.push(message); };
 
-const source = read('doc/src/class-diagram.pu');
-const domainSource = read('doc/src/domain-model.pu');
-const trace = read('doc/src/class-diagram-traceability.md');
+const source = read('doc/src/structure-diagrams/class-diagram.pu');
+const domainSource = read('doc/src/structure-diagrams/domain-model.pu');
+const trace = read('doc/src/structure-diagrams/class-diagram-traceability.md');
 
 // Keep identifiers as declared; drop annotations that are not part of the type.
 const cleanType = text => text.replace(/\{readOnly\}/g, '').replace(/\[[^\]]*\]/g, '').trim();
@@ -186,7 +186,7 @@ check(views.includes('core'), 'The core view must be listed in the file header.'
 for (const view of views) {
   const file = view === 'all' ? 'class-diagram.png' : `class-diagram-${view}.png`;
   check(fs.existsSync(path.join(root, 'doc/src/img', file)), `View ${view}: image ${file} is missing.`);
-  check(trace.includes(`img/${file}`), `View ${view}: image ${file} is not linked from the traceability file.`);
+  check(trace.includes(`../img/${file}`), `View ${view}: image ${file} is not linked from the traceability file.`);
 }
 check([...classes.values()].some(entry => entry.tags.includes('$core')), 'No class carries the $core tag.');
 const coreBlock = source.match(/^!if \(\$VIEW == "core"\)\nhide members\n([\s\S]*?)^!endif/m);
@@ -202,7 +202,7 @@ if (coreBlock) {
 }
 
 // Traceability: one row per contract, and every cited operation must exist.
-const contracts = fs.readdirSync(path.join(root, 'doc/src/use-cases')).filter(name => /^UC-\d{2}\.md$/.test(name)).map(name => name.slice(0, -3)).sort();
+const contracts = fs.readdirSync(path.join(root, 'doc/src/behavioral-diagrams/use-cases')).filter(name => /^UC-\d{2}\.md$/.test(name)).map(name => name.slice(0, -3)).sort();
 const rows = trace.split('\n').filter(line => /^\| UC-\d{2} \|/.test(line));
 const rowIds = rows.map(row => row.match(/UC-\d{2}/)[0]);
 check(JSON.stringify(rowIds) === JSON.stringify(contracts), `Traceability rows differ from contracts: ${rowIds.join(', ')}.`);

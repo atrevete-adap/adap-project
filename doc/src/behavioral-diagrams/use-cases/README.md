@@ -1,10 +1,10 @@
 # Use Case Specifications
 
-The editable Submission 2 contracts are listed below. The requirement source is [requirements.md](../requirements.md); counts and coverage are derived from its definitions by `node scripts/validate-use-cases.cjs`. These are expected behaviours, not evidence of an implemented application or executed application tests.
+The editable Submission 2 contracts are listed below. The requirement source is [requirements.md](../../requirements/requirements.md); counts and coverage are derived from its definitions by `node scripts/validate-use-cases.cjs`. These are expected behaviours, not evidence of an implemented application or executed application tests.
 
 ## 1. Scope, actors and shared rules
 
-TurbineH is an independent internal invoicing and collections application. Customers and the accounting firm receive documents or support externally; neither has an application account. Payment and communication providers may be simulated. `E p. n` denotes the supplied 18-page extended client transcript. The current [requirements](../requirements.md), including the remaining C1-C4, C6 and C11 interpretations, functional sub-requirements and Out of Scope, define the baseline; client-review caveats remain in force.
+TurbineH is an independent internal invoicing and collections application. Customers and the accounting firm receive documents or support externally; neither has an application account. Payment and communication providers may be simulated. `E p. n` denotes the supplied 18-page extended client transcript. The current [requirements](../../requirements/requirements.md), including the remaining C1-C4, C6 and C11 interpretations, functional sub-requirements and Out of Scope, define the baseline; client-review caveats remain in force.
 
 | Actor | Capability |
 | --- | --- |
@@ -85,7 +85,7 @@ This is the authoritative correspondence for the textual split in #35. Existing 
 
 ## 4. Contract relationships
 
-The diagram source and exports remain owned by Adam and currently describe the prior 18-case model. They must be synchronised before this draft PR is ready. The [handoff](../../../notes/delivery2-use-case-handoff.md) lists actors, triggers and the changes required for the overview and views. A normal workflow handoff below is an explicit contract invocation, not a claim of a UML relationship.
+The diagram source and exports remain owned by Adam and currently describe the prior 18-case model. They must be synchronised before this draft PR is ready. The [handoff](../../../../notes/delivery2-use-case-handoff.md) lists actors, triggers and the changes required for the overview and views. A normal workflow handoff below is an explicit contract invocation, not a claim of a UML relationship.
 
 | Caller / extension | Relationship | Target / base | Functional point or condition |
 | --- | --- | --- | --- |
