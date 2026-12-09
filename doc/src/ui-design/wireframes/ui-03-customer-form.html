@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UI-03 · Customer form — new or edit (.a duplicate panel · .b status/deactivation gate) — TurbineH Wireframe</title>
+  <link rel="stylesheet" href="wireframe.css" />
+</head>
+<body>
+  <div class="artboard">
+    <header class="screen-strip">
+      <div class="screen-strip-left">
+        <span class="screen-id">UI-03</span>
+        <span class="screen-title">Customer form — new or edit (.a duplicate panel · .b status/deactivation gate)</span>
+        <span class="role-pill">Roles: OU · AD · SA (MANAGE_CUSTOMERS)</span>
+      </div>
+      <div class="trace-pills">
+        <span class="uc-pill">UC-02</span>
+        <span class="fr-pill">FR1</span><span class="fr-pill">FR1.1.1</span><span class="fr-pill">FR1.1.2</span><span class="fr-pill">FR1.3.2</span><span class="fr-pill">FR1.7</span><span class="fr-pill">FR1.8</span><span class="fr-pill">FR14.2.1</span><span class="fr-pill">FR14.2.5</span>
+      </div>
+    </header>
+    
+    <div class="app-window">
+      <div class="topbar">
+        <div class="topbar-left">
+          <div class="logo-wrap">
+            <div class="logo-box" aria-hidden="true"></div>
+            <span class="logo-name">TurbineH</span>
+          </div>
+          <div class="global-search">
+            <span>SH-1 · Search customers, tax ID, contacts, invoices…</span>
+            <span class="kbd">/</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="shell-btn primary">+ New ▾</span>
+          <span class="shell-btn">SH-3 · Jobs <span class="count-dot">1 job</span></span>
+          <span class="shell-btn">SH-2 · 🔔 <span class="count-dot alert">3</span></span>
+          <span class="user-chip">
+            <span class="avatar-circle">LP</span>
+            <span>L. Pérez</span>
+            <span class="role-tag">OU</span>
+            <span>▾</span>
+          </span>
+        </div>
+      </div>
+      <div class="app-body">
+        <aside class="sidebar">
+          <div><div class="nav-group-label">Overview</div><div class="nav-item"><span>Daily workspace</span></div></div><div><div class="nav-group-label">Customers</div><div class="nav-item active"><span>Directory</span></div></div><div><div class="nav-group-label">Invoicing</div><div class="nav-item"><span>Invoices</span></div></div><div><div class="nav-group-label">Collections</div><div class="nav-item"><span>Reconciliation</span></div><div class="nav-item"><span>Issues</span><span class="count-dot">4</span></div></div><div><div class="nav-group-label">Governance</div><div class="nav-item"><span>Approvals</span><span class="count-dot">3</span></div></div><div class="nav-hidden-note"><strong>P4 · Capability view (OU):</strong> OU role hides Import CSV, Finance, Staff, Configuration, Audit & Backup.</div>
+        </aside>
+        <main class="main">
+          
+          <div class="breadcrumb-row">
+            <span>Customers › Directory › New customer</span>
+            <span class="help-link">? Help · Manual §UI-03</span>
+          </div>
+          
+  <div class="page-header">
+    <div>
+      <div class="region-bar"><span class="callout">1</span><span class="region-label">FORM HEADER &amp; AUTOSAVE (FR14.2.5)</span></div>
+      <h1 class="page-title">New customer <span class="chip chip-gray">● Draft · Saved 10:42:31 · auto-saves every 30 s</span></h1>
+      <p class="page-subtitle"><strong>*</strong> required to issue invoices · <strong>◦</strong> recommended (UC-02 5a)</p>
+    </div>
+    <div class="btn-row">
+      <span class="callout">6</span>
+      <span class="btn">Cancel</span>
+      <span class="btn btn-primary">Save customer</span>
+    </div>
+  </div>
+
+  <div class="grid-main-side">
+    <div style="display:flex; flex-direction:column; gap:11px;">
+      <!-- Company Block -->
+      <div class="card">
+        <div class="card-title"><span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">2</span> Company &amp; tax identification</span><span class="wire-note">Country-aware hint · NO Spanish-only mask</span></div>
+        <div class="form-grid">
+          <div class="field"><span class="label">Trading name <span class="req">*</span></span><div class="input">NordWind</div></div>
+          <div class="field"><span class="label">Legal name <span class="req">*</span></span><div class="input">NordWind Industrial GmbH</div></div>
+          <div class="field">
+            <span class="label">Tax ID <span class="req">*</span></span>
+            <div class="input mono">DE298451209</div>
+            <span class="hint">Format checked per country; duplicate check runs on blur (no click).</span>
+          </div>
+          <div class="field"><span class="label">Country <span class="req">*</span> <span class="rec">(pre-filled)</span></span><div class="select">Germany (DE) ▾</div></div>
+          <div class="field full"><span class="label">Tax address <span class="req">*</span></span><div class="input">Hafenstraße 44, 20457 Hamburg, Germany</div></div>
+          <div class="field"><span class="label">Working currency <span class="req">*</span> <span class="rec">(pre-filled)</span></span><div class="select">EUR (€) ▾</div></div>
+          <div class="field"><span class="label">Business area &amp; tags <span class="rec">◦</span></span><div class="input">Renewables · [Wind ×] [DACH ×]</div></div>
+        </div>
+      </div>
+
+      <!-- Contacts Block -->
+      <div class="card">
+        <div class="card-title">
+          <span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">3</span> Contact persons (1 billing block open by default)</span>
+          <div class="btn-row">
+            <span class="btn btn-sm">Link existing contact (FR1.1.2)</span>
+            <span class="btn btn-sm">+ Add contact</span>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="field"><span class="label">Full name <span class="req">*</span></span><div class="input">Hannah Weber</div></div>
+          <div class="field"><span class="label">Email <span class="req">*</span></span><div class="input">billing@nordwind.de</div></div>
+          <div class="field"><span class="label">Phone <span class="rec">◦</span></span><div class="input">+49 40 5550192</div></div>
+          <div class="field"><span class="label">Language <span class="req">*</span></span><div class="select">English (EN) ▾</div></div>
+          <div class="field full">
+            <span class="label">Contact roles <span class="req">*</span></span>
+            <div class="btn-row">
+              <span class="tag">☐ Purchasing</span>
+              <span class="tag" style="border-color:var(--ink);font-weight:700;">☑ Billing administration</span>
+              <span class="tag" style="border-color:var(--ink);font-weight:700;">☑ Collections</span>
+            </div>
+          </div>
+          <div class="field full">
+            <span class="label">WhatsApp channel consent</span>
+            <div class="btn-row">
+              <span class="tag" style="border-color:var(--ink);font-weight:700;">☑ Explicit WhatsApp consent recorded</span>
+              <div class="input" style="flex:1;">+49 170 5550192</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Sticky Summary + Status (Edit mode) -->
+    <div style="display:flex; flex-direction:column; gap:11px;">
+      <div class="card-alt">
+        <div class="card-title"><span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">5</span> What will happen (FR14.2.2)</span><span class="inset-tag">UC-02 step 8</span></div>
+        <div class="checklist">
+          <div class="check-row"><span>Tax readiness for invoicing</span><span class="chip chip-green">✓ Complete</span></div>
+          <div class="check-row"><span>Duplicate tax ID check</span><span class="chip chip-green">✓ No match</span></div>
+          <div class="check-row"><span>Billing recipient eligible</span><span class="chip chip-green">✓ 1 Email + WA</span></div>
+          <div class="check-row"><span>Initial status</span><span class="chip chip-blue">● Active</span></div>
+        </div>
+        <p class="hint" style="margin:8px 0 0;">Saving creates the customer record and opens UI-04. No invoice or external email is sent yet.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">4</span> Status (edit mode only)</span><span class="inset-tag">UC-02 8a·8b</span></div>
+        <div class="field" style="margin-bottom:8px;">
+          <span class="label">CustomerStatus</span>
+          <div class="select">Active ▾</div>
+        </div>
+        <div class="banner banner-amber" style="margin-bottom:6px;">
+          <span><strong>8a preview:</strong> Administratively blocked → no new invoices; existing debt stays in collection.</span>
+        </div>
+        <span class="btn btn-danger btn-sm">Deactivate customer… (.b)</span>
+      </div>
+    </div>
+  </div>
+        </main>
+      </div>
+    </div>
+    
+  <section class="insets-section">
+    <div class="insets-header">
+      <div class="region-bar" style="margin:0;"><span class="region-label">SUB-VIEWS (.a DUPLICATE · .b DEACTIVATE) &amp; ERROR INSETS</span></div>
+    </div>
+    <div class="insets-grid cols-4">
+      <div class="inset-box">
+        <div class="inset-title"><span>UI-03.a · Duplicate tax ID (AMBER)</span><span class="inset-tag">UC-02 6a · FR1.8</span></div>
+        <div class="banner banner-amber"><span>⚠ Tax ID <strong>B12345678</strong> matches "Acme Renewables S.L." (Inactive since 03/2025). <strong>Records are never merged automatically.</strong></span></div>
+        <div class="btn-row"><span class="btn btn-sm">Open record</span><span class="btn btn-sm">Reactivate</span><span class="btn btn-sm">Continue as new</span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>UI-03.b · Logical deletion gate</span><span class="inset-tag">UC-02 8b</span></div>
+        <div class="banner banner-slate"><span>🔒 Deactivating sets status to <strong>Inactive</strong>. History, issued invoices and unpaid debt are preserved.</span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Validation summary / Contact guard</span><span class="inset-tag">UC-02 5a·8c</span></div>
+        <div class="banner banner-red"><span>✕ 2 required fields missing: <u>Tax address</u>, <u>Billing email</u>. Valid input kept.</span></div>
+        <div class="muted">8c warns before removing the only billing contact.</div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Concurrency conflict / Scope lost</span><span class="inset-tag">UC-02 7a·9a</span></div>
+        <div class="banner banner-amber"><span>⚠ Changed by M. García at 10:41 — your changes were not applied. <u>Review latest</u>.</span></div>
+      </div>
+    </div>
+  </section>
+  </div>
+</body>
+</html>

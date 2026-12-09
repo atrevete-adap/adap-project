@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UI-05.c · Customer CSV import — preview & validate gate (L1/L2 commit gate) — TurbineH Wireframe</title>
+  <link rel="stylesheet" href="wireframe.css" />
+</head>
+<body>
+  <div class="artboard">
+    <header class="screen-strip">
+      <div class="screen-strip-left">
+        <span class="screen-id">UI-05.c</span>
+        <span class="screen-title">Customer CSV import — preview & validate gate (L1/L2 commit gate)</span>
+        <span class="role-pill">Roles: AD · SA (IMPORT_CUSTOMERS)</span>
+      </div>
+      <div class="trace-pills">
+        <span class="uc-pill">UC-02</span>
+        <span class="fr-pill">FR1.4.2</span><span class="fr-pill">FR1.4.3</span><span class="fr-pill">FR1.8</span><span class="fr-pill">FR14.2.2</span>
+      </div>
+    </header>
+    
+    <div class="app-window">
+      <div class="topbar">
+        <div class="topbar-left">
+          <div class="logo-wrap">
+            <div class="logo-box" aria-hidden="true"></div>
+            <span class="logo-name">TurbineH</span>
+          </div>
+          <div class="global-search">
+            <span>SH-1 · Search customers, tax ID, contacts, invoices…</span>
+            <span class="kbd">/</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="shell-btn primary">+ New ▾</span>
+          <span class="shell-btn">SH-3 · Jobs <span class="count-dot">1 job</span></span>
+          <span class="shell-btn">SH-2 · 🔔 <span class="count-dot alert">3</span></span>
+          <span class="user-chip">
+            <span class="avatar-circle">MG</span>
+            <span>M. García</span>
+            <span class="role-tag">AD</span>
+            <span>▾</span>
+          </span>
+        </div>
+      </div>
+      <div class="app-body">
+        <aside class="sidebar">
+          <div><div class="nav-group-label">Overview</div><div class="nav-item"><span>Daily workspace</span></div></div><div><div class="nav-group-label">Customers</div><div class="nav-item"><span>Directory</span></div><div class="nav-item active"><span>Import CSV</span></div></div><div><div class="nav-group-label">Invoicing</div><div class="nav-item"><span>Invoices</span></div></div><div><div class="nav-group-label">Collections</div><div class="nav-item"><span>Reconciliation</span></div><div class="nav-item"><span>Issues</span><span class="count-dot">4</span></div></div><div><div class="nav-group-label">Governance</div><div class="nav-item"><span>Approvals</span><span class="count-dot">3</span></div><div class="nav-item"><span>Finance</span></div></div><div><div class="nav-group-label">Administration</div><div class="nav-item"><span>Staff & access</span></div></div>
+        </aside>
+        <main class="main">
+          
+          <div class="breadcrumb-row">
+            <span>Customers › Import CSV › Step 3: Preview & validate</span>
+            <span class="help-link">? Help · Manual §UI-05.c</span>
+          </div>
+          
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Preview &amp; validate import <span class="chip chip-amber">⚠ Review required before commit</span></h1>
+      <p class="page-subtitle">File: <span class="mono">q4-customers-eu.csv</span> · 194 rows checked. No changes have been written yet.</p>
+    </div>
+    <div class="stepper">
+      <span class="step done">✓ 1. Upload</span><span class="step-arrow">→</span>
+      <span class="step done">✓ 2. Map</span><span class="step-arrow">→</span>
+      <span class="step current">3. Preview &amp; validate</span><span class="step-arrow">→</span>
+      <span class="step">4. Result</span>
+    </div>
+  </div>
+
+  <!-- Summary Counters -->
+  <div class="grid-4">
+    <div class="card-alt"><div class="region-bar"><span class="callout">1</span><span class="region-label">SUMMARY</span></div><strong class="mono" style="font-size:18px;">182</strong> <span class="chip chip-green">✓ Valid</span></div>
+    <div class="card-alt"><strong class="mono" style="font-size:18px;">14</strong> <span class="chip chip-blue">● Updates (diff shown)</span></div>
+    <div class="card-alt"><strong class="mono" style="font-size:18px;">9</strong> <span class="chip chip-red">✕ Errors</span></div>
+    <div class="card-alt"><strong class="mono" style="font-size:18px;">3</strong> <span class="chip chip-amber">⚠ Possible duplicate tax ID</span></div>
+  </div>
+
+  <!-- Row Validation Table -->
+  <div>
+    <div class="region-bar">
+      <span class="callout">2</span>
+      <span class="region-label">PER-ROW VALIDATION TABLE (NO SILENT OVERWRITE · NO AUTO-MERGE)</span>
+    </div>
+    <div class="table-wrap">
+      <table class="wf-table">
+        <thead>
+          <tr><th>Row</th><th>Status</th><th>Trading name</th><th>Tax ID</th><th>Action / Cell diagnostics</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="mono">2</td>
+            <td><span class="chip chip-green">✓ Valid</span></td>
+            <td>Alpine Wind AG</td>
+            <td class="mono">DE314009281</td>
+            <td>New customer · 1 billing contact (EN)</td>
+          </tr>
+          <tr class="row-selected">
+            <td class="mono">7</td>
+            <td><span class="chip chip-blue">● Update</span></td>
+            <td>Acme Renewables S.L.</td>
+            <td class="mono">B12345678</td>
+            <td><strong>Changed fields:</strong> Tax address: <em>C/ Mayor 4 → Av. Europa 18</em> (explicit diff — no silent overwrite)</td>
+          </tr>
+          <tr class="row-err">
+            <td class="mono">14</td>
+            <td><span class="chip chip-red">✕ Error</span></td>
+            <td>Solana Energy</td>
+            <td class="mono">B99887766</td>
+            <td><strong>Cell "billing_email":</strong> invalid email format ("finance@solana") · row will be rejected</td>
+          </tr>
+          <tr class="row-warn">
+            <td class="mono">29</td>
+            <td><span class="chip chip-amber">⚠ Duplicate</span></td>
+            <td>Acme Renewables Old</td>
+            <td class="mono">B12345678</td>
+            <td>Matches existing Inactive record. <strong>Left unprocessed — never auto-merged (FR1.8).</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Explicit Choice Gate -->
+  <div class="card-alt">
+    <div class="region-bar"><span class="callout">3</span><span class="region-label">COMMIT CHOICE GATE (N5 ERROR PREVENTION · WCAG 3.3.4)</span></div>
+    <div style="display:flex; flex-direction:column; gap:6px; margin-bottom:10px;">
+      <label><strong>( )</strong> Fix the source file and re-upload (recommended if errors must be included)</label>
+      <label><strong>(•)</strong> Import only the <strong>182 valid rows</strong> (9 error rows + 3 duplicate rows will be downloaded as a rejection CSV)</label>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <span class="btn">← Back to mapping</span>
+      <div class="btn-row">
+        <span class="btn">Cancel import</span>
+        <span class="btn btn-primary">Confirm import of 182 valid rows →</span>
+      </div>
+    </div>
+  </div>
+        </main>
+      </div>
+    </div>
+    
+  <section class="insets-section">
+    <div class="insets-header">
+      <div class="region-bar" style="margin:0;"><span class="region-label">DESIGN RATIONALE &amp; GUARDRAIL NOTES</span></div>
+    </div>
+    <div class="insets-grid cols-2">
+      <div class="inset-box">
+        <div class="inset-title"><span>Duplicate handling rule</span><span class="inset-tag">UC-02 3b · FR1.8</span></div>
+        <div>Duplicate tax IDs are surfaced in amber and held unprocessed; staff resolve each explicitly in UI-03.a (Open / Reactivate / Continue as new).</div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Per-row error clarity</span><span class="inset-tag">N5 · N9 · WCAG 3.3.1</span></div>
+        <div>Exact row number + column name + remediation hint are displayed before commit and exported in the rejected-rows CSV in UI-05.d.</div>
+      </div>
+    </div>
+  </section>
+  </div>
+</body>
+</html>

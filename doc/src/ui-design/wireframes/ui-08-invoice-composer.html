@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UI-08 · Invoice composer — draft mode (UC-05) & corrective mode (UC-15, reuses UC-05) — TurbineH Wireframe</title>
+  <link rel="stylesheet" href="wireframe.css" />
+</head>
+<body>
+  <div class="artboard">
+    <header class="screen-strip">
+      <div class="screen-strip-left">
+        <span class="screen-id">UI-08</span>
+        <span class="screen-title">Invoice composer — draft mode (UC-05) & corrective mode (UC-15, reuses UC-05)</span>
+        <span class="role-pill">Roles: OU · AD (CREATE_INVOICES) · Corrective mode: AD / SA (CORRECT_INVOICES)</span>
+      </div>
+      <div class="trace-pills">
+        <span class="uc-pill">UC-05</span><span class="uc-pill">UC-15</span>
+        <span class="fr-pill">FR2</span><span class="fr-pill">FR2.3.2</span><span class="fr-pill">FR2.5.1</span><span class="fr-pill">FR2.5.2</span><span class="fr-pill">FR2.9</span><span class="fr-pill">FR2.10</span><span class="fr-pill">FR11</span><span class="fr-pill">FR14.2.5</span>
+      </div>
+    </header>
+    
+    <div class="app-window">
+      <div class="topbar">
+        <div class="topbar-left">
+          <div class="logo-wrap">
+            <div class="logo-box" aria-hidden="true"></div>
+            <span class="logo-name">TurbineH</span>
+          </div>
+          <div class="global-search">
+            <span>SH-1 · Search customers, tax ID, contacts, invoices…</span>
+            <span class="kbd">/</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="shell-btn primary">+ New ▾</span>
+          <span class="shell-btn">SH-3 · Jobs <span class="count-dot">1 job</span></span>
+          <span class="shell-btn">SH-2 · 🔔 <span class="count-dot alert">3</span></span>
+          <span class="user-chip">
+            <span class="avatar-circle">MG</span>
+            <span>M. García</span>
+            <span class="role-tag">AD</span>
+            <span>▾</span>
+          </span>
+        </div>
+      </div>
+      <div class="app-body">
+        <aside class="sidebar">
+          <div><div class="nav-group-label">Overview</div><div class="nav-item"><span>Daily workspace</span></div></div><div><div class="nav-group-label">Customers</div><div class="nav-item"><span>Directory</span></div><div class="nav-item"><span>Import CSV</span></div></div><div><div class="nav-group-label">Invoicing</div><div class="nav-item active"><span>Invoices</span></div></div><div><div class="nav-group-label">Collections</div><div class="nav-item"><span>Reconciliation</span></div><div class="nav-item"><span>Issues</span><span class="count-dot">4</span></div></div><div><div class="nav-group-label">Governance</div><div class="nav-item"><span>Approvals</span><span class="count-dot">3</span></div><div class="nav-item"><span>Finance</span></div></div><div><div class="nav-group-label">Administration</div><div class="nav-item"><span>Staff & access</span></div></div>
+        </aside>
+        <main class="main">
+          
+          <div class="breadcrumb-row">
+            <span>Invoicing › Invoices › New draft</span>
+            <span class="help-link">? Help · Manual §UI-08</span>
+          </div>
+          
+  <div class="page-header">
+    <div>
+      <div class="region-bar"><span class="callout">1</span><span class="region-label">DRAFT HEADER · STEPPER · 30 S AUTOSAVE (NO NUMBER ASSIGNED YET)</span></div>
+      <h1 class="page-title">Invoice composer <span class="chip chip-gray">○ Draft · No number assigned</span> <span class="muted" style="font-size:12px;">Saved 10:44:10 · auto-saves every 30 s</span></h1>
+    </div>
+    <div class="stepper">
+      <span class="step current">1. Draft (UI-08)</span><span class="step-arrow">→</span>
+      <span class="step">2. Issue gate (UI-09)</span><span class="step-arrow">→</span>
+      <span class="step">3. Send (UI-10)</span>
+    </div>
+  </div>
+
+  <div class="grid-main-side">
+    <!-- Left: Editor Form -->
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <div class="card">
+        <div class="card-title"><span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">2</span> Customer &amp; type · <span class="callout">3</span> Terms (single currency)</span><span class="inset-tag">NFR-01 defaults</span></div>
+        <div class="form-grid">
+          <div class="field"><span class="label">Customer <span class="req">*</span> (recent first)</span><div class="select">Acme Renewables S.L. (B12345678) ▾</div></div>
+          <div class="field"><span class="label">InvoiceType <span class="req">*</span></span><div class="select">One-off ▾</div></div>
+          <div class="field"><span class="label">Currency (single, pre-filled)</span><div class="select">EUR (€) ▾</div></div>
+          <div class="field"><span class="label">Issue date / Due date (pre-filled +5d or terms)</span><div class="input mono">09/12/2026 → 24/12/2026</div></div>
+        </div>
+        <div class="hint" style="margin-top:5px;">Unusual due date outside agreed terms automatically displays an <span class="chip chip-amber">ⓘ Needs approval</span> chip.</div>
+      </div>
+
+      <!-- Line Items -->
+      <div class="card">
+        <div class="card-title">
+          <span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">4</span> Invoice lines (catalogue autocomplete · FR2.10)</span>
+          <span class="btn btn-sm">+ Add line</span>
+        </div>
+        <div class="table-wrap">
+          <table class="wf-table">
+            <thead><tr><th>Concept (catalogue autocomplete)</th><th class="num">Qty</th><th class="num">Unit price</th><th class="num">Disc.</th><th>Tax</th><th class="num">Line total</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><strong>AI Orchestration Integration Sprint</strong> <span class="tag">Catalogue</span></td>
+                <td class="num">1</td><td class="num">1,600.00</td><td class="num">0%</td><td>VAT 21% ▾</td><td class="num"><strong>1,600.00</strong></td>
+              </tr>
+              <tr>
+                <td class="muted">Type concept or pick from catalogue…</td>
+                <td class="num muted">1</td><td class="num muted">0.00</td><td class="num muted">0%</td><td class="muted">VAT 21% ▾</td><td class="num muted">0.00</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-top:8px;">
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span class="callout">8</span>
+            <span class="btn btn-danger btn-sm">Delete draft (.a)</span>
+            <span class="btn btn-sm">Save draft</span>
+            <span class="btn btn-primary">Save &amp; continue to issue →</span>
+          </div>
+          <div class="kv-list" style="text-align:right;">
+            <span class="callout" style="grid-column:1;">5</span><span class="kv-v"><strong>Totals (EUR)</strong></span>
+            <span class="kv-k">Tax base:</span><span class="kv-v mono">1,600.00 EUR</span>
+            <span class="kv-k">VAT (21%):</span><span class="kv-v mono">336.00 EUR</span>
+            <span class="kv-k"><strong>Total:</strong></span><span class="kv-v mono" style="font-size:14px;"><strong>1,936.00 EUR</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Corrective Mode Overlay Preview (UC-15) -->
+      <div class="card-alt" style="border-style:dashed; border-color:var(--ann-bd);">
+        <div class="card-title">
+          <span>Corrective mode additions (when entered from UI-10 "Create corrective invoice")</span>
+          <span class="uc-pill">UC-15</span>
+        </div>
+        <div class="banner banner-info" style="margin-bottom:7px;">
+          <span><strong>Corrective invoice for A-2026-0042</strong> (series <strong>R</strong>) — original invoice stays unchanged. <strong>This document creates no refund or payment (UC-15 8a).</strong></span>
+        </div>
+        <div class="grid-2">
+          <div>
+            <div class="label">Original lines (read-only) &amp; Required Reason <span class="req">*</span></div>
+            <div class="input" style="margin-top:3px;">Incorrect VAT rate applied on consulting line (21% → 0% EU B2B)</div>
+          </div>
+          <div class="kv-list">
+            <span class="kv-k">Original / Correction:</span><span class="kv-v mono">1,210.00 / -210.00 EUR</span>
+            <span class="kv-k">Already paid / New bal:</span><span class="kv-v mono">0.00 / 1,000.00 EUR</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Readiness Panel + Live Watermarked Preview -->
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <div class="card">
+        <div class="card-title"><span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">6</span> Readiness checks (P6: Amber warns · Red blocks)</span></div>
+        <div class="checklist">
+          <div class="check-row"><span>Customer tax data (FR2.5.1)</span><span class="chip chip-green">✓ Complete</span></div>
+          <div class="check-row" style="background:var(--st-amber-bg);border-color:var(--st-amber-bd);">
+            <span><strong>⚠ +62% vs 6-invoice avg</strong> (1,140 €)</span>
+            <span class="chip chip-amber">Warn · can continue</span>
+          </div>
+          <div class="check-row"><span>Approval threshold (FR11)</span><span class="chip chip-blue">ⓘ Not required</span></div>
+        </div>
+      </div>
+
+      <div class="doc-preview">
+        <div class="doc-watermark">DRAFT — NOT A VALID INVOICE</div>
+        <div class="region-bar"><span class="callout">7</span><span class="region-label">LIVE PREVIEW (MAPPING)</span></div>
+        <div style="display:flex; justify-content:space-between; font-size:11.5px; margin-bottom:8px;">
+          <div><strong>TurbineH S.L.</strong><div class="muted">Issuer tax ID · Logo [X]</div></div>
+          <div style="text-align:right;"><strong class="mono">DRAFT</strong><div class="muted">Number assigned on issue</div></div>
+        </div>
+        <div class="divider"></div>
+        <div style="font-size:11.5px; margin:6px 0;"><strong>Bill to:</strong> Acme Renewables S.L. · B12345678</div>
+        <div style="display:flex; justify-content:space-between; font-size:11.5px; padding:4px 0; border-top:1px solid var(--border); border-bottom:1px solid var(--border);">
+          <span>1 × AI Orchestration Integration Sprint</span><span class="mono">1,600.00 €</span>
+        </div>
+        <div style="text-align:right; margin-top:6px; font-weight:700;" class="mono">Total: 1,936.00 EUR</div>
+      </div>
+    </div>
+  </div>
+        </main>
+      </div>
+    </div>
+    
+  <section class="insets-section">
+    <div class="insets-header">
+      <div class="region-bar" style="margin:0;"><span class="region-label">STATE INSETS · UC-05 &amp; UC-15 EXTENSIONS</span></div>
+    </div>
+    <div class="insets-grid cols-4">
+      <div class="inset-box">
+        <div class="inset-title"><span>Missing tax data (RED)</span><span class="inset-tag">UC-05 4a · FR2.5.1</span></div>
+        <div class="banner banner-red"><span>✕ Missing customer tax address. Draft is still saved; issue blocked. <u>Complete customer data</u>.</span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Delete draft confirm (.a)</span><span class="inset-tag">UC-05 9b</span></div>
+        <div>"Delete this draft? <strong>No invoice number was used.</strong>" <span class="btn btn-sm btn-danger">Delete draft</span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Closed period (corrective)</span><span class="inset-tag">UC-15 4c · UC-18</span></div>
+        <div class="banner banner-red"><span>✕ Period Nov 2026 is Closed. Corrective invoice blocked unless period reopened or posted to Open period.</span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Conflict / Issued redirect</span><span class="inset-tag">UC-05 6a · 9d</span></div>
+        <div><strong>6a:</strong> Concurrent edit detected — reload latest.</div>
+        <div><strong>9d:</strong> Editing an issued invoice routes to corrective mode.</div>
+      </div>
+    </div>
+  </section>
+  </div>
+</body>
+</html>

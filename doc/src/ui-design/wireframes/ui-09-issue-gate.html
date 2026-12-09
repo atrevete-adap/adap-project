@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UI-09 · Issue gate — final preview & irreversible legal commit (L2 Norman constraint) — TurbineH Wireframe</title>
+  <link rel="stylesheet" href="wireframe.css" />
+</head>
+<body>
+  <div class="artboard">
+    <header class="screen-strip">
+      <div class="screen-strip-left">
+        <span class="screen-id">UI-09</span>
+        <span class="screen-title">Issue gate — final preview & irreversible legal commit (L2 Norman constraint)</span>
+        <span class="role-pill">Roles: OU · AD · SA (ISSUE_INVOICES)</span>
+      </div>
+      <div class="trace-pills">
+        <span class="uc-pill">UC-19</span><span class="uc-pill">UC-17</span>
+        <span class="fr-pill">FR2.4.1</span><span class="fr-pill">FR2.5</span><span class="fr-pill">FR2.6</span><span class="fr-pill">FR11</span><span class="fr-pill">FR11.2</span><span class="fr-pill">FR13.2.1</span><span class="fr-pill">FR14.4</span><span class="fr-pill">FR14.2.4</span>
+      </div>
+    </header>
+    
+    <div class="app-window">
+      <div class="topbar">
+        <div class="topbar-left">
+          <div class="logo-wrap">
+            <div class="logo-box" aria-hidden="true"></div>
+            <span class="logo-name">TurbineH</span>
+          </div>
+          <div class="global-search">
+            <span>SH-1 · Search customers, tax ID, contacts, invoices…</span>
+            <span class="kbd">/</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="shell-btn primary">+ New ▾</span>
+          <span class="shell-btn">SH-3 · Jobs <span class="count-dot">1 job</span></span>
+          <span class="shell-btn">SH-2 · 🔔 <span class="count-dot alert">3</span></span>
+          <span class="user-chip">
+            <span class="avatar-circle">MG</span>
+            <span>M. García</span>
+            <span class="role-tag">AD</span>
+            <span>▾</span>
+          </span>
+        </div>
+      </div>
+      <div class="app-body">
+        <aside class="sidebar">
+          <div><div class="nav-group-label">Overview</div><div class="nav-item"><span>Daily workspace</span></div></div><div><div class="nav-group-label">Customers</div><div class="nav-item"><span>Directory</span></div><div class="nav-item"><span>Import CSV</span></div></div><div><div class="nav-group-label">Invoicing</div><div class="nav-item active"><span>Invoices</span></div></div><div><div class="nav-group-label">Collections</div><div class="nav-item"><span>Reconciliation</span></div><div class="nav-item"><span>Issues</span><span class="count-dot">4</span></div></div><div><div class="nav-group-label">Governance</div><div class="nav-item"><span>Approvals</span><span class="count-dot">3</span></div><div class="nav-item"><span>Finance</span></div></div><div><div class="nav-group-label">Administration</div><div class="nav-item"><span>Staff & access</span></div></div>
+        </aside>
+        <main class="main">
+          
+          <div class="breadcrumb-row">
+            <span>Invoicing › Invoices › Draft › Issue gate</span>
+            <span class="help-link">? Help · Manual §UI-09</span>
+          </div>
+          
+  <div class="page-header">
+    <div>
+      <div class="region-bar"><span class="callout">1</span><span class="region-label">L2 LEGAL / FINANCIAL GATE · WCAG 3.3.4 ERROR PREVENTION</span></div>
+      <h1 class="page-title">Review &amp; issue invoice <span class="chip chip-amber">⚑ Final check before legal numbering</span></h1>
+      <p class="page-subtitle">Click #3 of NFR-01 standard issuance flow (3 navigation clicks total from UI-01).</p>
+    </div>
+    <div class="stepper">
+      <span class="step done">✓ 1. Draft (UI-08)</span><span class="step-arrow">→</span>
+      <span class="step current">2. Issue gate (UI-09)</span><span class="step-arrow">→</span>
+      <span class="step">3. Send (UI-10)</span>
+    </div>
+  </div>
+
+  <div class="grid-main-side">
+    <!-- Region 2: Final A4 Preview (NO predicted number!) -->
+    <div class="doc-preview" style="padding:18px 20px;">
+      <div class="region-bar">
+        <span class="callout">2</span>
+        <span class="region-label">FINAL A4 PREVIEW — NO PREDICTED NUMBER</span>
+        <span class="wire-note">Never predict next # (concurrent issuance could shift sequence)</span>
+      </div>
+      <div style="display:flex; justify-content:space-between; margin:10px 0 12px;">
+        <div style="display:flex; gap:10px; align-items:center;">
+          <div class="logo-box" style="width:36px;height:36px;"></div>
+          <div>
+            <strong>TurbineH Technologies S.L.</strong>
+            <div class="muted" style="font-size:11px;">CIF B88112233 · Málaga, Spain</div>
+          </div>
+        </div>
+        <div style="text-align:right;">
+          <div class="chip chip-blue">Series A · number assigned on issue</div>
+          <div class="mono muted" style="font-size:11px; margin-top:4px;">Issue date: 09/12/2026 · Due: 24/12/2026</div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div style="margin:10px 0;">
+        <div class="muted" style="font-size:11px;">BILL TO</div>
+        <strong>Acme Renewables S.L.</strong> · Tax ID <span class="mono">B12345678</span><br/>
+        <span class="muted">Av. Europa 18, 28001 Madrid, Spain · Recipient: billing@acme.es (ES)</span>
+      </div>
+      <div class="table-wrap" style="margin:10px 0;">
+        <table class="wf-table">
+          <thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Unit</th><th>Tax</th><th class="num">Amount</th></tr></thead>
+          <tbody>
+            <tr><td>AI Orchestration Integration Sprint</td><td class="num">1</td><td class="num">1,600.00 €</td><td>VAT 21%</td><td class="num">1,600.00 €</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="display:flex; justify-content:flex-end;">
+        <div class="kv-list" style="text-align:right;">
+          <span class="kv-k">Tax base:</span><span class="kv-v mono">1,600.00 EUR</span>
+          <span class="kv-k">VAT (21%):</span><span class="kv-v mono">336.00 EUR</span>
+          <span class="kv-k"><strong>Invoice total:</strong></span><span class="kv-v mono" style="font-size:15px;"><strong>1,936.00 EUR</strong></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Checklist + Consequences + Action Bar -->
+    <div style="display:flex; flex-direction:column; gap:11px;">
+      <div class="card">
+        <div class="card-title"><span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">3</span> Pre-issuance validation checklist</span></div>
+        <div class="checklist">
+          <div class="check-row"><span>Capability &amp; customer scope</span><span class="chip chip-green">✓ Verified</span></div>
+          <div class="check-row"><span>Customer &amp; issuer tax data</span><span class="chip chip-green">✓ Complete</span></div>
+          <div class="check-row"><span>Totals &amp; single currency (EUR)</span><span class="chip chip-green">✓ Valid</span></div>
+          <div class="check-row"><span>Approval gate (FR11)</span><span class="chip chip-green">✓ Not required</span></div>
+          <div class="check-row"><span>Accounting period Dec 2026</span><span class="chip chip-green">✓ Open</span></div>
+          <div class="check-row" style="background:var(--st-amber-bg);border-color:var(--st-amber-bd);">
+            <span>Deviation check (UC-19 3c)</span><span class="chip chip-amber">⚠ +62% (non-blocking)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-alt" style="border:2px solid var(--ink);">
+        <div class="card-title"><span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">4</span> Irreversible consequences (FR14.2.4)</span></div>
+        <p style="margin:0 0 8px; font-size:12px;">
+          Issuing will <strong>assign the next sequential number in Series A</strong>, <strong>generate and preserve the original PDF</strong>, and <strong>queue email dispatch to billing@acme.es</strong> (template ES v3).
+        </p>
+        <p style="margin:0; font-size:12px;">
+          <strong>Afterwards the invoice cannot be edited or deleted</strong>; any change requires a corrective invoice (UC-15).
+        </p>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <span class="callout">5</span>
+        <span class="btn">← Back to draft</span>
+        <span class="btn btn-primary" style="flex:1; padding:8px 14px;">Issue invoice</span>
+      </div>
+      <div class="hint">Double-click safe (FR14.4 / UC-19 8a): button disables as "Issuing…" and repeated requests return the existing issued invoice.</div>
+    </div>
+  </div>
+        </main>
+      </div>
+    </div>
+    
+  <section class="insets-section">
+    <div class="insets-header">
+      <div class="region-bar" style="margin:0;"><span class="region-label">STATE INSETS · APPROVAL GATE (4a–4c), BLOCKS &amp; STALE PREVIEW</span></div>
+    </div>
+    <div class="insets-grid cols-4">
+      <div class="inset-box">
+        <div class="inset-title"><span>Approval required (4a)</span><span class="inset-tag">UC-19 4a · UC-17</span></div>
+        <div>Amount exceeds threshold → primary CTA becomes <span class="btn btn-sm btn-primary">Submit for approval</span>.</div>
+        <div class="muted">4b: "Waiting for approval — not issued, not sent." · 4c: Rejected + comment.</div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Closed period block (5a)</span><span class="inset-tag">UC-19 5a · UC-18</span></div>
+        <div class="banner banner-red"><span>✕ Accounting period Nov 2026 is Closed. Issuing disabled.</span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Validation / Stale draft</span><span class="inset-tag">UC-19 2a·3a·3b</span></div>
+        <div class="banner banner-red"><span>✕ Draft changed since preview loaded. <span class="btn btn-sm">Reload preview</span></span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Success handoff → UI-10</span><span class="inset-tag">UC-19 step 11–12</span></div>
+        <div class="banner banner-green"><span>✓ <strong>A-2026-0108 issued</strong> · PDF preserved · sending queued (UC-20).</span></div>
+      </div>
+    </div>
+  </section>
+  </div>
+</body>
+</html>

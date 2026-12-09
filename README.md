@@ -43,6 +43,7 @@ This project models and designs an **independent, internal responsive web applic
   - `doc/structure-diagrams/` — `domain-model.pdf`, `class-diagram.pdf` (View Map, complete Overview and seven modular views V1–V7), `class-diagram-traceability.pdf` (Reading Guide and Traceability).
   - `doc/behavioral-diagrams/` — `use-case-diagram.pdf`, `use-case-specification.pdf`, `sequence-diagrams.pdf` (four scenarios).
   - `doc/data-design/` — `er-diagram.pdf`.
+  - `doc/ui-design/` — `ui-design.pdf` (annotated GUI wireframes traced to `UC-01`–`UC-22`, role/capability matrix, `NFR-01`/`NFR-02` rationale and out-of-scope guardrails; navigation model to be added in `#95`).
   - `doc/requirements/` — `requirements.pdf`.
   - `doc/scrum-reports/` — `scrum-report.pdf`, `scrum-report-delivery-2.pdf`.
 - `doc/src/` — Editable source files, mirroring the same view folders:
@@ -50,12 +51,16 @@ This project models and designs an **independent, internal responsive web applic
   - `doc/src/structure-diagrams/` — `domain-model.pu`, `class-diagram-view-map.pu`, `class-diagram.pu` (one source, Overview + V1–V7 modular views) and `class-diagram-traceability.md` (Reading Guide and Traceability).
   - `doc/src/behavioral-diagrams/` — `use-case-diagram.pu`, [`use-cases/`](doc/src/behavioral-diagrams/use-cases/README.md) (Cockburn contracts UC-01 to UC-22 with index and traceability; `use-case-specification.md` redirects to this index), and `sequence-*.pu`.
   - `doc/src/data-design/` — `er-diagram.pu`.
+  - `doc/src/ui-design/` — [`ui-design.md`](doc/src/ui-design/ui-design.md) and `wireframes/` (25 editable mid-fidelity HTML wireframes sharing `wireframe.css`).
   - `doc/src/requirements/` — `requirements.md` (Business, User, Functional with sub-requirements and MoSCoW priorities, Non-Functional Requirements, contradictions and out-of-scope items).
   - `doc/src/scrum-reports/` — `scrum-report.md` (Submission 1) and `scrum-report-delivery-2.md` (Submission 2).
-  - `doc/src/img/` — Exported diagram images and GitHub Projects board screenshots.
+  - `doc/src/img/` — Exported diagram images, rendered UI wireframes (`ui-*.png`), and GitHub Projects board screenshots.
 - `notes/` — Coordination and review notes; not part of the deliverables.
 - `scripts/validate-use-cases.cjs` — `node scripts/validate-use-cases.cjs` checks the use case contracts' structure, links and traceability against the requirements.
 - `scripts/validate-class-diagram.cjs` — `node scripts/validate-class-diagram.cjs` checks the class diagram's consistency with the domain model and the use cases.
+- `scripts/validate-ui-traceability.cjs` — `node scripts/validate-ui-traceability.cjs` checks `UC-01`–`UC-22` ↔ `UI-00`–`UI-18` bidirectional traceability, wireframe HTML/PNG completeness, relative links and `doc/ui-design/ui-design.pdf`.
+- `scripts/render-wireframes.cjs` — `node scripts/render-wireframes.cjs` renders all `doc/src/ui-design/wireframes/ui-*.html` files to 2x PNGs in `doc/src/img/` and verifies zero horizontal overflow on `360×800` mobile captures.
+- `scripts/export-ui-pdf.cjs` — `node scripts/export-ui-pdf.cjs` exports `doc/src/ui-design/ui-design.md` to `doc/ui-design/ui-design.pdf`.
 - `scripts/check-design-consistency.py` — `python3 scripts/check-design-consistency.py` checks that the class, component and sequence diagrams use the same classes, operations, dependencies and ports.
 - `README.md` — Project overview and documentation index.
 - `.gitignore` — Git ignore rules.
@@ -71,11 +76,11 @@ Status as of 09/12/2026. Work addresses the Submission 2 evaluation feedback (#7
 | Reorganize repository folders by architectural and diagram views | #78 | Done (PR #93) |
 | Fix physical ER diagram constraints (`invoice_number` uniqueness) | #79 | Open |
 | UML class diagram: remove invalid stereotypes, fix enums, and redesign `AnnotationTarget` | #80 | Open |
-| UML class diagram: complete core classes, fix bidirectional associations, and document views | #81 | In Review |
+| UML class diagram: complete core classes, fix bidirectional associations, and document views | #81 | Done (PR #98) |
 | Architecture & component diagram: split God components, fix interfaces, client/server boundary, and intra-layer links | #82 | Open |
 | UML sequence diagrams: add missing activation boxes and review UML notation | #83 | Open |
 | Manual cross-diagram consistency audit (ERD, Class, Component, Sequence) | #84 | Open |
-| UI: graphical user interface wireframes traced to use cases (UC-01 to UC-22) | #94 | Open |
+| UI: graphical user interface wireframes traced to use cases (UC-01 to UC-22) | #94 | In Review |
 | UI: navigation modeling diagram (screens, transitions, and guard conditions) | #95 | Open |
 | Design Patterns: integrate >=4 GoF patterns into UML class diagram and document rationale | #96 | Open |
 | Documentation: create User Manual for TurbineH (`.pdf`) | #97 | Open |

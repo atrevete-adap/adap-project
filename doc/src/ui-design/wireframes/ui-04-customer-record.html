@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UI-04 · Customer record — all-in-one view (hub + .a attachment upload) — TurbineH Wireframe</title>
+  <link rel="stylesheet" href="wireframe.css" />
+</head>
+<body>
+  <div class="artboard">
+    <header class="screen-strip">
+      <div class="screen-strip-left">
+        <span class="screen-id">UI-04</span>
+        <span class="screen-title">Customer record — all-in-one view (hub + .a attachment upload)</span>
+        <span class="role-pill">Roles: OU (assigned) · AD / SA (all)</span>
+      </div>
+      <div class="trace-pills">
+        <span class="uc-pill">UC-02</span><span class="uc-pill">UC-04</span><span class="uc-pill">UC-05</span><span class="uc-pill">UC-10</span><span class="uc-pill">UC-16</span>
+        <span class="fr-pill">FR1.2</span><span class="fr-pill">FR1.6.1</span><span class="fr-pill">FR1.6.2</span><span class="fr-pill">FR1.6.3</span><span class="fr-pill">FR12.1</span><span class="fr-pill">FR12.2</span>
+      </div>
+    </header>
+    
+    <div class="app-window">
+      <div class="topbar">
+        <div class="topbar-left">
+          <div class="logo-wrap">
+            <div class="logo-box" aria-hidden="true"></div>
+            <span class="logo-name">TurbineH</span>
+          </div>
+          <div class="global-search">
+            <span>SH-1 · Search customers, tax ID, contacts, invoices…</span>
+            <span class="kbd">/</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="shell-btn primary">+ New ▾</span>
+          <span class="shell-btn">SH-3 · Jobs <span class="count-dot">1 job</span></span>
+          <span class="shell-btn">SH-2 · 🔔 <span class="count-dot alert">3</span></span>
+          <span class="user-chip">
+            <span class="avatar-circle">MG</span>
+            <span>M. García</span>
+            <span class="role-tag">AD</span>
+            <span>▾</span>
+          </span>
+        </div>
+      </div>
+      <div class="app-body">
+        <aside class="sidebar">
+          <div><div class="nav-group-label">Overview</div><div class="nav-item"><span>Daily workspace</span></div></div><div><div class="nav-group-label">Customers</div><div class="nav-item active"><span>Directory</span></div><div class="nav-item"><span>Import CSV</span></div></div><div><div class="nav-group-label">Invoicing</div><div class="nav-item"><span>Invoices</span></div></div><div><div class="nav-group-label">Collections</div><div class="nav-item"><span>Reconciliation</span></div><div class="nav-item"><span>Issues</span><span class="count-dot">4</span></div></div><div><div class="nav-group-label">Governance</div><div class="nav-item"><span>Approvals</span><span class="count-dot">3</span></div><div class="nav-item"><span>Finance</span></div></div><div><div class="nav-group-label">Administration</div><div class="nav-item"><span>Staff & access</span></div></div>
+        </aside>
+        <main class="main">
+          
+          <div class="breadcrumb-row">
+            <span>Customers › Directory › Acme Renewables S.L.</span>
+            <span class="help-link">? Help · Manual §UI-04</span>
+          </div>
+          
+  <div class="page-header">
+    <div>
+      <div class="region-bar"><span class="callout">1</span><span class="region-label">CUSTOMER HEADER &amp; DELEGATION CONTEXT</span></div>
+      <h1 class="page-title">
+        ★ Acme Renewables S.L.
+        <span class="chip chip-green">● Active</span>
+        <span class="tag">Energy</span>
+        <span class="tag">Tier B</span>
+      </h1>
+      <p class="page-subtitle">
+        Tax ID: <span class="mono">B12345678</span> · ES · Responsible: <strong>M. García</strong> ·
+        <span class="chip chip-blue">⇄ Delegated to L. Pérez until 20/12 (UC-03)</span>
+      </p>
+    </div>
+    <div class="btn-row">
+      <span class="callout">2</span>
+      <span class="btn">Edit</span>
+      <span class="btn btn-primary">+ New invoice</span>
+      <span class="btn">Report issue</span>
+      <span class="btn">More ▾</span>
+      <span class="wire-note">More ▾: Record cancellation (AD) · Deactivate</span>
+    </div>
+  </div>
+
+  <!-- Per-currency balance strip -->
+  <div>
+    <div class="region-bar"><span class="callout">3</span><span class="region-label">BALANCES PER CURRENCY (NEVER CONVERTED · OUT OF SCOPE)</span></div>
+    <div class="grid-2">
+      <div class="card-alt" style="display:flex; justify-content:space-between; align-items:center;">
+        <div><div class="muted">EUR Balance</div><strong class="mono" style="font-size:16px;">3,630.00 EUR</strong> <span class="muted">outstanding</span></div>
+        <span class="chip chip-red">! 1,210.00 EUR Overdue</span>
+      </div>
+      <div class="card-alt" style="display:flex; justify-content:space-between; align-items:center;">
+        <div><div class="muted">USD Balance</div><strong class="mono" style="font-size:16px;">950.00 USD</strong> <span class="muted">outstanding</span></div>
+        <span class="chip chip-green">✓ 0.00 USD Overdue</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7 ARIA Tabs -->
+  <div>
+    <div class="region-bar"><span class="callout">4</span><span class="region-label">ALL-IN-ONE RECORD TABS (HUB TO UC-04 / UC-05 / UC-10 / UC-16)</span></div>
+    <div class="tabs">
+      <span class="tab">Overview</span>
+      <span class="tab">Contacts (3)</span>
+      <span class="tab">Subscription</span>
+      <span class="tab">Invoices (14)</span>
+      <span class="tab active">Timeline</span>
+      <span class="tab">Issues (1)</span>
+      <span class="tab">Notes &amp; files (4)</span>
+    </div>
+  </div>
+
+  <!-- Timeline + Notes & Files side-by-side preview -->
+  <div class="grid-main-side">
+    <div class="card">
+      <div class="card-title">
+        <span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">5</span> Business timeline (FR1.6.3)</span>
+        <div class="btn-row">
+          <span class="filter-pill">Type: All events ▾</span>
+          <span class="filter-pill">Date range ▾</span>
+        </div>
+      </div>
+      <div class="checklist">
+        <div class="check-row">
+          <span><strong>09/12 10:15</strong> · Cancellation request received via External API → task created</span>
+          <span class="chip chip-amber">● Pending</span>
+        </div>
+        <div class="check-row">
+          <span><strong>05/12 14:22</strong> · Payment TX-88213 (1,210.00 EUR) allocated to A-2026-0098</span>
+          <span class="chip chip-green">✓ Allocated</span>
+        </div>
+        <div class="check-row">
+          <span><strong>01/12 06:00</strong> · Recurring invoice A-2026-0102 issued &amp; emailed (auto run)</span>
+          <span class="chip chip-blue">● Sent</span>
+        </div>
+        <div class="check-row">
+          <span><strong>18/11 09:40</strong> · Billing contact updated by L. Pérez (billing@acme.es)</span>
+          <span class="chip chip-gray">● Record</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">6</span> Notes &amp; files (.a)</span>
+        <span class="btn btn-sm">+ Upload file (.a)</span>
+      </div>
+      <div class="banner banner-slate" style="margin-bottom:8px;">
+        <span>🔒 <strong>Internal — never sent to the customer.</strong> Downloads re-check capability &amp; use expiring links.</span>
+      </div>
+      <div class="checklist">
+        <div class="check-row">
+          <span><strong>M. García</strong> (08/12): Agreed 5-day grace review on Q4 invoice.</span>
+          <span class="tag">Internal</span>
+        </div>
+        <div class="check-row">
+          <span><strong>🔒 Admin-only</strong> (02/12): Credit risk flag from finance.</span>
+          <span class="chip chip-slate">🔒 AD/SA only</span>
+        </div>
+        <div class="check-row">
+          <span>📄 signed-msa-2026.pdf · 1.4 MB (PDF/PNG/JPG ≤ 10 MB)</span>
+          <span class="btn btn-sm">Download ↓</span>
+        </div>
+      </div>
+    </div>
+  </div>
+        </main>
+      </div>
+    </div>
+    
+  <section class="insets-section">
+    <div class="insets-header">
+      <div class="region-bar" style="margin:0;"><span class="region-label">STATE INSETS · RECORD LIFECYCLE &amp; SECURITY</span></div>
+    </div>
+    <div class="insets-grid">
+      <div class="inset-box">
+        <div class="inset-title"><span>Inactive customer banner</span><span class="inset-tag">UC-02 11a</span></div>
+        <div class="banner banner-slate"><span>🔒 This customer is <strong>Inactive</strong>. Historical invoices, payments and timeline are preserved read-only.</span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Expired attachment download link</span><span class="inset-tag">UC-16 4g</span></div>
+        <div class="banner banner-amber"><span>⚠ Download link expired for security. Access re-verified — <u>Generate fresh link</u>.</span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>No subscription configured yet</span><span class="inset-tag">UC-04 entry</span></div>
+        <div>Subscription tab empty state: "No active subscription." <span class="btn btn-sm btn-primary">Set up subscription → UI-06</span></div>
+      </div>
+    </div>
+  </section>
+  </div>
+</body>
+</html>

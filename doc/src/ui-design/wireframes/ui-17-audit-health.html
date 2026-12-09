@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UI-17 · Audit & automation health (.a health · .b runs · .c audit trail · .d event drawer) — TurbineH Wireframe</title>
+  <link rel="stylesheet" href="wireframe.css" />
+</head>
+<body>
+  <div class="artboard">
+    <header class="screen-strip">
+      <div class="screen-strip-left">
+        <span class="screen-id">UI-17</span>
+        <span class="screen-title">Audit & automation health (.a health · .b runs · .c audit trail · .d event drawer)</span>
+        <span class="role-pill">Roles: SA only (INSPECT_AUDIT)</span>
+      </div>
+      <div class="trace-pills">
+        <span class="uc-pill">UC-14</span><span class="uc-pill">UC-06</span><span class="uc-pill">UC-07</span><span class="uc-pill">UC-08</span><span class="uc-pill">UC-11</span><span class="uc-pill">UC-21</span>
+        <span class="fr-pill">FR9.1.1</span><span class="fr-pill">FR9.1.2</span><span class="fr-pill">FR9.2.1</span><span class="fr-pill">FR9.2.2</span><span class="fr-pill">FR15.2</span>
+      </div>
+    </header>
+    
+    <div class="app-window">
+      <div class="topbar">
+        <div class="topbar-left">
+          <div class="logo-wrap">
+            <div class="logo-box" aria-hidden="true"></div>
+            <span class="logo-name">TurbineH</span>
+          </div>
+          <div class="global-search">
+            <span>SH-1 · Search customers, tax ID, contacts, invoices…</span>
+            <span class="kbd">/</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="shell-btn primary">+ New ▾</span>
+          <span class="shell-btn">SH-3 · Jobs <span class="count-dot">1 job</span></span>
+          <span class="shell-btn">SH-2 · 🔔 <span class="count-dot alert">3</span></span>
+          <span class="user-chip">
+            <span class="avatar-circle">CR</span>
+            <span>C. Ruiz</span>
+            <span class="role-tag">SA</span>
+            <span>▾</span>
+          </span>
+        </div>
+      </div>
+      <div class="app-body">
+        <aside class="sidebar">
+          <div><div class="nav-group-label">Overview</div><div class="nav-item"><span>Daily workspace</span></div></div><div><div class="nav-group-label">Customers</div><div class="nav-item"><span>Directory</span></div><div class="nav-item"><span>Import CSV</span></div></div><div><div class="nav-group-label">Invoicing</div><div class="nav-item"><span>Invoices</span></div></div><div><div class="nav-group-label">Collections</div><div class="nav-item"><span>Reconciliation</span></div><div class="nav-item"><span>Issues</span><span class="count-dot">4</span></div></div><div><div class="nav-group-label">Governance</div><div class="nav-item"><span>Approvals</span><span class="count-dot">3</span></div><div class="nav-item"><span>Finance</span></div></div><div><div class="nav-group-label">Administration</div><div class="nav-item"><span>Staff & access</span></div><div class="nav-item"><span>Configuration</span></div><div class="nav-item active"><span>Audit & health</span></div><div class="nav-item"><span>Backup & recovery</span></div></div>
+        </aside>
+        <main class="main">
+          
+          <div class="breadcrumb-row">
+            <span>Administration › Audit & automation health</span>
+            <span class="help-link">? Help · Manual §UI-17</span>
+          </div>
+          
+  <div class="banner banner-slate" style="border-width:2px;">
+    <span>🔒 <strong>Read-only operational &amp; audit console. Opening this screen never starts a job, never modifies records and offers no edit/delete controls (P1 · P3 · FR9.1.1).</strong></span>
+    <span class="btn btn-primary btn-sm">Go to Backup &amp; recovery → UI-18 (6a/6b)</span>
+  </div>
+
+  <!-- .a Four Health Cards (FR9.2.2) -->
+  <div>
+    <div class="region-bar"><span class="callout">1</span><span class="region-label">UI-17.a · FOUR OPERATIONAL HEALTH CARDS (FR9.2.2)</span></div>
+    <div class="grid-4">
+      <div class="card" style="border-color:var(--st-amber-bd); background:var(--st-amber-bg);">
+        <div class="label">Last recurring generation (UC-06)</div>
+        <div style="font-weight:700; margin:4px 0;">01/12 · <span class="chip chip-amber">⚠ Completed with errors</span></div>
+        <div class="mono" style="font-size:11px;">412 created · 3 skipped · 2 failed →</div>
+      </div>
+      <div class="card">
+        <div class="label">Pending dispatch queue (UC-08/20)</div>
+        <div style="font-weight:700; margin:4px 0;"><span class="mono" style="font-size:16px;">14</span> <span class="chip chip-blue">● Queued</span></div>
+        <div class="muted" style="font-size:11px;">11 reminders · 3 invoice emails</div>
+      </div>
+      <div class="card" style="border-color:var(--st-red-bd); background:var(--st-red-bg);">
+        <div class="label">Recent integration errors (24 h)</div>
+        <div style="font-weight:700; margin:4px 0;"><span class="mono" style="font-size:16px;">2</span> <span class="chip chip-red">✕ Provider / Comm / API</span></div>
+        <div class="mono" style="font-size:11px;">ISS-17 (SMTP) · API-409 (UC-11)</div>
+      </div>
+      <div class="card" style="border-color:var(--st-green-bd); background:var(--st-green-bg);">
+        <div class="label">Last successful backup (UC-21)</div>
+        <div style="font-weight:700; margin:4px 0;">8 h ago · <span class="chip chip-green">✓ Valid</span></div>
+        <div class="muted" style="font-size:11px;">Target RPO ≤ 24 h (NFR-05)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom split: .b Automation runs + .c Audit trail + .d Event drawer -->
+  <div class="grid-list-detail">
+    <div class="card">
+      <div class="card-title"><span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">2</span> UI-17.b · Automation runs</span><span class="wire-note">No "Run now" / "Retry"</span></div>
+      <div class="table-wrap">
+        <table class="wf-table">
+          <thead><tr><th>JobType</th><th>RunStatus</th><th>Outcomes / Failed stage</th></tr></thead>
+          <tbody>
+            <tr class="row-warn">
+              <td><strong>MONTHLY_INVOICING</strong><div class="mono muted" style="font-size:10.5px;">01/12 06:00</div></td>
+              <td><span class="chip chip-amber">⚠ Completed w/ errors</span></td>
+              <td class="mono" style="font-size:11px;">412 ok · 3 skip · 2 fail (PDF)</td>
+            </tr>
+            <tr>
+              <td><strong>PAYMENT_QUERY</strong><div class="mono muted" style="font-size:10.5px;">09/12 10:30</div></td>
+              <td><span class="chip chip-green">✓ Completed</span></td>
+              <td class="mono" style="font-size:11px;">12 matched · 4 review</td>
+            </tr>
+            <tr>
+              <td><strong>BACKUP</strong><div class="mono muted" style="font-size:10.5px;">09/12 02:00</div></td>
+              <td><span class="chip chip-green">✓ Completed</span></td>
+              <td class="mono" style="font-size:11px;">Checksum Valid (1.8 GB)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">3</span> UI-17.c · Immutable audit trail (+ .d event drawer)</span>
+        <span class="filter-pill">Actor / Entity / API (FR15.2) ▾</span>
+      </div>
+      <div class="table-wrap" style="margin-bottom:8px;">
+        <table class="wf-table">
+          <thead><tr><th>Timestamp</th><th>Actor</th><th>Action / Entity</th><th>Result</th></tr></thead>
+          <tbody>
+            <tr class="row-selected">
+              <td class="mono">09/12 10:15</td><td>EXTERNAL_API</td><td>Obligations query · Acme (UC-11)</td><td><span class="chip chip-green">✓ 200 OK</span></td>
+            </tr>
+            <tr>
+              <td class="mono">09/12 09:44</td><td>M. García (AD)</td><td>Issue invoice A-2026-0108</td><td><span class="chip chip-green">✓ Issued</span></td>
+            </tr>
+            <tr>
+              <td class="mono">08/12 18:10</td><td>C. Ruiz (SA)</td><td>Close period Nov 2026</td><td><span class="chip chip-slate">🔒 Closed</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card-alt">
+        <span class="callout">4</span> <strong>UI-17.d Event drawer (selected):</strong> Correlation ID <span class="mono">cor-9942a</span> · Client cert <span class="mono">ext-app-prod</span> · Payload hash verified · <em>No edit/delete controls exist (5a).</em>
+      </div>
+    </div>
+  </div>
+        </main>
+      </div>
+    </div>
+    
+  <section class="insets-section">
+    <div class="insets-header">
+      <div class="region-bar" style="margin:0;"><span class="region-label">STATE INSETS · INTEGRITY &amp; HONEST RUN REPORTING (UC-14 EXTENSIONS)</span></div>
+    </div>
+    <div class="insets-grid cols-2">
+      <div class="inset-box">
+        <div class="inset-title"><span>Immutable audit guarantee (5a)</span><span class="inset-tag">UC-14 5a · FR9.1.1</span></div>
+        <div>Audit rows are strictly append-only. No edit, purge or delete affordance exists anywhere in the UI (Norman constraint).</div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Partial failures never marked "Success" (5b)</span><span class="inset-tag">UC-14 5b · P7</span></div>
+        <div>Any run with ≥1 failed item reports <strong>Completed with errors</strong> with exact failed stage and affected entity IDs.</div>
+      </div>
+    </div>
+  </section>
+  </div>
+</body>
+</html>

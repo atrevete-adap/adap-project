@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UI-14.e · Accounting period close / reopen gate (L2 administrative freeze · UC-18) — TurbineH Wireframe</title>
+  <link rel="stylesheet" href="wireframe.css" />
+</head>
+<body>
+  <div class="artboard">
+    <header class="screen-strip">
+      <div class="screen-strip-left">
+        <span class="screen-id">UI-14.e</span>
+        <span class="screen-title">Accounting period close / reopen gate (L2 administrative freeze · UC-18)</span>
+        <span class="role-pill">Roles: AD / SA with CLOSE_PERIODS (Reopen strictly requires REOPEN_PERIODS)</span>
+      </div>
+      <div class="trace-pills">
+        <span class="uc-pill">UC-18</span>
+        <span class="fr-pill">FR13.2.1</span><span class="fr-pill">FR13.2.2</span><span class="fr-pill">FR14.2.4</span>
+      </div>
+    </header>
+    
+    <div class="app-window">
+      <div class="topbar">
+        <div class="topbar-left">
+          <div class="logo-wrap">
+            <div class="logo-box" aria-hidden="true"></div>
+            <span class="logo-name">TurbineH</span>
+          </div>
+          <div class="global-search">
+            <span>SH-1 · Search customers, tax ID, contacts, invoices…</span>
+            <span class="kbd">/</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="shell-btn primary">+ New ▾</span>
+          <span class="shell-btn">SH-3 · Jobs <span class="count-dot">1 job</span></span>
+          <span class="shell-btn">SH-2 · 🔔 <span class="count-dot alert">3</span></span>
+          <span class="user-chip">
+            <span class="avatar-circle">MG</span>
+            <span>M. García</span>
+            <span class="role-tag">AD</span>
+            <span>▾</span>
+          </span>
+        </div>
+      </div>
+      <div class="app-body">
+        <aside class="sidebar">
+          <div><div class="nav-group-label">Overview</div><div class="nav-item"><span>Daily workspace</span></div></div><div><div class="nav-group-label">Customers</div><div class="nav-item"><span>Directory</span></div><div class="nav-item"><span>Import CSV</span></div></div><div><div class="nav-group-label">Invoicing</div><div class="nav-item"><span>Invoices</span></div></div><div><div class="nav-group-label">Collections</div><div class="nav-item"><span>Reconciliation</span></div><div class="nav-item"><span>Issues</span><span class="count-dot">4</span></div></div><div><div class="nav-group-label">Governance</div><div class="nav-item"><span>Approvals</span><span class="count-dot">3</span></div><div class="nav-item active"><span>Finance</span></div></div><div><div class="nav-group-label">Administration</div><div class="nav-item"><span>Staff & access</span></div></div>
+        </aside>
+        <main class="main">
+          
+          <div class="breadcrumb-row">
+            <span>Governance › Finance › Accounting periods › Close Dec 2026</span>
+            <span class="help-link">? Help · Manual §UI-14.e</span>
+          </div>
+          
+  <div class="backdrop-sim">
+    <div style="max-width:860px; margin:0 auto;" class="modal-card">
+      <div class="modal-header">
+        <span style="display:inline-flex;align-items:center;gap:8px;">
+          <span class="callout">1</span>
+          Close accounting period: <strong>December 2026 (2026-12)</strong>
+          <span class="chip chip-blue">● Currently Open</span>
+        </span>
+        <span class="btn btn-sm">✕ Cancel</span>
+      </div>
+      <div class="modal-body">
+        <!-- Blocking Exceptions Checklist -->
+        <div>
+          <div class="region-bar"><span class="callout">2</span><span class="region-label">PRE-CLOSE VALIDATION CHECKLIST (UC-18 STEPS 3–4)</span></div>
+          <div class="checklist">
+            <div class="check-row"><span>All December issued invoices have preserved PDFs (DocumentStage = PRESERVED)</span><span class="chip chip-green">✓ 84 / 84</span></div>
+            <div class="check-row"><span>Pending approvals affecting December accounting totals</span><span class="chip chip-green">✓ 0 blocking</span></div>
+            <div class="check-row"><span>In-flight automated monthly run or accounting package generation</span><span class="chip chip-green">✓ None running</span></div>
+            <div class="check-row"><span>Unreconciled payment discrepancies flagged for awareness (non-blocking)</span><span class="chip chip-amber">⚠ 2 noted</span></div>
+          </div>
+        </div>
+
+        <!-- Restrictions Preview -->
+        <div class="banner banner-slate">
+          <div>
+            <span class="callout">3</span> <strong>Restrictions once Closed (FR13.2.1):</strong>
+            No new invoices, corrective invoices or billing adjustments dated in <strong>Dec 2026</strong> can be issued.
+            UI-08 (corrective mode) and UI-09 (issue gate) will enforce a red closed-period block. Historical views and accounting package v1 remain read-only.
+          </div>
+        </div>
+
+        <!-- Required Reason -->
+        <div class="field">
+          <span class="label"><span class="callout" style="width:16px;height:16px;font-size:9.5px;">4</span> Closing reason / accounting reference <span class="req">*</span> (logged in immutable audit trail)</span>
+          <div class="input">Monthly accounting close after Q4 tax reconciliation — package v1 verified by external accountant.</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span class="btn">← Back to periods</span>
+        <span class="btn btn-primary">🔒 Close period Dec 2026</span>
+      </div>
+    </div>
+  </div>
+        </main>
+      </div>
+    </div>
+    
+  <section class="insets-section">
+    <div class="insets-header">
+      <div class="region-bar" style="margin:0;"><span class="region-label">STATE INSETS · CLOSURE REJECTED &amp; REOPEN GATE (REOPEN_PERIODS)</span></div>
+    </div>
+    <div class="insets-grid">
+      <div class="inset-box">
+        <div class="inset-title"><span>Closure rejected (4a / 4b)</span><span class="inset-tag">UC-18 4a·4b</span></div>
+        <div class="banner banner-red"><span>✕ Cannot close Dec 2026: 1 invoice has PDF_PENDING (A-2026-0111) and 1 approval is open. <u>View blocking items</u>.</span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Reopen period gate</span><span class="inset-tag">REOPEN_PERIODS · Open point #2</span></div>
+        <div class="banner banner-amber"><span>↻ Reopening Nov 2026 requires explicit <code>REOPEN_PERIODS</code> capability + mandatory audit reason. Status becomes <strong>Reopened</strong>.</span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Downstream effect on UI-08 / UI-09</span><span class="inset-tag">UC-15 4c · UC-19 5a</span></div>
+        <div>Once closed, attempting to issue or correct into Dec 2026 shows a red block explaining the period is closed.</div>
+      </div>
+    </div>
+  </section>
+  </div>
+</body>
+</html>

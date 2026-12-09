@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UI-14 · Finance — dashboard (.a), drill-down (.b), reports & exports (.c), periods (.d) [.e gate → separate capture] — TurbineH Wireframe</title>
+  <link rel="stylesheet" href="wireframe.css" />
+</head>
+<body>
+  <div class="artboard">
+    <header class="screen-strip">
+      <div class="screen-strip-left">
+        <span class="screen-id">UI-14</span>
+        <span class="screen-title">Finance — dashboard (.a), drill-down (.b), reports & exports (.c), periods (.d) [.e gate → separate capture]</span>
+        <span class="role-pill">Roles: AD / SA with VIEW_FINANCIAL_REPORTS (UC-12 1a) · CLOSE_PERIODS / REOPEN_PERIODS</span>
+      </div>
+      <div class="trace-pills">
+        <span class="uc-pill">UC-12</span><span class="uc-pill">UC-18</span>
+        <span class="fr-pill">FR8</span><span class="fr-pill">FR8.1</span><span class="fr-pill">FR8.4.1</span><span class="fr-pill">FR8.5</span><span class="fr-pill">FR8.6</span><span class="fr-pill">FR8.7</span><span class="fr-pill">FR8.8</span><span class="fr-pill">FR13.2.1</span>
+      </div>
+    </header>
+    
+    <div class="app-window">
+      <div class="topbar">
+        <div class="topbar-left">
+          <div class="logo-wrap">
+            <div class="logo-box" aria-hidden="true"></div>
+            <span class="logo-name">TurbineH</span>
+          </div>
+          <div class="global-search">
+            <span>SH-1 · Search customers, tax ID, contacts, invoices…</span>
+            <span class="kbd">/</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="shell-btn primary">+ New ▾</span>
+          <span class="shell-btn">SH-3 · Jobs <span class="count-dot">1 job</span></span>
+          <span class="shell-btn">SH-2 · 🔔 <span class="count-dot alert">3</span></span>
+          <span class="user-chip">
+            <span class="avatar-circle">MG</span>
+            <span>M. García</span>
+            <span class="role-tag">AD</span>
+            <span>▾</span>
+          </span>
+        </div>
+      </div>
+      <div class="app-body">
+        <aside class="sidebar">
+          <div><div class="nav-group-label">Overview</div><div class="nav-item"><span>Daily workspace</span></div></div><div><div class="nav-group-label">Customers</div><div class="nav-item"><span>Directory</span></div><div class="nav-item"><span>Import CSV</span></div></div><div><div class="nav-group-label">Invoicing</div><div class="nav-item"><span>Invoices</span></div></div><div><div class="nav-group-label">Collections</div><div class="nav-item"><span>Reconciliation</span></div><div class="nav-item"><span>Issues</span><span class="count-dot">4</span></div></div><div><div class="nav-group-label">Governance</div><div class="nav-item"><span>Approvals</span><span class="count-dot">3</span></div><div class="nav-item active"><span>Finance</span></div></div><div><div class="nav-group-label">Administration</div><div class="nav-item"><span>Staff & access</span></div></div>
+        </aside>
+        <main class="main">
+          
+          <div class="breadcrumb-row">
+            <span>Governance › Finance › Dashboard</span>
+            <span class="help-link">? Help · Manual §UI-14</span>
+          </div>
+          
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Finance <span class="chip chip-blue">● Period: Dec 2026 (Open)</span></h1>
+      <p class="page-subtitle">Per-currency financial metrics (never converted or summed across currencies — UC-12 3a). Every figure drills down to records (BR-05).</p>
+    </div>
+    <div class="btn-row">
+      <span class="wire-note">No budget / target widgets (UC-12 3b · Out of Scope)</span>
+      <span class="btn">↓ Export CSV</span>
+      <span class="btn">📄 PDF report</span>
+      <span class="btn btn-primary">📦 Accounting package</span>
+    </div>
+  </div>
+
+  <!-- Sub-view tabs -->
+  <div class="tabs">
+    <span class="tab active">Dashboard (.a)</span>
+    <span class="tab">Drill-down (.b)</span>
+    <span class="tab">Reports &amp; exports (.c)</span>
+    <span class="tab">Accounting periods (.d)</span>
+  </div>
+
+  <!-- Filters -->
+  <div class="filter-bar">
+    <span class="callout">1</span>
+    <span class="btn btn-sm">Week</span>
+    <span class="btn btn-sm btn-primary">Month (Dec 2026)</span>
+    <span class="btn btn-sm">Quarter</span>
+    <span class="btn btn-sm">Year</span>
+    <span class="filter-pill">Customer ▾</span>
+    <span class="filter-pill">InvoiceType ▾</span>
+    <span class="filter-pill">Country ▾</span>
+    <span class="filter-pill">Responsible ▾</span>
+  </div>
+
+  <!-- KPI Cards: One row per currency (EUR & USD separate — NEVER converted) -->
+  <div>
+    <div class="region-bar">
+      <span class="callout">2</span>
+      <span class="region-label">PER-CURRENCY KPI ROWS (CLICK ANY FIGURE → UI-14.b DRILL-DOWN · BR-05)</span>
+    </div>
+    <div class="table-wrap">
+      <table class="wf-table">
+        <thead>
+          <tr>
+            <th>Currency</th>
+            <th class="num">Invoiced</th>
+            <th class="num">Collected</th>
+            <th class="num">Outstanding</th>
+            <th class="num">Overdue</th>
+            <th class="num">Avg collection</th>
+            <th class="num">Expected recurring</th>
+            <th class="num">One-off</th>
+            <th class="num">Next-mo forecast</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>EUR (€)</strong></td>
+            <td class="num"><u>48,250.00</u></td>
+            <td class="num"><u>39,120.00</u></td>
+            <td class="num"><u>9,130.00</u></td>
+            <td class="num" style="color:var(--st-red-tx);"><strong><u>3,630.00</u></strong></td>
+            <td class="num">11.4 d</td>
+            <td class="num">34,800.00</td>
+            <td class="num">13,450.00</td>
+            <td class="num">35,400.00</td>
+          </tr>
+          <tr>
+            <td><strong>USD ($)</strong></td>
+            <td class="num"><u>6,400.00</u></td>
+            <td class="num"><u>5,450.00</u></td>
+            <td class="num"><u>950.00</u></td>
+            <td class="num">0.00</td>
+            <td class="num">8.2 d</td>
+            <td class="num">4,200.00</td>
+            <td class="num">2,200.00</td>
+            <td class="num">4,200.00</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Bottom Split: Accessible Evolution Chart + Top Debtors + Periods / Reports preview -->
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-title">
+        <span style="display:inline-flex;align-items:center;gap:5px;"><span class="callout">3</span> EUR Evolution (6 mo)</span>
+        <span class="btn btn-sm">▤ Data table (WCAG 1.1.1)</span>
+      </div>
+      <div class="chart-bars">
+        <div class="bar-col"><div class="bar-pair"><div class="bar-solid" style="height:56px;"></div><div class="bar-striped" style="height:48px;"></div></div><span class="mono muted" style="font-size:10px;">Jul</span></div>
+        <div class="bar-col"><div class="bar-pair"><div class="bar-solid" style="height:64px;"></div><div class="bar-striped" style="height:60px;"></div></div><span class="mono muted" style="font-size:10px;">Aug</span></div>
+        <div class="bar-col"><div class="bar-pair"><div class="bar-solid" style="height:72px;"></div><div class="bar-striped" style="height:65px;"></div></div><span class="mono muted" style="font-size:10px;">Sep</span></div>
+        <div class="bar-col"><div class="bar-pair"><div class="bar-solid" style="height:78px;"></div><div class="bar-striped" style="height:74px;"></div></div><span class="mono muted" style="font-size:10px;">Oct</span></div>
+        <div class="bar-col"><div class="bar-pair"><div class="bar-solid" style="height:82px;"></div><div class="bar-striped" style="height:78px;"></div></div><span class="mono muted" style="font-size:10px;">Nov</span></div>
+        <div class="bar-col"><div class="bar-pair"><div class="bar-solid" style="height:88px;"></div><div class="bar-striped" style="height:70px;"></div></div><span class="mono muted" style="font-size:10px;">Dec</span></div>
+      </div>
+      <div class="hint" style="margin-top:5px;">■ Solid = Invoiced · ▨ Striped = Collected (pattern + legend, WCAG 1.4.1).</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span style="display:inline-flex;align-items:center;gap:5px;"><span class="callout">4</span> Top debtors &amp; Reports (.c)</span></div>
+      <div class="checklist" style="margin-bottom:8px;">
+        <div class="check-row"><span>1. Solaris Iberia S.L.</span><strong class="mono">2,420.00 €</strong></div>
+        <div class="check-row"><span>2. Acme Renewables</span><strong class="mono">1,210.00 €</strong></div>
+      </div>
+      <div class="divider"></div>
+      <div class="label" style="margin:6px 0 4px;">Recent exports (.c · expiring links)</div>
+      <div class="check-row"><span>📦 Nov-2026-pkg-v2.zip</span><span class="chip chip-green">✓ Ready</span></div>
+      <div class="hint" style="margin-top:4px;">Scheduled summaries sent to authorised recipients only (FR8.8).</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span style="display:inline-flex;align-items:center;gap:5px;"><span class="callout">5</span> Periods (.d · UC-18)</span><span class="inset-tag">See UI-14.e</span></div>
+      <div class="checklist">
+        <div class="check-row"><span><strong>Dec 2026</strong></span><span class="chip chip-blue">● Open</span><span class="btn btn-sm">Close… (.e)</span></div>
+        <div class="check-row"><span><strong>Nov 2026</strong></span><span class="chip chip-slate">🔒 Closed</span><span class="btn btn-sm">Reopen…</span></div>
+        <div class="check-row"><span><strong>Oct 2026</strong></span><span class="chip chip-amber">↻ Reopened</span><span class="btn btn-sm">History</span></div>
+      </div>
+    </div>
+  </div>
+        </main>
+      </div>
+    </div>
+    
+  <section class="insets-section">
+    <div class="insets-header">
+      <div class="region-bar" style="margin:0;"><span class="region-label">SHELL GUARD (SH-5 ACCESS DENIED) &amp; STATE INSETS (UC-12 EXTENSIONS)</span></div>
+    </div>
+    <div class="insets-grid">
+      <div class="inset-box">
+        <div class="inset-title"><span>SH-5 · Access denied (even for SA!)</span><span class="inset-tag">UC-12 1a · FR6.2.5</span></div>
+        <div class="banner banner-red"><span>⊘ <strong>403 · Access denied.</strong> Financial reports require explicit <code>VIEW_FINANCIAL_REPORTS</code> capability — even for a Super Administrator.</span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Export &gt; 1,000 invoices → SH-3</span><span class="inset-tag">UC-12 7a · FR8.7</span></div>
+        <div class="banner banner-info"><span>⏳ Accounting package (1,420 invoices) running in <strong>SH-3 Jobs tray</strong>. Notification sent to UI-01 when ready.</span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Export failure — NO partial file (P7)</span><span class="inset-tag">UC-12 7b</span></div>
+        <div class="banner banner-red"><span>✕ Package failed at stage "PDF bundling". <strong>No partial file generated or marked complete.</strong> [Retry]</span></div>
+      </div>
+    </div>
+  </section>
+  </div>
+</body>
+</html>

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UI-06.d · Subscription cancellation drawer (L2 gate + UC-11 internal obligations snapshot) — TurbineH Wireframe</title>
+  <link rel="stylesheet" href="wireframe.css" />
+</head>
+<body>
+  <div class="artboard">
+    <header class="screen-strip">
+      <div class="screen-strip-left">
+        <span class="screen-id">UI-06.d</span>
+        <span class="screen-title">Subscription cancellation drawer (L2 gate + UC-11 internal obligations snapshot)</span>
+        <span class="role-pill">Roles: AD · SA (CANCEL_SUBSCRIPTIONS)</span>
+      </div>
+      <div class="trace-pills">
+        <span class="uc-pill">UC-10</span><span class="uc-pill">UC-11</span>
+        <span class="fr-pill">FR4</span><span class="fr-pill">FR4.1</span><span class="fr-pill">FR4.2</span><span class="fr-pill">FR4.3</span><span class="fr-pill">C4</span>
+      </div>
+    </header>
+    
+    <div class="app-window">
+      <div class="topbar">
+        <div class="topbar-left">
+          <div class="logo-wrap">
+            <div class="logo-box" aria-hidden="true"></div>
+            <span class="logo-name">TurbineH</span>
+          </div>
+          <div class="global-search">
+            <span>SH-1 · Search customers, tax ID, contacts, invoices…</span>
+            <span class="kbd">/</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="shell-btn primary">+ New ▾</span>
+          <span class="shell-btn">SH-3 · Jobs <span class="count-dot">1 job</span></span>
+          <span class="shell-btn">SH-2 · 🔔 <span class="count-dot alert">3</span></span>
+          <span class="user-chip">
+            <span class="avatar-circle">MG</span>
+            <span>M. García</span>
+            <span class="role-tag">AD</span>
+            <span>▾</span>
+          </span>
+        </div>
+      </div>
+      <div class="app-body">
+        <aside class="sidebar">
+          <div><div class="nav-group-label">Overview</div><div class="nav-item"><span>Daily workspace</span></div></div><div><div class="nav-group-label">Customers</div><div class="nav-item active"><span>Directory</span></div><div class="nav-item"><span>Import CSV</span></div></div><div><div class="nav-group-label">Invoicing</div><div class="nav-item"><span>Invoices</span></div></div><div><div class="nav-group-label">Collections</div><div class="nav-item"><span>Reconciliation</span></div><div class="nav-item"><span>Issues</span><span class="count-dot">4</span></div></div><div><div class="nav-group-label">Governance</div><div class="nav-item"><span>Approvals</span><span class="count-dot">3</span></div><div class="nav-item"><span>Finance</span></div></div><div><div class="nav-group-label">Administration</div><div class="nav-item"><span>Staff & access</span></div></div>
+        </aside>
+        <main class="main">
+          
+          <div class="breadcrumb-row">
+            <span>Customers › Acme Renewables S.L. › Subscription › Record cancellation</span>
+            <span class="help-link">? Help · Manual §UI-06.d</span>
+          </div>
+          
+  <div class="backdrop-sim">
+    <div style="display:grid; grid-template-columns: 1fr 640px; gap:16px; align-items:start;">
+      <!-- Dimmed background context -->
+      <div style="opacity:0.55; pointer-events:none;">
+        <div class="card">
+          <div class="card-title"><span>Background: UI-06 · Subscription</span><span class="chip chip-amber">▲ Cancellation requested</span></div>
+          <div class="kv-list">
+            <span class="kv-k">Customer:</span><span class="kv-v">Acme Renewables S.L. (B12345678)</span>
+            <span class="kv-k">Plan:</span><span class="kv-v">Band B · 450.00 EUR/mo</span>
+            <span class="kv-k">Next billing:</span><span class="kv-v mono">01/01/2027</span>
+          </div>
+          <p class="muted" style="margin-top:10px;">Opening the drawer never confirms cancellation automatically. Closing without confirming leaves the request Pending with a task on UI-01 (UC-10 6b).</p>
+        </div>
+      </div>
+
+      <!-- Active Cancellation Drawer -->
+      <div class="modal-card">
+        <div class="modal-header">
+          <span style="display:inline-flex;align-items:center;gap:8px;">
+            <span class="callout">1</span>
+            Confirm subscription cancellation
+            <span class="chip chip-blue">⇄ External Application (API intake)</span>
+          </span>
+          <span class="btn btn-sm">✕</span>
+        </div>
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="field">
+              <span class="label">Cancellation origin</span>
+              <div class="input readonly">EXTERNAL_API (intake #CR-419 · 09/12 10:15)</div>
+            </div>
+            <div class="field">
+              <span class="label">Effective date <span class="req">*</span></span>
+              <div class="input mono">01/01/2027</div>
+            </div>
+            <div class="field full">
+              <span class="label">Cancellation reason <span class="req">*</span></span>
+              <div class="input">Customer requested end of contract via external platform (ticket #EXT-882).</div>
+            </div>
+          </div>
+
+          <!-- UC-11 Internal Include Snapshot -->
+          <div class="card-alt">
+            <div class="card-title">
+              <span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">2</span> CURRENT OBLIGATIONS (UC-11 internal query)</span>
+              <span class="mono muted" style="font-size:11px;">as of 09/12/2026 10:42:05</span>
+            </div>
+            <div class="grid-2" style="margin-bottom:8px;">
+              <div class="check-row"><span>Unpaid EUR (2 invoices)</span><strong class="mono">1,754.50 EUR</strong></div>
+              <div class="check-row"><span>Unpaid USD (1 one-off)</span><strong class="mono">950.00 USD</strong></div>
+            </div>
+            <div class="table-wrap">
+              <table class="wf-table">
+                <thead><tr><th>Invoice</th><th>Type</th><th>Due date</th><th>Status</th><th class="num">Outstanding</th></tr></thead>
+                <tbody>
+                  <tr><td class="mono">A-2026-0091</td><td>Recurring</td><td class="mono">01/12/2026</td><td><span class="chip chip-red">! Overdue</span></td><td class="num">1,210.00 EUR</td></tr>
+                  <tr><td class="mono">A-2026-0102</td><td>Recurring</td><td class="mono">16/12/2026</td><td><span class="chip chip-blue">● Sent</span></td><td class="num">544.50 EUR</td></tr>
+                  <tr><td class="mono">A-2026-0105</td><td>One-off</td><td class="mono">20/12/2026</td><td><span class="chip chip-blue">● Issued</span></td><td class="num">950.00 USD</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- C4 Info Box -->
+          <div class="banner banner-amber">
+            <div>
+              <span class="callout">3</span> <strong>Policy C4 (debt &amp; cancellation are independent — BR-02):</strong>
+              Outstanding debt does <strong>not</strong> block cancellation. Collection and reminders for these 3 invoices continue normally.
+              <div style="margin-top:4px;"><span class="wire-note">Annotation: C4 is a team decision pending client validation.</span></div>
+            </div>
+          </div>
+
+          <!-- Consequences -->
+          <div class="banner banner-slate">
+            <span><span class="callout">4</span> <strong>Consequences:</strong> No new recurring invoices will be generated from <strong>01/01/2027</strong>. Subscription status becomes <strong>Cancelled</strong>; audit trail entry recorded.</span>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <span class="btn">Keep pending (UI-01 task)</span>
+          <span class="btn btn-primary">Confirm cancellation effective 01/01/2027</span>
+        </div>
+      </div>
+    </div>
+  </div>
+        </main>
+      </div>
+    </div>
+    
+  <section class="insets-section">
+    <div class="insets-header">
+      <div class="region-bar" style="margin:0;"><span class="region-label">STATE INSETS · PRINCIPLE P7 (ERROR NEVER SHOWN AS €0) &amp; EXTENSIONS</span></div>
+    </div>
+    <div class="insets-grid">
+      <div class="inset-box">
+        <div class="inset-title"><span>Obligations query failed (RED BLOCK · P7)</span><span class="inset-tag">UC-10 4a · UC-11</span></div>
+        <div class="banner banner-red"><span>✕ Current obligations couldn't be calculated. Confirmation is disabled until a query succeeds — <strong>never shown as 0 €</strong>. <span class="btn btn-sm">Retry query</span></span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Obligations changed mid-review</span><span class="inset-tag">UC-11 5a</span></div>
+        <div class="banner banner-amber"><span>⚠ Obligations changed since 10:42:05 (1 invoice paid); snapshot refreshed.</span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Invalid date / Closed without confirm</span><span class="inset-tag">UC-10 6a·6b</span></div>
+        <div><strong>6a:</strong> Effective date cannot precede last closed period.</div>
+        <div><strong>6b:</strong> Closing drawer leaves request <strong>Pending</strong> with a UI-01 follow-up task.</div>
+      </div>
+    </div>
+  </section>
+  </div>
+</body>
+</html>
