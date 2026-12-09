@@ -1,18 +1,20 @@
 import re, sys, os, glob
-# Design consistency check (#51): class diagram vs domain model, component
-# diagram, sequence diagrams and (when present) the ER diagram.
+# Design consistency check (#51, updated for #81): class diagram vs domain model,
+# component diagram, sequence diagrams and (when present) the ER diagram.
 # Usage: python3 scripts/check-design-consistency.py
 root = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 src = os.path.join(root, 'doc', 'src')
-cd = open(os.path.join(src, 'structure-diagrams', 'class-diagram.pu')).read()
+cd = open(os.path.join(src, 'structure-diagrams', 'class-diagram.pu'), encoding='utf-8').read()
 
-# --- parse class diagram types and operations
-types = {}   # name -> {'kind','ops':{name:[nparams...]}, 'attrs':set, 'stereo'}
+# --- parse class diagram types, tags and operations
+types = {}   # name -> {'kind','ops':{name:[nparams...]}, 'attrs':set, 'stereo', 'tags':set, 'values':set}
 cur = None
 for line in cd.splitlines():
     m = re.match(r'\s*(abstract\s+)?(class|interface|enum)\s+(\w+)\s*(<<(\w+)>>)?[^{]*\{', line)
     if m:
-        cur = m.group(3); types[cur] = {'kind': m.group(2), 'ops': {}, 'attrs': set(), 'stereo': m.group(5), 'values': set()}
+        cur = m.group(3)
+        tags = set(re.findall(r'\$[a-z]+', line))
+        types[cur] = {'kind': m.group(2), 'ops': {}, 'attrs': set(), 'stereo': m.group(5), 'tags': tags, 'values': set()}
         continue
     if cur and re.match(r'\s*\}', line):
         cur = None; continue
@@ -35,12 +37,12 @@ print(f"class diagram: {len(types)} types, {sum(len(t['ops']) for t in types.val
 problems = []
 
 # --- domain model concepts present
-dm = open(os.path.join(src, 'structure-diagrams', 'domain-model.pu')).read()
+dm = open(os.path.join(src, 'structure-diagrams', 'domain-model.pu'), encoding='utf-8').read()
 for c in re.findall(r'^\s*class\s+(\w+)', dm, re.M):
     if c not in types: problems.append(f"[domain] concept {c} missing in class diagram")
 
 # --- component names (a sequence lifeline may be a component of #46)
-comp_names = set(re.findall(r'^\s*component\s+"([^"]+)"', open(os.path.join(src, 'architectural-view', 'component-diagram.pu')).read(), re.M))
+comp_names = set(re.findall(r'^\s*component\s+"([^"]+)"', open(os.path.join(src, 'architectural-view', 'component-diagram.pu'), encoding='utf-8').read(), re.M))
 
 # --- sequence diagrams
 def split_args(s):
@@ -57,7 +59,7 @@ def split_args(s):
 
 for f in sorted(glob.glob(os.path.join(src, 'behavioral-diagrams', 'sequence-*.pu'))):
     name = os.path.basename(f)
-    txt = open(f).read()
+    txt = open(f, encoding='utf-8').read()
     parts = {}
     for m in re.finditer(r'^\s*(participant|actor|boundary|control|entity|database|collections)\s+(\w+)\s+as\s+"([^"]+)"', txt, re.M):
         alias, label = m.group(2), m.group(3)
@@ -88,12 +90,16 @@ for f in sorted(glob.glob(os.path.join(src, 'behavioral-diagrams', 'sequence-*.p
                 problems.append(f"[{name}:{ln}] value {v} is not an enum value in the class diagram")
 
 # --- component diagram names vs class diagram
-comp = open(os.path.join(src, 'architectural-view', 'component-diagram.pu')).read()
+# Ports are identified by being interfaces in the V7 $ports home view (stereotype-independent so #80 cannot break this).
+all_ports_cd = {t for t, v in types.items() if v['kind'] == 'interface' and ('$ports' in v['tags'] or v['stereo'] == 'port')}
+ports_cd = sorted(t for t in all_ports_cd if not t.endswith('Repository'))
+repos_cd = sorted(t for t in all_ports_cd if t.endswith('Repository'))
+
+comp = open(os.path.join(src, 'architectural-view', 'component-diagram.pu'), encoding='utf-8').read()
 for i in re.findall(r'^interface\s+"(\w+)"', comp, re.M):
     if i in ('Repositories','JobTrigger','SQL','PaymentsAPI','SendEmail','SendMessage') or i.endswith('API') or i.endswith('Model'):
         continue
     if i not in types: problems.append(f"[component] port {i} not in class diagram")
-ports_cd = sorted(t for t, v in types.items() if v['stereo']=='port' and not t.endswith('Repository'))
 ports_comp = set(re.findall(r'^interface\s+"(\w+)"', comp, re.M))
 for p in ports_cd:
     if p not in ports_comp: problems.append(f"[component] class-diagram port {p} missing in component diagram")
@@ -118,20 +124,20 @@ for c,p in sorted(compdeps):
 for f in glob.glob(os.path.join(src, 'data-design', 'er-diagram*.pu')):
     print('ER diagram found:', os.path.basename(f), '(check tables against classes manually)')
 
-
 # --- controller -> port/repository calls in sequences must be declared dependencies in the class diagram
 alldeps = set(re.findall(r'^(\w+)\s+\.\.>\s+(\w+)', cd, re.M))
 for f in sorted(glob.glob(os.path.join(src, 'behavioral-diagrams', 'sequence-*.pu'))):
-    txt = open(f).read(); name = os.path.basename(f)
+    txt = open(f, encoding='utf-8').read(); name = os.path.basename(f)
     parts = {a: l.split(':')[-1].strip() for a, l in re.findall(r'^\s*participant\s+(\w+)\s+as\s+"([^"]+)"', txt, re.M)}
     seen = set()
     for a, b in re.findall(r'^\s*(\w+)\s+-+>\s+(\w+)\s*:', txt, re.M):
         ta, tb = parts.get(a), parts.get(b)
-        if ta and tb and ta.endswith('Controller') and types.get(tb, {}).get('stereo') == 'port' and (ta, tb) not in alldeps and (ta, tb) not in seen:
+        if ta and tb and ta.endswith('Controller') and tb in all_ports_cd and (ta, tb) not in alldeps and (ta, tb) not in seen:
             seen.add((ta, tb)); problems.append(f"[{name}] {ta} calls {tb} but the class diagram has no {ta} ..> {tb}")
-# adapters per port
+
+# adapters per port (both service ports and repositories)
 real = set(re.findall(r'^(\w+)\s+\.\.\|>\s+(\w+)', cd, re.M))
-for p in ports_cd:
+for p in ports_cd + repos_cd:
     if not any(b == p for a, b in real): problems.append(f"[class] port {p} has no adapter realising it")
 
 print(f"\n{len(problems)} problems")

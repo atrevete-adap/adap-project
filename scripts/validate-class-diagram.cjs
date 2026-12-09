@@ -27,7 +27,7 @@ function parseClasses(text) {
   const classes = new Map();
   const lines = text.split('\n');
   for (let i = 0; i < lines.length; i++) {
-    const head = lines[i].match(/^\s*(class|interface|enum)\s+([A-Za-z_][A-Za-z0-9_]*)\b(.*)$/);
+    const head = lines[i].match(/^\s*(?:abstract\s+)?(class|interface|enum)\s+([A-Za-z_][A-Za-z0-9_]*)\b(.*)$/);
     if (!head) continue;
     const [, kind, name, rest] = head;
     const entry = { kind, name, attributes: new Map(), operations: new Map(), literals: [], tags: rest.match(/\$[a-z]+/g) || [] };
@@ -36,7 +36,7 @@ function parseClasses(text) {
       for (i += 1; i < lines.length && !/^\s*\}\s*$/.test(lines[i]); i++) {
         const member = lines[i].trim();
         if (!member || member.startsWith("'")) continue;
-        const parsed = member.match(/^([-+#~])\s*(\{static\}\s*)?([A-Za-z_][A-Za-z0-9_]*)(\(.*\))?\s*(?::\s*(.+))?$/);
+        const parsed = member.match(/^([-+#~])\s*(\{(?:static|abstract)\}\s*)?([A-Za-z_][A-Za-z0-9_]*)(\(.*\))?\s*(?::\s*(.+))?$/);
         if (!parsed) { entry.literals.push(member); continue; }
         const [, visibility, , memberName, params, type] = parsed;
         if (params !== undefined) {
@@ -58,8 +58,18 @@ const builtin = new Set(['String', 'Integer', 'Boolean', 'Decimal', 'Binary', 'D
   'CurrencyCode', 'CountryCode', 'LanguageCode', 'List', 'Set', 'Map', 'void']);
 const known = name => builtin.has(name) || classes.has(name);
 
-// Every attribute, parameter and return type must be declared.
+// No blank/hidden classes anywhere in the source.
+check(!/^\s*hide\s+members\b/m.test(source), 'class-diagram.pu: "hide members" is forbidden (all classes must show members in their home view).');
+check(!/^\s*show\s+\w+\s+fields\b/m.test(source), 'class-diagram.pu: selective "show ... fields" workarounds are forbidden.');
+
+// Every attribute, parameter and return type must be declared; no empty classes/interfaces/enums.
 for (const entry of classes.values()) {
+  if (entry.kind === 'class') {
+    check(entry.attributes.size > 0 || entry.operations.size > 0, `${entry.name}: class has neither attributes nor operations.`);
+  }
+  if (entry.kind === 'interface') {
+    check(entry.operations.size > 0, `${entry.name}: interface has no operations.`);
+  }
   for (const [name, attribute] of entry.attributes) {
     for (const ref of typeNames(cleanType(attribute.type))) check(known(ref), `${entry.name}.${name}: unknown type ${ref}.`);
   }
@@ -78,8 +88,11 @@ for (const entry of classes.values()) {
 // Amounts use decimals: binary floating point types are never valid here.
 check(!/:\s*(Float|Double|Real)\b/i.test(source), 'class-diagram.pu: amounts must use Decimal, not floating point.');
 
-// Layering: only the application layer knows controllers and the execution context.
-const applicationNames = new Set([...source.matchAll(/^\s*class\s+(\w+)\s+<<control>>/gm)].map(match => match[1]));
+// Layering: only the application layer knows controllers, Scheduler and ExecutionContext.
+// Determined by class name so removing <<control>> in #80 cannot silently disable this check.
+const applicationNames = new Set([...classes.keys()].filter(name =>
+  name.endsWith('Controller') || name === 'Scheduler' || name === 'ExecutionContext'));
+check(applicationNames.size > 0, 'class-diagram.pu: no application layer classes found.');
 for (const entry of classes.values()) {
   if (applicationNames.has(entry.name)) continue;
   for (const [name, operation] of entry.operations) {
@@ -100,22 +113,92 @@ for (const [concept, attributes] of domain) {
   check(!!entry, `Domain concept ${concept} is missing from the class diagram.`);
   if (entry) for (const attribute of attributes) check(entry.attributes.has(attribute), `${concept}: domain attribute ${attribute} is missing.`);
 }
-const assocPattern = /^(\w+)\s+"([^"]+)"\s+(\*?--\*?)\s+"([^"]+)"\s+(\w+)(?:\s*:\s*(.+))?$/;
-const parseAssociations = text => text.split('\n').map(line => line.trim().match(assocPattern)).filter(Boolean)
-  .map(m => ({ left: m[1], leftMult: m[2], kind: m[3], rightMult: m[4], right: m[5], label: m[6] || '' }));
+
+// Association parser supporting unidirectional (--> / *--> / o-->) and bidirectional (-- / *--).
+// Convention: tail is always on the left; reverse arrows (<-- / <..) are rejected.
+const sourceLines = source.split('\n');
+for (let i = 0; i < sourceLines.length; i++) {
+  const line = sourceLines[i].trim();
+  if (!line || line.startsWith("'")) continue;
+  check(!/^\w+\s+"[^"]*"\s+<--/.test(line) && !/^\w+\s+<--/.test(line) && !/^\w+\s+<\.\./.test(line),
+    `class-diagram.pu:${i + 1}: reverse arrow (<-- or <..) is forbidden; put the tail on the left.`);
+}
+
+const assocPattern = /^(\w+)\s+"([^"]+)"\s+([*o]?)--(>?)\s+"([^"]+)"\s+(\w+)(?:\s*:\s*(.+))?$/;
+const splitEnd = end => {
+  const parts = end.trim().split(/\s+/);
+  return { mult: parts[0], role: parts.slice(1).join(' ') };
+};
+const parseAssociations = text => {
+  const out = [];
+  const lines = text.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].trim().match(assocPattern);
+    if (!m) continue;
+    const leftEnd = splitEnd(m[2]);
+    const rightEnd = splitEnd(m[5]);
+    out.push({
+      lineIndex: i,
+      left: m[1],
+      leftMult: leftEnd.mult,
+      leftRole: leftEnd.role,
+      diamond: m[3],          // '' | '*' | 'o'
+      directed: m[4] === '>', // true = one-way, false = bidirectional
+      rightMult: rightEnd.mult,
+      rightRole: rightEnd.role,
+      right: m[6],
+      label: m[7] || ''
+    });
+  }
+  return out;
+};
+
 const domainAssociations = parseAssociations(domainSource);
 const diagramAssociations = parseAssociations(source);
 check(domainAssociations.length > 0, 'domain-model.pu: no associations found.');
+check(diagramAssociations.length > 0, 'class-diagram.pu: no associations found.');
+
+// Match every non-refined domain association regardless of direction/order, preserving
+// each class's multiplicity and composition ownership.
 const refined = new Set(['Invoice|Payment']);
 for (const assoc of domainAssociations) {
   if (refined.has(`${assoc.left}|${assoc.right}`)) continue;
-  const found = diagramAssociations.some(other => other.left === assoc.left && other.right === assoc.right
-    && other.leftMult === assoc.leftMult && other.rightMult === assoc.rightMult && other.kind === assoc.kind && other.label === assoc.label);
-  check(found, `Domain association differs or is missing: ${assoc.left} "${assoc.leftMult}" ${assoc.kind} "${assoc.rightMult}" ${assoc.right} : ${assoc.label}.`);
+  const found = diagramAssociations.some(other => {
+    const sameOrder = other.left === assoc.left && other.right === assoc.right
+      && other.leftMult === assoc.leftMult && other.rightMult === assoc.rightMult
+      && other.diamond === assoc.diamond;
+    const swappedOrder = other.left === assoc.right && other.right === assoc.left
+      && other.leftMult === assoc.rightMult && other.rightMult === assoc.leftMult
+      && assoc.diamond === '' && other.diamond === '';
+    return sameOrder || swappedOrder;
+  });
+  check(found, `Domain association differs or is missing: ${assoc.left} "${assoc.leftMult}" ${assoc.diamond}-- "${assoc.rightMult}" ${assoc.right}.`);
 }
 for (const assoc of diagramAssociations) {
   check(classes.has(assoc.left) && classes.has(assoc.right), `Association between undeclared classes: ${assoc.left}, ${assoc.right}.`);
 }
+
+// Bidirectional allowlist: ONLY B1-B4 may remain bidirectional, and each must carry a note on link.
+const pairKey = (a, b) => [a, b].sort().join('|');
+const allowedBidirectional = new Set([
+  'Invoice|Invoice',          // B1: original <-> corrections
+  'Invoice|Reconciliation',   // B2: invoice <-> allocations
+  'Payment|Reconciliation',   // B3: payment <-> allocations
+  'ApprovalRequest|Invoice'   // B4: approval request <-> invoice
+]);
+const bidirectionalFound = new Set();
+for (const assoc of diagramAssociations) {
+  if (assoc.directed) continue;
+  const key = pairKey(assoc.left, assoc.right);
+  check(allowedBidirectional.has(key), `Unjustified bidirectional association: ${assoc.left} -- ${assoc.right} (make unidirectional --> or justify in allowlist).`);
+  const nextLine = (sourceLines[assoc.lineIndex + 1] || '').trim();
+  check(nextLine === 'note on link', `Bidirectional association ${assoc.left} -- ${assoc.right} must be followed immediately by a "note on link" rationale.`);
+  bidirectionalFound.add(key);
+}
+for (const key of allowedBidirectional) {
+  check(bidirectionalFound.has(key), `Expected justified bidirectional association ${key} was not found.`);
+}
+
 check(diagramAssociations.some(a => a.left === 'Invoice' && a.right === 'Reconciliation'), 'Reconciliation is not linked to Invoice.');
 check(diagramAssociations.some(a => a.left === 'Reconciliation' && a.right === 'Payment'), 'Reconciliation is not linked to Payment.');
 for (const relation of source.matchAll(/^(\w+)\s+\.\.(?:\|)?>\s+(\w+)/gm)) {
@@ -149,12 +232,15 @@ for (const item of ['Comment', 'Attachment']) {
 for (const name of ['addComment', 'addAttachment']) {
   check(/target: AnnotationTarget/.test(ops('CollectionsController').get(name)?.params || ''), `CollectionsController.${name} must take an AnnotationTarget.`);
 }
-check(diagramAssociations.some(a => a.left === 'Comment' && a.right === 'User' && a.label === 'mentions'), 'Comment must keep its mentions.');
+check(diagramAssociations.some(a => a.left === 'Comment' && a.right === 'User' && a.rightRole === 'mentioned'), 'Comment must keep its mentioned Users association.');
 
-// Delivery results: only verified evidence can change an attempt.
+// Delivery results: only verified evidence can change an attempt; Invoice owns deliveries one-way.
 for (const [name, operation] of ops('InvoicingController')) {
   check(!typeNames(operation.params).includes('DeliveryStatus'), `InvoicingController.${name} must not accept a delivery status.`);
 }
+check(diagramAssociations.some(a => a.left === 'Invoice' && a.right === 'DeliveryAttempt' && a.directed), 'Invoice --> DeliveryAttempt must be unidirectional.');
+check(/Invoice\s*\[0\.\.1\]/.test(ops('InvoiceRepository').get('findByDeliveryProviderRef')?.type || ''), 'InvoiceRepository.findByDeliveryProviderRef must return Invoice [0..1].');
+check(/DeliveryAttempt\s*\[0\.\.1\]/.test(ops('Invoice').get('findDeliveryAttempt')?.type || ''), 'Invoice.findDeliveryAttempt must return DeliveryAttempt [0..1].');
 check(/evidence: DeliveryEvidence/.test(ops('DeliveryAttempt').get('recordObservedResult')?.params || ''), 'DeliveryAttempt.recordObservedResult must take DeliveryEvidence.');
 check(/DeliveryEvidence/.test(ops('CommunicationService').get('verifyDeliveryReport')?.type || ''), 'CommunicationService.verifyDeliveryReport must return DeliveryEvidence.');
 check(ops('InvoicingController').has('receiveDeliveryReport'), 'InvoicingController.receiveDeliveryReport is required.');
@@ -176,29 +262,30 @@ for (const [owner, name] of [['ReportingOperationsController', 'saveNamedView'],
   ['ReportingOperationsController', 'setNotificationPreference'], ['ReportingOperationsController', 'saveAlertRule'], ['User', 'recordOpened'], ['User', 'channelFor']]) {
   check(ops(owner).has(name), `${owner}.${name} is required.`);
 }
-check(/\[0\.\.10\]/.test(classes.get('User')?.attributes.get('recentCustomers')?.type || ''), 'User.recentCustomers must be limited to 10.');
+check(diagramAssociations.some(a => a.left === 'User' && a.right === 'Customer' && a.rightMult === '0..10' && a.rightRole === 'recent'),
+  'User --> Customer (0..10 recent) association is required.');
+check(diagramAssociations.some(a => a.left === 'User' && a.right === 'Customer' && a.rightRole === 'favourites'),
+  'User --> Customer (favourites) association is required.');
 check(classes.get('AlertCondition')?.kind === 'enum', 'AlertCondition must be a closed enumeration.');
 
-// Views: each one is named in the header and has its image; core labels name real operations.
-const header = source.match(/set \$VIEW below to: (.+)/);
-const views = header ? header[1].split('|').map(view => view.trim()) : [];
-check(views.includes('core'), 'The core view must be listed in the file header.');
+// Views: View Map + Overview + modular views; every declared type has a valid home view tag.
+const header = source.match(/set \$VIEW below to:\s*(?:\n'\s*)?(.+)/);
+const views = header ? header[1].split('|').map(view => view.trim()).filter(Boolean) : [];
+const modularViews = views.filter(v => v !== 'all');
+check(views.includes('all'), 'The complete overview ("all") must be listed in the file header.');
+check(modularViews.length >= 5, `Expected modular views in header, found: ${modularViews.join(', ')}.`);
+check(fs.existsSync(path.join(root, 'doc/src/structure-diagrams/class-diagram-view-map.pu')), 'class-diagram-view-map.pu is missing.');
+check(fs.existsSync(path.join(root, 'doc/src/img/class-diagram-view-map.png')), 'View map image class-diagram-view-map.png is missing.');
+check(trace.includes('../img/class-diagram-view-map.png'), 'View map image class-diagram-view-map.png is not linked from the reading guide.');
+
+const modularTagSet = new Set(modularViews.map(v => `$${v}`));
+for (const entry of classes.values()) {
+  check(entry.tags.length > 0 && modularTagSet.has(entry.tags[0]), `${entry.name}: must declare a valid home view $tag as its first tag.`);
+}
 for (const view of views) {
   const file = view === 'all' ? 'class-diagram.png' : `class-diagram-${view}.png`;
   check(fs.existsSync(path.join(root, 'doc/src/img', file)), `View ${view}: image ${file} is missing.`);
-  check(trace.includes(`../img/${file}`), `View ${view}: image ${file} is not linked from the traceability file.`);
-}
-check([...classes.values()].some(entry => entry.tags.includes('$core')), 'No class carries the $core tag.');
-const coreBlock = source.match(/^!if \(\$VIEW == "core"\)\nhide members\n([\s\S]*?)^!endif/m);
-check(!!coreBlock, 'The core view block is missing.');
-let coreLabels = 0;
-if (coreBlock) {
-  for (const link of coreBlock[1].matchAll(/^(\w+) \.\.> (\w+) : (.+)$/gm)) {
-    for (const op of link[3].split(',').map(name => name.trim())) {
-      coreLabels += 1;
-      check(ops(link[1]).has(op) || ops(link[2]).has(op), `Core view label ${op} is not an operation of ${link[1]} or ${link[2]}.`);
-    }
-  }
+  check(trace.includes(`../img/${file}`), `View ${view}: image ${file} is not linked from the reading guide.`);
 }
 
 // Traceability: one row per contract, and every cited operation must exist.
@@ -220,8 +307,10 @@ if (errors.length) {
   process.exit(1);
 }
 const count = kind => [...classes.values()].filter(entry => entry.kind === kind).length;
-console.log(`PASS: ${count('class')} classes, ${count('interface')} interfaces and ${count('enum')} enumerations; each defined once, with every type declared.`);
+const oneWay = diagramAssociations.filter(a => a.directed).length;
+console.log(`PASS: ${count('class')} classes, ${count('interface')} interfaces and ${count('enum')} enumerations; 0 empty classes; every type declared.`);
 console.log(`PASS: ${domain.size} domain concepts keep their attributes; ${domainAssociations.length - 1} domain associations keep their multiplicities; Invoice-Payment is refined through Reconciliation.`);
+console.log(`PASS: ${diagramAssociations.length} associations (${oneWay} unidirectional, ${bidirectionalFound.size} justified bidirectional with rationale notes).`);
 console.log(`PASS: ${rows.length} contracts traced; all ${cited} cited operations exist with the same name.`);
-console.log(`PASS: annotation targets, delivery evidence, balance operations and ${views.length} views have the expected structure; ${coreLabels} core view labels name real operations.`);
+console.log(`PASS: view map + ${views.length} views (${modularViews.length} modular + overview) verified and linked.`);
 console.log('NOTE: this checks consistency only. It does not prove the design is functionally correct, and PlantUML syntax and layout need a real render.');
