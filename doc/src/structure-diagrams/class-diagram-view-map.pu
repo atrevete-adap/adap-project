@@ -1,0 +1,75 @@
+@startuml class-diagram-view-map
+' TurbineH - Internal Invoicing & Payment Tracking System (#81)
+' View Map: shows the responsibility of each modular class diagram view (V1-V7)
+' and how the views interconnect through shared anchor (hub) classes.
+' Note: class names are listed as text inside view packages so no box looks like
+' an empty UML class. Full class definitions live in class-diagram.pu.
+
+top to bottom direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 12
+skinparam nodesep 55
+skinparam ranksep 65
+
+skinparam rectangle {
+    BackgroundColor #FFFFFF
+    BorderColor #2B3E6A
+    FontColor #000000
+}
+skinparam note {
+    BackgroundColor #FDE2B8
+    BorderColor #2B3E6A
+    FontColor #000000
+}
+skinparam arrow {
+    Color #2B3E6A
+    FontSize 11
+}
+
+title Class Diagram View Map - Responsibilities and Interconnections (V1-V7)
+caption Every class has exactly one home view (shown with full attributes & methods).\nCross-view references appear as anchors (attributes only; home view named in each diagram's caption).\nFour hub classes carry almost every domain link between views: Customer (V1), Invoice (V2), User (V4) and AutomationRun (V5).
+
+rectangle "<b>V6: Application Layer</b>\n<i>Who coordinates each use case?</i>\n----\nControllers (8), Scheduler,\nExecutionContext, SystemTimer,\nValidationResult, Preview" as V6 #D9E4F7
+
+rectangle "<b>V7: Ports and Adapters</b>\n<i>How is the outside world plugged in?</i>\n----\n7 Service Ports, 14 Repositories,\n9 Infrastructure Adapters,\n6 Boundary DTOs" as V7 #DDF0E0
+
+rectangle "<b>Domain Model Views (V1 - V5)</b>" as DomainGroup #F5F7FA {
+    rectangle "<b>V1: Customers & Subscriptions</b>\n<i>What has each customer contracted?</i>\n----\n<b>Hub: Customer</b>\nContact, CustomerContact, CustomerImport,\nSubscription, SubscriptionPause,\nCommercialException, RateTier,\nAnnualReview, Cancellation" as V1 #FFF9E6
+
+    rectangle "<b>V2: Invoicing & Fiscal Records</b>\n<i>How is an invoice drafted, issued & corrected?</i>\n----\n<b>Hub: Invoice</b>\nInvoiceLine, Concept, Tax, InvoiceSeries,\nIssuedSnapshot, InvoiceDocument,\nAccountingPeriod, InvoiceProposal, Money" as V2 #FFF9E6
+
+    rectangle "<b>V3: Delivery, Payments & Follow-Up</b>\n<i>How does an invoice reach & get paid?</i>\n----\nDeliveryAttempt, MessageTemplate, Reminder,\nPayment, Reconciliation, BillingIssue,\nAnnotationTarget, Comment, Attachment,\nDownloadLink, DebtSnapshot" as V3 #FFFFFF
+
+    rectangle "<b>V4: Access, Approvals & Workspace</b>\n<i>Who may do what, and who decides?</i>\n----\n<b>Hub: User</b>\nSession, Delegation, ApiClient,\nApprovalSubject, ApprovalRequest,\nProposalSnapshot, WorkTask,\nNotification, AlertRule, SavedView" as V4 #FFF9E6
+
+    rectangle "<b>V5: Policies, Automation, Audit & Backups</b>\n<i>What runs automatically, is audited & recovered?</i>\n----\n<b>Hub: AutomationRun</b>\nBillingPolicy, AutomationItem, AuditEntry,\nReportOutput, SummarySchedule,\nBackup, RecoveryExecution" as V5 #FFF9E6
+}
+
+' Application -> Ports (dependency inversion) & Domain
+V6 ..> V7 : 35 controller -> port\n& repository dependencies
+V6 ..> DomainGroup : coordinates domain entities\n(domain never depends on V6)
+
+' Cross-view domain connections (tail view -> anchor home view)
+V1 --> V2 : Concept
+V1 --> V4 : User (responsible, runBy)
+V2 --> V1 : Customer, Subscription
+V2 --> V5 : AutomationRun (generatedBy)
+V3 --> V2 : Invoice (deliveries, allocations [B2], issues)
+V3 --> V1 : Customer, Contact
+V3 --> V4 : User (owner, author,\nallocatedBy, reversedBy)
+V3 --> V5 : AutomationRun (sentBy)
+V4 --> V1 : Customer, CommercialException, AnnualReview
+V4 --> V2 : Invoice (approvals [B4])
+V5 --> V2 : AccountingPeriod
+V5 --> V4 : User, ApiClient
+
+note right of V7
+  **Overview page (all)**
+  Combines V1-V7 in a single zoomable
+  vector page using the exact same
+  package names (V1 .. V7).
+end note
+
+@enduml
