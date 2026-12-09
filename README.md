@@ -75,12 +75,12 @@ Status as of 09/12/2026. Work addresses the Submission 2 evaluation feedback (#7
 | :--- | :--- | :--- |
 | Reorganize repository folders by architectural and diagram views | #78 | Done (PR #93) |
 | Fix physical ER diagram constraints (`invoice_number` uniqueness) | #79 | Open |
-| UML class diagram: remove invalid stereotypes, fix enums, and redesign `AnnotationTarget` | #80 | Open |
+| UML class diagram: remove invalid stereotypes, fix enums, and redesign `AnnotationTarget` | #80 | Done (PR #99) |
 | UML class diagram: complete core classes, fix bidirectional associations, and document views | #81 | Done (PR #98) |
 | Architecture & component diagram: split God components, fix interfaces, client/server boundary, and intra-layer links | #82 | Open |
 | UML sequence diagrams: add missing activation boxes and review UML notation | #83 | Open |
 | Manual cross-diagram consistency audit (ERD, Class, Component, Sequence) | #84 | Open |
-| UI: graphical user interface wireframes traced to use cases (UC-01 to UC-22) | #94 | In Review |
+| UI: graphical user interface wireframes traced to use cases (UC-01 to UC-22) | #94 | Done (PR #101) |
 | UI: navigation modeling diagram (screens, transitions, and guard conditions) | #95 | Open |
 | Design Patterns: integrate >=4 GoF patterns into UML class diagram and document rationale | #96 | Open |
 | Documentation: create User Manual for TurbineH (`.pdf`) | #97 | Open |
