@@ -44,17 +44,22 @@ title Sequence Diagram — Record Subscription Cancellation (UC-10 with <<includ
 actor Admin as "Administrator"
 actor ExtApp as "External Application"
 
-box "Presentation Layer" #F5F7FA
+box "Client · staff browser" #F5F7FA
     participant UI as "webUI : Web UI" <<boundary>>
 end box
 
-box "Application Layer" #EBF0F5
+box "Server · presentation" #F5F7FA
+    participant Staff as "staffEndpoint : Staff Web Endpoint" <<boundary>>
+    participant API as "externalBilling : REST API" <<boundary>>
+end box
+
+box "Server · application" #EBF0F5
     participant CustCtrl as "custCtrl : CustomerSubscriptionController" <<control>>
     participant RepCtrl as "repCtrl : ReportingOperationsController" <<control>>
+    participant Ctx as "ctx : ExecutionContext"
 end box
 
 box "Domain Layer" #FFFFFF
-    participant Ctx as "ctx : ExecutionContext"
     participant Customer as "customer : Customer"
     participant Sub as "subscription : Subscription"
     participant Canc as "cancellation : Cancellation"
@@ -72,17 +77,24 @@ autonumber "<b>[00]"
 alt Main scenario: the Administrator records the request
     Admin -> UI : enters subscription, reason and effective date
     activate UI
-    UI -> CustCtrl : requestCancellation(ctx, subscription, reason, effectiveDate, INTERNAL)
+    UI -> Staff : request cancellation
+    Staff -> CustCtrl : requestCancellation(ctx, subscription, reason, effectiveDate, INTERNAL)
 else Extension 1a: controlled request through the API
-    ExtApp -> CustCtrl : requestCancellation(ctx, subscription, reason, effectiveDate, EXTERNAL_API)
-    note right of ExtApp
-      The API client is authenticated and its
-      scope and call limit are checked first
-      (UC-10 1a, FR15).
+    ExtApp -> API : submit cancellation intake
+    activate API
+    API -> CustCtrl : requestCancellation(ctx, subscription, reason, effectiveDate, EXTERNAL_API)
+    note right of API
+      Forward only after client authentication,
+      scope and call-limit checks (UC-10 1a, FR15).
+      The API context permits intake only.
     end note
 end
 activate CustCtrl
-CustCtrl -> Ctx : authorize(CANCEL_SUBSCRIPTIONS, customer)
+CustCtrl -> Ctx : authorize(intakeCapability, customer)
+note right of Ctx
+  Intake is checked in the originating context.
+  External intake does not grant confirmation authority.
+end note
 activate Ctx
 Ctx --> CustCtrl
 deactivate Ctx
@@ -131,11 +143,14 @@ group <<include>> UC-11: Query outstanding obligations (internal context)
 end
 
 alt Main scenario
-    CustCtrl --> UI : cancellation, debtSnapshot
+    CustCtrl --> Staff : cancellation, debtSnapshot
+    Staff --> UI : cancellation, debtSnapshot
     deactivate CustCtrl
     UI --> Admin : shows the pending cancellation, current obligations and billing consequences
 else Extension 1a
-    CustCtrl --> ExtApp : pending cancellation
+    CustCtrl --> API : pending cancellation
+    API --> ExtApp : pending cancellation
+    deactivate API
     note right of ExtApp
       Pending until the Administrator
       confirms it at step 3 (UC-10 1a.4).
@@ -149,7 +164,8 @@ end note
 == Step 3: Confirm the cancellation (UC-10 steps 6-9, FR4.1) ==
 
 Admin -> UI : confirms the effective date
-UI -> CustCtrl : confirmCancellation(ctx, cancellation, effectiveDate)
+UI -> Staff : confirm effective date
+Staff -> CustCtrl : confirmCancellation(ctx, cancellation, effectiveDate)
 activate CustCtrl
 CustCtrl -> Ctx : authorize(CANCEL_SUBSCRIPTIONS, customer)
 activate Ctx
@@ -171,7 +187,8 @@ note right of AuditRepo
   Who confirmed which cancellation
   and its effective date (NFR-05).
 end note
-CustCtrl --> UI : confirmed cancellation
+CustCtrl --> Staff : confirmed cancellation
+Staff --> UI : confirmed cancellation
 deactivate CustCtrl
 UI --> Admin : shows the confirmed cancellation
 deactivate UI

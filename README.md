@@ -39,14 +39,16 @@ This project models and designs an **independent, internal responsive web applic
 ## 3. Repository Structure
 
 - `doc/` — Final deliverables in PDF format, organized by view:
-  - `doc/architectural-view/` — `architecture.pdf`, `component-diagram.pdf`.
+  - `doc/architectural-view/` — `architecture.pdf`, `component-diagram.pdf` (deployment, application collaboration, integration ports and repositories).
+  - `doc/user-documentation/` — `user-manual-draft.pdf` (awaiting final wireframe captures and review).
   - `doc/structure-diagrams/` — `domain-model.pdf`, `class-diagram.pdf` (View Map, complete Overview and seven modular views V1–V7), `class-diagram-traceability.pdf` (Reading Guide and Traceability).
   - `doc/behavioral-diagrams/` — `use-case-diagram.pdf`, `use-case-specification.pdf`, `sequence-diagrams.pdf` (four scenarios).
   - `doc/data-design/` — `er-diagram.pdf`.
   - `doc/requirements/` — `requirements.pdf`.
   - `doc/scrum-reports/` — `scrum-report.pdf`, `scrum-report-delivery-2.pdf`.
 - `doc/src/` — Editable source files, mirroring the same view folders:
-  - `doc/src/architectural-view/` — `architecture.md` (pattern, rationale, Scheduler and layers) and `component-diagram.pu`.
+  - `doc/src/architectural-view/` — `architecture.md`, `component-diagram.pu` and `component-allocation.md` (workflow modules, classes and ports).
+  - `doc/src/user-documentation/` — editable user manual.
   - `doc/src/structure-diagrams/` — `domain-model.pu`, `class-diagram-view-map.pu`, `class-diagram.pu` (one source, Overview + V1–V7 modular views) and `class-diagram-traceability.md` (Reading Guide and Traceability).
   - `doc/src/behavioral-diagrams/` — `use-case-diagram.pu`, [`use-cases/`](doc/src/behavioral-diagrams/use-cases/README.md) (Cockburn contracts UC-01 to UC-22 with index and traceability; `use-case-specification.md` redirects to this index), and `sequence-*.pu`.
   - `doc/src/data-design/` — `er-diagram.pu`.

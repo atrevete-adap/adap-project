@@ -1,102 +1,63 @@
 # Architecture Pattern and Rationale
 
-This document records the architectural decision for the TurbineH internal invoicing and collections system (#43). It is the basis for the UML component diagram (#46) and the sequence diagrams (#47 to #50). Terminology follows Session 2.1 (Architectural Modeling).
+TurbineH is a layered client-server web application with a modular server. The [component source](component-diagram.pu) contains four coordinated views. The [allocation table](component-allocation.md) maps logical components to UML classes and their ports.
 
-## 1. Decision
+## 1. Client, server and external systems
 
-The system follows a **layered (n-tier) architecture** with four layers, deployed as a **client-server** web application:
+| Location | Responsibility | Boundary |
+|---|---|---|
+| Client: staff browser | Web UI renders screens and sends actions. It may validate input for convenience. | Consumes **StaffWorkspaceAPI**, provided by the Staff Web Endpoint. It cannot reach the database or business objects. |
+| Server: presentation | Staff Web Endpoint handles staff requests. REST API handles scoped external queries and cancellation intake. Integration Endpoint receives payment events and delivery reports. | REST API provides **ExternalBillingAPI**; Integration Endpoint provides **ProviderEventIngress**. Neither grants a staff session. |
+| Server: application | Authorise actions, coordinate workflows and transactions, and dispatch scheduled work. | Named service contracts identify who provides and consumes each capability. |
+| Server: domain | Models hold business rules and invariants; domain-owned ports define capabilities needed from outside the core. | Domain code does not depend on network protocols, databases or provider implementations. |
+| Server: infrastructure | Implements ports for persistence, storage, rendering, backup and external providers. The System Timer notifies Scheduler of a tick. | The database server and simulated external systems are outside the application process. |
 
-| Layer | Responsibility | Typical elements (stereotype) |
-| --- | --- | --- |
-| Presentation | Screens of the responsive web application and the REST endpoint for external applications. Receives input and shows results; holds no business rules. | `<<boundary>>` views and API endpoint |
-| Application | One controller per group of use cases. Coordinates each use case: checks permissions, calls the domain, opens transactions and records audit entries. Also contains the **Scheduler**. | `<<control>>` controllers |
-| Domain | Business entities and rules of the domain model (#42): customers, subscriptions, invoices, payments, approvals, audit. Declares the interfaces it needs from the outside world. | entities, `<<interface>>` ports |
-| Infrastructure | Technical implementations of the domain interfaces: database access, PDF generation, document storage, and adapters for the simulated payment and communication services. | `<<infrastructure>>` adapters |
+HTTPS/JSON can transport requests; it does not name a provided interface. For example, Brain requires ExternalBillingAPI, and REST API provides it. Use-case references belong in the traceability documents, not in component or relationship names. A provider notification is accepted as evidence only after the appropriate adapter validates it.
 
-Two rules complete the pattern:
+## 2. Why this structure
 
-1. **Each layer only depends on the layer immediately below it.** The presentation layer never accesses the database or the domain directly; it always goes through a controller.
-2. **Dependency inversion towards infrastructure.** The domain declares interfaces (for example `PaymentGateway`, `CommunicationService`, `InvoiceRepository`) and the infrastructure layer implements them through adapters. This is the same structure as the *Medical Appointment Management System* case study (Session 2.1, slide 21), where `LegacyScheduleGateway` and `NotificationService` are domain interfaces implemented by infrastructure adapters.
+| Requirement | Design decision and reason |
+|---|---|
+| BR-01, FR15 | Brain integrates via a scoped API contract. TurbineH can continue operating independently. |
+| BR-04, NFR-04 | Authorisation stays on the server. External cancellation intake is separate from confirmation by an authorised Administrator. |
+| BR-06, FR2.4, FR2.6 | Issuance assigns a number and preserves the issued data and PDF. Delivery is separate, so a failed send can be retried with the original document. |
+| NFR-05 | Audit Monitoring reads evidence; Backup Management validates copies and coordinates restoration. Reading the audit panel does not trigger a recovery. |
+| NFR-06 | The application owns transaction boundaries and duplicate checks. Scheduled and manual execution reuse the same operations. A partial failure resumes at the incomplete stage. |
+| NFR-07 | External behaviour sits behind explicit ports. Replacing a simulator changes the adapter rather than the domain or the staff interface. |
 
-Inside the presentation and application layers, views and controllers follow the **Model-View-Controller** split: views are `<<boundary>>`, controllers are `<<control>>` and the model is the domain layer.
+A modular server keeps transaction and authorisation boundaries straightforward for a small internal system. Independent microservices would add distributed failure modes and deployment overhead. Background work can be scheduled in the same architecture without making the whole system event driven. Pipe-and-filter does not fit the interactive workflows.
 
-## 2. Rationale
+## 3. Scheduler and collaboration
 
-Session 2.1 recommends the layered architecture for *critical banking and financial operations* that need "high security, transactional consistency, strict auditing, and reliable data management". TurbineH's system has the same profile: it issues legally numbered invoices, tracks debt, and must keep an immutable audit trail.
+The infrastructure System Timer requires **JobTrigger**, provided by the application Scheduler. Scheduler uses configured occurrences, calls the relevant application module with a system context and records each execution as an AutomationRun. Time is neither a user nor an external actor (#27).
 
-| Requirement | How the layered architecture supports it |
-| --- | --- |
-| **BR-01** Operational independence from Brain | Brain and other external applications only reach the system through the REST endpoint in the presentation layer (FR15). No internal layer depends on Brain, so the application keeps working if Brain changes or disappears. |
-| **BR-04** Financial governance and separation of duties | Permission and approval checks live in the application controllers, a single place every request passes through (UI, API or Scheduler). |
-| **BR-06** Fiscal compliance | Numbering, taxes and immutability of issued invoices are domain rules, isolated from screens and storage. |
-| **NFR-04** Security | The presentation layer cannot reach the database; every protected operation is authorised in the application layer before touching data. |
-| **NFR-05** Auditability, availability and recovery | Controllers record an audit entry for every critical operation. Backups and restores are application use cases (UC-21, UC-22) that use a storage interface, so the backup target can change without touching business rules. |
-| **NFR-06** Data integrity and automation reliability | Transactions are opened by the application layer, and automatic jobs run through the same controllers as interactive users, so duplicate checks and idempotency rules are written once. |
-| **NFR-07** Maintainability and Deployment Reproducibility | Each layer can be changed or tested on its own, and the application is deployed independently of Brain. The simulated payment and communication services are adapters, so replacing a simulation with a real provider (Stripe, Revolut, an email or WhatsApp service) only changes the infrastructure layer. |
+| Automatic work | Module | Contract or requirement |
+|---|---|---|
+| Monthly generation and missed runs | Invoice Issuance | UC-06, FR2.1, FR14.3 |
+| Due reminders | Reminder Processing | UC-08, FR3.2, FR3.3 |
+| Payment queries | Payment Reconciliation | UC-07, FR3, FR3.1 |
+| Backup creation | Backup Management | UC-21, FR9 |
+| Annual review tasks | Annual Rate Review | UC-04, FR5 |
+| Financial summaries | Financial Reporting | UC-12, FR8.8 |
+| Daily digests and configured alerts | Daily Workspace | UC-09, FR7.1.2 and FR7.2; alert scope remains a proposal |
 
-### Alternatives considered
+Restoration requires explicit Super Administrator confirmation. A timer tick never confirms it.
 
-| Pattern | Why it was not chosen |
-| --- | --- |
-| Microservices | Designed for independent scaling under massive traffic. TurbineH is an internal tool for a small staff; splitting it into services would add distributed data and network overhead without a matching need. Session 2.1 lists this as *accidental over-complexity*. |
-| Event-driven architecture | Suited to high-throughput asynchronous streams (IoT, streaming). The system's workflows are mostly interactive and transactional. The few asynchronous tasks are covered by the Scheduler and background jobs inside the layered design. |
-| Pipe-and-filter | Not suitable for interactive systems (Session 2.1). |
-| Plain client-server without layers | Would mix screens, business rules and data access, which conflicts with the security and auditability requirements above. Client-server is kept only as the deployment topology (browser and API clients talking to one server). |
+- Subscription Lifecycle requires DebtSnapshotService to display obligations before cancellation. It stops future recurrence while existing debt remains in collection.
+- Invoice Issuance checks FinancialApprovalService when required, then invokes InvoiceDeliveryService for initial sending once the numbered invoice and original document are available.
+- Scheduler calls the modules that own the manual flows; it does not duplicate their rules.
 
-## 3. Scheduler
+## 4. Modules, classes and ports
 
-Following the professor's feedback on Submission 1 (#27), time is not an actor. Automatic processes are started by a **Scheduler** component in the application layer. It is driven by a system timer in the infrastructure layer and reads its calendar from the automation policies configured in UC-13.
+The old combined components are divided by change responsibility. For example, a reporting format change should not require modifying the period-closing policy, and a backup runs without opening the audit interface. Existing controller class names and operation signatures remain stable for the sequences. A controller can be a façade for multiple logical modules within the same process; the component diagram identifies separately provided responsibilities, not deployments or new class names.
 
-The Scheduler contains no business logic. When an occurrence becomes due, it calls the same application controller that a user would call, with a system identity instead of an interactive session. Each run is recorded as an `AutomationRun` (domain model), which UC-14 shows in the automation health view.
+A dashed arrow to a named interface identifies a consumer; a solid line identifies its provider. The integration view shows the class model's service ports. PaymentGateway queries and verifies evidence; it does not charge customers. The channel selects the Email or WhatsApp adapter implementing CommunicationService. The repository view identifies the individual contracts provided by PersistenceAdapter. The domain owns the contracts; adapters implement them.
 
-| Scheduled job | Controller called | Use case | Requirements |
-| --- | --- | --- | --- |
-| Monthly invoice generation (first day of the month, plus recovery of missed runs) | Invoicing | UC-06 (includes UC-05, UC-19, UC-20) | FR2.1, FR14.3 |
-| Payment reminders and overdue follow-up | Collections | UC-08 | FR3.2, FR3.3 |
-| Payment provider queries | Collections | UC-07 | FR3, FR3.1 |
-| Data and document backups | Audit and Backup | UC-21 | FR9, NFR-05 |
-| Annual rate review task creation | Customers and Subscriptions | UC-04 | FR5 |
-| Scheduled financial summaries | Reporting and Operations | UC-12 | FR8.8 |
+## 5. Reading the diagrams
 
-Because every job goes through a controller, the same permission checks, transactions, idempotency rules (NFR-06) and audit entries apply to automatic and manual work.
+1. **Deployment and ingress:** staff browser, application server and external systems; interfaces at each entry point.
+2. **Application collaboration:** workflow owners, calls within the application layer, and Scheduler's destinations.
+3. **Integration ports:** adapter providers and the external services they consume.
+4. **Repository ports:** storage contracts provided by PersistenceAdapter. The physical ER diagram specifies keys, cardinalities and constraints.
 
-## 4. Components per layer
-
-This is the starting point for the component diagram (#46). Component names in the application layer group the 22 use cases; the domain layer follows the domain model (#42).
-
-**Presentation layer**
-- `Web UI` `<<boundary>>`: responsive screens for internal users (NFR-02).
-- `REST API` `<<boundary>>`: authenticated endpoint for external applications such as Brain (UC-10 intake, UC-11).
-
-**Application layer** (`<<control>>`)
-- `Access and Users`: UC-01, UC-03.
-- `Customers and Subscriptions`: UC-02, UC-04, UC-10.
-- `Invoicing`: UC-05, UC-06, UC-15, UC-19, UC-20.
-- `Collections`: UC-07, UC-08, UC-16.
-- `Approvals`: UC-17.
-- `Reporting and Operations`: UC-09, UC-11, UC-12, UC-18.
-- `Configuration`: UC-13.
-- `Audit and Backup`: UC-14, UC-21, UC-22.
-- `Scheduler`: starts the jobs in section 3.
-
-**Domain layer**
-- The concepts of the domain model (#42), grouped as *Customers and subscriptions*, *Invoicing and collection* and *Governance and automation*.
-- Interfaces (ports): repositories for each aggregate, `PaymentGateway`, `CommunicationService`, `DocumentStorage`, `PdfRenderer`.
-
-**Infrastructure layer** (`<<infrastructure>>`)
-- `Persistence`: implements the repositories on the relational database.
-- `Payment Provider Adapter`: implements `PaymentGateway` (simulated Stripe / Revolut).
-- `Email Adapter` and `WhatsApp Adapter`: implement `CommunicationService` (simulated).
-- `Document Storage` and `PDF Generator`: store invoice PDFs, attachments and backups.
-- `System Timer`: triggers the Scheduler.
-
-**External systems** (`<<external>>`): Payment Provider, Email / WhatsApp service, Brain and other API clients, database server.
-
-## 5. Architectural constraints
-
-- The presentation layer cannot access the domain or the database directly; it only calls application controllers.
-- The domain layer does not depend on any infrastructure technology; it only declares interfaces.
-- External applications only use the REST API, with their own credentials and scope (FR15).
-- Automatic jobs are started by the Scheduler and executed by application controllers, never by direct database scripts.
-- Issued invoices, original PDFs and audit entries are never modified in place (BR-06, NFR-05).
-- The system is deployed independently from Brain (NFR-07).
+See the [component PDF](../../architectural-view/component-diagram.pdf) for all four pages. Use the application and port views together with the sequence diagrams to trace a call from an entry point to its destination.

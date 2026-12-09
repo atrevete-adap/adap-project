@@ -89,36 +89,67 @@ for f in sorted(glob.glob(os.path.join(src, 'behavioral-diagrams', 'sequence-*.p
             if not any(v in tt['values'] for tt in types.values() if tt['kind']=='enum'):
                 problems.append(f"[{name}:{ln}] value {v} is not an enum value in the class diagram")
 
-# --- component diagram names vs class diagram
-# Ports are identified by being interfaces in the V7 $ports home view (stereotype-independent so #80 cannot break this).
+# --- named component contracts and allocation across the four views
 all_ports_cd = {t for t, v in types.items() if v['kind'] == 'interface' and ('$ports' in v['tags'] or v['stereo'] == 'port')}
 ports_cd = sorted(t for t in all_ports_cd if not t.endswith('Repository'))
 repos_cd = sorted(t for t in all_ports_cd if t.endswith('Repository'))
-
 comp = open(os.path.join(src, 'architectural-view', 'component-diagram.pu'), encoding='utf-8').read()
-for i in re.findall(r'^interface\s+"(\w+)"', comp, re.M):
-    if i in ('Repositories','JobTrigger','SQL','PaymentsAPI','SendEmail','SendMessage') or i.endswith('API') or i.endswith('Model'):
-        continue
-    if i not in types: problems.append(f"[component] port {i} not in class diagram")
-ports_comp = set(re.findall(r'^interface\s+"(\w+)"', comp, re.M))
-for p in ports_cd:
-    if p not in ports_comp: problems.append(f"[component] class-diagram port {p} missing in component diagram")
+all_components = dict((a, n) for n, a in re.findall(r'^\s*component\s+"([^"]+)"\s+as\s+(\w+)', comp, re.M))
+for text in re.findall(r'^\s*(?:component|interface|\w+\s+\.\.>).+$', comp, re.M):
+    if re.search(r'\bUC-\d\d\b', text):
+        problems.append(f"[component] use-case ID inside a diagram label: {text.strip()}")
+for view in re.findall(r'@startuml[^\n]*\n([\s\S]*?)@enduml', comp):
+    interfaces = dict((a, n) for n, a in re.findall(r'^\s*interface\s+"([^"]+)"\s+as\s+(\w+)', view, re.M))
+    components = set(re.findall(r'^\s*component\s+"[^"]+"\s+as\s+(\w+)', view, re.M))
+    providers = set(re.findall(r'^\s*(\w+)\s+-(?:up|down|left|right)?-\s+(\w+)\s*$', view, re.M))
+    requires = re.findall(r'^\s*(\w+)\s+\.\.>\s+(\w+)', view, re.M)
+    for a, b in providers | set(requires):
+        if a not in components or b not in (interfaces.keys() | components):
+            problems.append(f"[component] undeclared endpoint {a} -> {b}")
+    for a, b in requires:
+        if b in interfaces and not any(p == b for _, p in providers):
+            problems.append(f"[component] {a} requires {b}, which has no provider in that view")
+    for n in interfaces.values():
+        if re.fullmatch(r'HTTPS?|JSON|SQL|HTTPS?\s*/\s*JSON', n, re.I):
+            problems.append(f"[component] transport used as an interface name: {n}")
 
-# controller -> port deps
+ports_comp = set(re.findall(r'^\s*interface "([^"]+)"', comp, re.M))
+realizations = set(re.findall(r'^(\w+)\s+\.\.\|>\s+(\w+)', cd, re.M))
+for port in sorted(all_ports_cd):
+    if port not in ports_comp:
+        problems.append(f"[component] class port {port} missing in diagram")
+    expected = {adapter for adapter, target in realizations if target == port}
+    actual = set(re.findall(r'^\s*(\w+)\s+--\s+' + re.escape(port) + r'\s*$', comp, re.M))
+    if actual != expected:
+        problems.append(f"[component] {port} providers are {sorted(actual)}; class providers are {sorted(expected)}")
+
+allocation = open(os.path.join(src, 'architectural-view', 'component-allocation.md'), encoding='utf-8').read()
 cdeps = set(re.findall(r'^(\w+Controller)\s+\.\.>\s+(\w+)\s*$', cd, re.M))
-alias = {'AccessCtrl':'AccessController','CustomerCtrl':'CustomerSubscriptionController','InvoicingCtrl':'InvoicingController',
- 'CollectionsCtrl':'CollectionsController','ApprovalCtrl':'ApprovalController','ReportingCtrl':'ReportingOperationsController',
- 'ConfigCtrl':'ConfigurationController','AuditCtrl':'AuditBackupController'}
-ialias = dict(re.findall(r'^interface\s+"(\w+)"\s+as\s+(\w+)', comp, re.M)); ialias = {v:k for k,v in ialias.items()}
-compdeps = set()
-for a,b in re.findall(r'^(\w+Ctrl)\s+\.\.>\s+(\w+)', comp, re.M):
-    if a in alias and b in ialias: compdeps.add((alias[a], ialias[b]))
-for c,p in sorted(cdeps):
-    if p in ports_cd and (c,p) not in compdeps:
-        problems.append(f"[component] {c} -> {p} is in the class diagram but not in the component diagram")
-for c,p in sorted(compdeps):
-    if p in ports_cd and (c,p) not in cdeps:
-        problems.append(f"[component] {c} -> {p} is in the component diagram but not in the class diagram")
+allocated = set()
+modules = set()
+for row in allocation.splitlines():
+    if not re.match(r'^\| [^|]+\| \w+Controller \|', row):
+        continue
+    module, controller, _, port_list = (cell.strip() for cell in row.strip('|').split('|'))
+    if module in modules or module not in all_components.values():
+        problems.append(f"[allocation] repeated or unknown component {module}")
+    modules.add(module)
+    if controller not in types:
+        problems.append(f"[allocation] unknown controller {controller}")
+    allocated.update((controller, port.strip()) for port in port_list.split(','))
+expected = {(c, p) for c, p in cdeps if p in all_ports_cd}
+for controller, port in sorted(expected ^ allocated):
+    where = 'allocation' if (controller, port) in expected else 'class diagram'
+    problems.append(f"[component] {controller} -> {port} missing in {where}")
+
+# External participants go through a server entry point, not directly to a controller.
+for f in sorted(glob.glob(os.path.join(src, 'behavioral-diagrams', 'sequence-*.pu'))):
+    txt = open(f, encoding='utf-8').read()
+    external = set(re.findall(r'^actor\s+(\w+)\s+as\s+"(?:External Application|Payment Provider)[^"]*"', txt, re.M))
+    controllers = set(re.findall(r'^\s*participant\s+(\w+)\s+as\s+"[^"]+:\s*\w+Controller"', txt, re.M))
+    for caller, target in re.findall(r'^\s*(\w+)\s+-+>\s*(\w+)\s*:', txt, re.M):
+        if caller in external and target in controllers:
+            problems.append(f"[{os.path.basename(f)}] external caller {caller} bypasses the endpoint")
 
 # --- ER diagram (if present)
 for f in glob.glob(os.path.join(src, 'data-design', 'er-diagram*.pu')):

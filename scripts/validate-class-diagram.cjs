@@ -12,12 +12,14 @@ if (args.length && (args.length !== 2 || args[0] !== '--root')) {
 }
 const root = args.length ? path.resolve(args[1]) : path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n');
+const src = 'doc/src';
+const structural = `${src}/structure-diagrams`;
 const errors = [];
 const check = (ok, message) => { if (!ok) errors.push(message); };
 
-const source = read('doc/src/structure-diagrams/class-diagram.pu');
-const domainSource = read('doc/src/structure-diagrams/domain-model.pu');
-const trace = read('doc/src/structure-diagrams/class-diagram-traceability.md');
+const source = read(`${structural}/class-diagram.pu`);
+const domainSource = read(`${structural}/domain-model.pu`);
+const trace = read(`${structural}/class-diagram-traceability.md`);
 
 // Keep identifiers as declared; drop annotations that are not part of the type.
 const cleanType = text => text.replace(/\{readOnly\}/g, '').replace(/\[[^\]]*\]/g, '').trim();
@@ -274,8 +276,8 @@ const views = header ? header[1].split('|').map(view => view.trim()).filter(Bool
 const modularViews = views.filter(v => v !== 'all');
 check(views.includes('all'), 'The complete overview ("all") must be listed in the file header.');
 check(modularViews.length >= 5, `Expected modular views in header, found: ${modularViews.join(', ')}.`);
-check(fs.existsSync(path.join(root, 'doc/src/structure-diagrams/class-diagram-view-map.pu')), 'class-diagram-view-map.pu is missing.');
-check(fs.existsSync(path.join(root, 'doc/src/img/class-diagram-view-map.png')), 'View map image class-diagram-view-map.png is missing.');
+check(fs.existsSync(path.join(root, structural, 'class-diagram-view-map.pu')), 'class-diagram-view-map.pu is missing.');
+check(fs.existsSync(path.join(root, src, 'img', 'class-diagram-view-map.png')), 'View map image class-diagram-view-map.png is missing.');
 check(trace.includes('../img/class-diagram-view-map.png'), 'View map image class-diagram-view-map.png is not linked from the reading guide.');
 
 const modularTagSet = new Set(modularViews.map(v => `$${v}`));
@@ -284,12 +286,12 @@ for (const entry of classes.values()) {
 }
 for (const view of views) {
   const file = view === 'all' ? 'class-diagram.png' : `class-diagram-${view}.png`;
-  check(fs.existsSync(path.join(root, 'doc/src/img', file)), `View ${view}: image ${file} is missing.`);
+  check(fs.existsSync(path.join(root, src, 'img', file)), `View ${view}: image ${file} is missing.`);
   check(trace.includes(`../img/${file}`), `View ${view}: image ${file} is not linked from the reading guide.`);
 }
 
 // Traceability: one row per contract, and every cited operation must exist.
-const contracts = fs.readdirSync(path.join(root, 'doc/src/behavioral-diagrams/use-cases')).filter(name => /^UC-\d{2}\.md$/.test(name)).map(name => name.slice(0, -3)).sort();
+const contracts = fs.readdirSync(path.join(root, src, 'behavioral-diagrams', 'use-cases')).filter(name => /^UC-\d{2}\.md$/.test(name)).map(name => name.slice(0, -3)).sort();
 const rows = trace.split('\n').filter(line => /^\| UC-\d{2} \|/.test(line));
 const rowIds = rows.map(row => row.match(/UC-\d{2}/)[0]);
 check(JSON.stringify(rowIds) === JSON.stringify(contracts), `Traceability rows differ from contracts: ${rowIds.join(', ')}.`);

@@ -36,8 +36,12 @@ title Sequence Diagram - Prepare, Issue and Send an Invoice (UC-05, UC-19, UC-20
 
 actor User as "Operational User"
 
-box "Presentation Layer" #F5F7FA
+box "Client · staff browser" #F5F7FA
     participant UI as "webUI : Web UI" <<boundary>>
+end box
+
+box "Server · presentation" #F5F7FA
+    participant Staff as "staffEndpoint : Staff Web Endpoint" <<boundary>>
 end box
 
 box "Application Layer" #EBF0F5
@@ -66,7 +70,8 @@ autonumber "<b>[00]"
 
 User -> UI : selects customer and one-off invoice
 activate UI
-UI -> Ctrl : offerDraftDefaults(ctx, customer, ONE_OFF)
+UI -> Staff : request offerDraftDefaults
+Staff -> Ctrl : offerDraftDefaults(ctx, customer, ONE_OFF)
 activate Ctrl
 note right of Ctrl
   Every controller operation first runs
@@ -74,11 +79,13 @@ note right of Ctrl
   role, customer scope and separation
   of duties (FR6.2, BR-04).
 end note
-Ctrl --> UI : proposal
+Ctrl --> Staff : proposal
+Staff --> UI : proposal
 deactivate Ctrl
 
 User -> UI : enters lines, quantities, prices, discounts and taxes
-UI -> Ctrl : prepareDraft(ctx, proposal)
+UI -> Staff : request prepareDraft
+Staff -> Ctrl : prepareDraft(ctx, proposal)
 activate Ctrl
 create Inv
 Ctrl -> Inv : <<create>> createDraft(proposal)
@@ -90,17 +97,22 @@ Ctrl -> Inv : calculateDueDate(paymentTermDays)
 activate Inv
 Inv --> Ctrl : dueDate
 deactivate Inv
-Ctrl --> UI : draft
+Ctrl --> Staff : draft
+Staff --> UI : draft
 deactivate Ctrl
 
-UI -> Ctrl : previewDraft(ctx, draft)
+UI -> Staff : request previewDraft
+
+Staff -> Ctrl : previewDraft(ctx, draft)
 activate Ctrl
-Ctrl --> UI : preview
+Ctrl --> Staff : preview
+Staff --> UI : preview
 deactivate Ctrl
 UI --> User : shows totals, taxes and due date
 
 User -> UI : confirms the draft
-UI -> Ctrl : saveDraft(ctx, draft, expectedVersion)
+UI -> Staff : request saveDraft
+Staff -> Ctrl : saveDraft(ctx, draft, expectedVersion)
 activate Ctrl
 Ctrl -> InvRepo : save(invoice)
 activate InvRepo
@@ -110,13 +122,15 @@ note right of Ctrl
   expectedVersion rejects conflicting
   edits. A draft has no number yet.
 end note
-Ctrl --> UI : draft
+Ctrl --> Staff : draft
+Staff --> UI : draft
 deactivate Ctrl
 
 == Step 2: Issue the invoice (UC-19) ==
 
 User -> UI : requests issuance
-UI -> Ctrl : previewIssuance(ctx, draft)
+UI -> Staff : request previewIssuance
+Staff -> Ctrl : previewIssuance(ctx, draft)
 activate Ctrl
 Ctrl -> Inv : validateForIssuance()
 activate Inv
@@ -144,7 +158,8 @@ Ctrl -> Period : allowsFinancialChange(false)
 activate Period
 Period --> Ctrl : open
 deactivate Period
-Ctrl --> UI : preview
+Ctrl --> Staff : preview
+Staff --> UI : preview
 deactivate Ctrl
 
 alt invalid data, missing approval or closed period
@@ -156,7 +171,8 @@ alt invalid data, missing approval or closed period
     end note
 else ready to issue
     User -> UI : confirms issuance
-    UI -> Ctrl : issueInvoice(ctx, draft, draftVersion)
+    UI -> Staff : request issueInvoice
+    Staff -> Ctrl : issueInvoice(ctx, draft, draftVersion)
     activate Ctrl
     Ctrl -> Inv : isCurrentDraft(draftVersion)
     activate Inv
@@ -234,7 +250,9 @@ else ready to issue
     deactivate InvRepo
     deactivate Ctrl
 
-    Ctrl --> UI : issued invoice
+    Ctrl --> Staff : issued invoice
+
+    Staff --> UI : issued invoice
     deactivate Ctrl
     UI --> User : shows number, PDF and delivery status
 end

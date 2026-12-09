@@ -24,8 +24,8 @@ skinparam sequence {
 
 actor Provider as "Payment Provider\n(simulated)"
 
-box "Presentation Layer" #F5F7FA
-  participant API as "paymentEndpoint : REST API" <<boundary>>
+box "Server · presentation" #F5F7FA
+  participant API as "paymentEndpoint : Integration Endpoint" <<boundary>>
 end box
 
 box "Application Layer" #EBF0F5

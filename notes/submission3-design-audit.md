@@ -1,0 +1,22 @@
+# Submission 3 design audit — first pass (#84)
+
+Scope: main at `87a43bf` and the accompanying #82 changes. This is a technical review contribution for Pablo's work, not the two-member sign-off. The group should repeat it after #79, #80, #83 and #96 are integrated.
+
+| Followed across artifacts | Evidence and result | Disposition |
+|---|---|---|
+| Staff and external requests | The client Web UI now goes through Staff Web Endpoint in issuance and cancellation. The external cancellation request goes through REST API; incoming payment events go through Integration Endpoint. Application services validate staff scope or the appropriate external context. | Corrected in #82/#84. Reinspect activation notation with #83. |
+| Draft → issuance → delivery | UC-05, UC-19 and UC-20 agree on when numbering and the original PDF are created. The sequence uses InvoicingController, Invoice, InvoiceSeries, PdfRenderer, DocumentStorage and CommunicationService. The ER invoice document's unique invoice reference supports one preserved original. | Checked. Confirm that responsibility and numbering survive later changes. |
+| Scheduler and recurrence | The monthly sequence begins with Scheduler, which calls InvoicingController with the system context. The component model shows System Timer providing no actor authority. `findForSubscriptionPeriod` prevents duplicate work in the flow; the ER view must express its data integrity policy. | Verify repository-level subscription/period protection and continuation after a document-stage failure with #79/#83. |
+| Issuance numbering and corrections | FR2.4 defines uniqueness **within a series**. The baseline ER marks `invoice_number` globally UNIQUE, although the original/correction references are separate. One original must allow multiple rectifying documents, each with its own number. | #79: review compound uniqueness and draft nullability; keep `corrected_invoice_id` non-unique. No ER changes in this branch. |
+| Payments and allocations | The domain's Invoice–Payment relationship is refined in the class model via Reconciliation. Inspect the ER amount, currencies, active allocations and reversal fields; the sequence checks evidence and existing events before matching. | Checked the allocation shape and evidence flow; review provider-scoped transaction keys and manual/reversal paths during the second pass. |
+| External cancellation and debt | The cancellation sequence asks ReportingOperationsController for obligations, matching the same-layer call from Subscription Lifecycle to Debt Inquiry. An API request stays pending; only an Administrator confirms. No prior invoice is settled. | Checked against UC-10, UC-11 and FR4.1. |
+| Permissions and annotation targets | The refined class design has a single annotation target; the class diagram and ER must express the same allowed targets and cardinalities. | Recheck after #80/#99 and #79 merge; do not assume eventual PR contents are in main. |
+| Reporting and period audit | UC-12 scheduled summaries use Communication Service, and UC-18 records the closing/reopening event. The current ReportingOperationsController dependencies omit the corresponding CommunicationService and AuditRepository links. | Confirm and align these consumer dependencies when the class refinement is integrated. The allocation records the present class links so the gap remains visible. |
+| Backup vs. recovery | The Scheduler targets backup creation. Recovery remains an explicit protected action that requires a valid backup and confirmation. Audit monitors the outcome. | Checked against UC-14, UC-21 and UC-22. |
+
+## Verification for the second reviewer
+
+1. Compare the four sequences with the current classes: sender and receiver layer, message signature, guards and activation boxes. Check the provided and required interfaces in each component view against the allocation table.
+2. Compare the ER keys, nullability and cardinalities with the domain and refined class diagrams. Trace a draft, an issued invoice, two corrections to one original, a duplicate payment event and a cancellation with debt.
+3. Run `python3 scripts/check-design-consistency.py`, `node scripts/validate-class-diagram.cjs` and `node scripts/validate-use-cases.cjs`. Zero structural errors do not settle the financial cases above. Separately inspect the renders.
+4. Record the reviewer, exact commit and outcome. No second review or approval is recorded here.
