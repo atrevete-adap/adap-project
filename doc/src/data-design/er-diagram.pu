@@ -90,6 +90,12 @@ entity "customers" as customers {
     *version : INT
 }
 
+note right of customers
+  FR1.3: logical deletion by status, not physical DELETE.
+  tax_id is deliberately NOT UNIQUE: duplicates are flagged.
+  Existing invoice references survive inactivation/reactivation.
+end note
+
 entity "customer_tags" as customer_tags {
     *customer_id : INT [PK, FK]
     *tag : VARCHAR[50] [PK]
@@ -173,7 +179,7 @@ entity "annual_reviews" as annual_reviews {
     *annual_review_id : INT [PK]
     --
     *subscription_id : INT [FK]
-    *proposed_rate_tier_id : INT [FK]
+    proposed_rate_tier_id : INT [FK]
     *review_year : INT
     annual_revenue : DECIMAL[14,2]
     revenue_source : VARCHAR[30]
@@ -184,6 +190,12 @@ entity "annual_reviews" as annual_reviews {
     new_price : DECIMAL[12,2]
     *proposal_version : INT
 }
+
+note right of annual_reviews
+  FR5.3: reviews may be PENDING_DATA with no revenue.
+  proposed_rate_tier_id is NULL until a tier is proposed;
+  this FK becomes required before applying an approved review.
+end note
 
 entity "cancellations" as cancellations {
     *cancellation_id : INT [PK]
@@ -253,7 +265,7 @@ entity "invoices" as invoices {
     accounting_period_id : INT [FK]
     automation_run_id : INT [FK]
     *invoice_type : VARCHAR[20]
-    invoice_number : VARCHAR[50] [UNIQUE]
+    invoice_number : VARCHAR[50]
     *status : VARCHAR[30]
     issue_date : DATE
     *due_date : DATE
@@ -265,15 +277,29 @@ entity "invoices" as invoices {
     *follow_up_paused : BOOLEAN
     follow_up_reason : VARCHAR[500]
     review_date : DATE
+    --
+    UNIQUE(series_id, invoice_number)
 }
 
 note right of invoices
-  **Constraint (Decision 1):**
-  A corrective invoice cannot have
-  corrections of its own (no chains).
-  If corrected_invoice_id IS NOT NULL,
-  no other invoice may reference this
-  invoice_id as corrected_invoice_id.
+  **Issue #79 / FR2.4 - invoice numbering**
+  UNIQUE(series_id, invoice_number), for issued invoices.
+  Drafts: series_id, invoice_number, issue_date = NULL.
+  Issued: series_id, invoice_number, issue_date NOT NULL.
+  Every corrective invoice receives its OWN legal number.
+
+  **FR2.8 - corrective invoices (Decision 1)**
+  corrected_invoice_id is a nullable, NON-UNIQUE self-FK.
+  One original can have 0..* corrections (no chains).
+  CHECK: corrective iff corrected_invoice_id IS NOT NULL.
+  CHECK: corrected_invoice_id <> invoice_id.
+  The referenced original cannot be CORRECTIVE
+  (cross-row trigger/transaction, not a row CHECK).
+
+  **NFR-06 - recurring billing idempotency**
+  PARTIAL UNIQUE(subscription_id, billing_period)
+  WHERE invoice_type='RECURRING' AND issue_date IS NOT NULL.
+  Recurring invoices require subscription_id, billing_period.
 end note
 
 entity "invoice_lines" as invoice_lines {
@@ -297,6 +323,12 @@ entity "invoice_documents" as invoice_documents {
     *checksum : VARCHAR[64]
     *generated_at : TIMESTAMP
 }
+
+note right of invoice_documents
+  invoice_id UNIQUE: one immutable original PDF per invoice.
+  Resend/retry creates delivery_attempts, NOT another invoice
+  or a new legal number (FR2.4.2, FR2.7.5).
+end note
 
 ' ============================================================================
 ' 4. DISPATCH, TEMPLATES & COLLECTIONS (FR2.7, FR3, FR13.1)
@@ -366,6 +398,12 @@ entity "payments" as payments {
     discrepancy : DECIMAL[12,2]
 }
 
+note right of payments
+  provider_transaction_id UNIQUE: namespace provider IDs
+  if more than one gateway is simulated (e.g. stripe:123).
+  Verified events are deduplicated by payment_events.event_id PK.
+end note
+
 entity "payment_events" as payment_events {
     *event_id : VARCHAR[100] [PK]
     --
@@ -389,6 +427,12 @@ entity "reconciliations" as reconciliations {
     reversal_reason : VARCHAR[500]
     reversed_at : TIMESTAMP
 }
+
+note right of reconciliations
+  No UNIQUE(invoice_id, payment_id): reversal history remains,
+  and an authorised user may reconcile the pair again.
+  CHECK(allocated_amount > 0) and validate currency.
+end note
 
 ' ============================================================================
 ' 5. COLLABORATION, WORK & ISSUES (FR7, FR8.2, FR12)
@@ -656,7 +700,7 @@ concepts ||--o{ subscription_concepts : "billed in"
 subscriptions ||--o{ subscription_pauses : "paused by"
 subscriptions ||--o{ commercial_exceptions : "adjusted by"
 subscriptions ||..o{ annual_reviews : "reviewed in"
-rate_tiers ||..o{ annual_reviews : "proposes"
+rate_tiers |o..o{ annual_reviews : "proposes (optional until revenue known)"
 rate_tiers |o..o{ subscriptions : "prices"
 subscriptions ||..o| cancellations : "ended by"
 
@@ -669,7 +713,7 @@ invoices ||--|{ invoice_lines : "contains"
 taxes ||..o{ invoice_lines : "taxed with"
 taxes |o..o{ concepts : "default tax"
 concepts |o..o{ invoice_lines : "based on"
-invoices |o..o{ invoices : "corrected by"
+invoices |o..o{ invoices : "original 1 / corrections 0..*"
 invoices ||--o| invoice_documents : "preserved as"
 
 ' Collections, Reconciliations & Reminders
