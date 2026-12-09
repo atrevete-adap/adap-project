@@ -27,7 +27,6 @@ skinparam class {
     BorderColor #2B3E6A
     FontColor #000000
     BackgroundColor<<control>> #D9E4F7
-    BackgroundColor<<infrastructure>> #E2E2E2
 }
 skinparam package {
     BorderColor #2B3E6A
@@ -566,7 +565,7 @@ package "V3: Delivery, Payments and Follow-Up" {
         + scopeInvoice(): Invoice [0..1]
     }
 
-    interface AnnotationTarget $collections {
+    interface AnnotationTarget <<interface>> $collections {
         + scopeCustomer(): Customer
         + scopeInvoice(): Invoice [0..1]
     }
@@ -610,6 +609,7 @@ package "V3: Delivery, Payments and Follow-Up" {
         SENT
         DELIVERED
         FAILED
+        RETRIED
     }
 
     enum DeliveryChannel <<enumeration>> $collections {
@@ -632,7 +632,6 @@ package "V3: Delivery, Payments and Follow-Up" {
         PENDING_REVIEW
         PARTIALLY_ALLOCATED
         ALLOCATED
-        WITH_DISCREPANCY
     }
 
     enum ReminderType <<enumeration>> $collections {
@@ -730,7 +729,7 @@ package "V4: Access Control, Approvals and Workspace" {
         + withinCallLimit(now: DateTime): Boolean
     }
 
-    interface ApprovalSubject $access {
+    interface ApprovalSubject <<interface>> $access {
         + currentProposal(): ProposalSnapshot
     }
 
@@ -802,6 +801,8 @@ package "V4: Access Control, Approvals and Workspace" {
         - businessArea: String [0..1]
         - tags: Set<String>
         - status: InvoiceStatus [0..1]
+        - disputed: Boolean [0..1]
+        - hasDiscrepancy: Boolean [0..1]
         - type: InvoiceType [0..1]
         - from: Date [0..1]
         - to: Date [0..1]
@@ -1034,6 +1035,8 @@ package "V5: Policies, Automation, Audit and Backups" {
         - country: CountryCode [0..1]
         - sector: String [0..1]
         - status: InvoiceStatus [0..1]
+        - disputed: Boolean [0..1]
+        - hasDiscrepancy: Boolean [0..1]
         - type: InvoiceType [0..1]
         - currency: CurrencyCode [0..1]
     }
@@ -1267,7 +1270,7 @@ package "V6: Application Layer" {
         - systemContext(job: JobType): ExecutionContext
     }
 
-    class ExecutionContext <<control>> $application {
+    class ExecutionContext $application {
         - user: User [0..1]
         - apiClient: ApiClient [0..1]
         - job: JobType [0..1]
@@ -1275,7 +1278,7 @@ package "V6: Application Layer" {
         + isSystem(): Boolean
     }
 
-    class SystemTimer <<infrastructure>> $application {
+    class SystemTimer $application #E2E2E2 {
         - tickSeconds: Integer
         + start(): void
         + stop(): void
@@ -1303,57 +1306,57 @@ package "V6: Application Layer" {
 !if ($VIEW == "all")
 package "V7: Ports and Adapters" {
 !endif
-    interface PaymentGateway $ports $application #DDF0E0 {
+    interface PaymentGateway <<interface>> $ports $application #DDF0E0 {
         + queryTransactions(since: DateTime): List<TransactionEvidence>
         + verifyNotification(rawEvent: String): TransactionEvidence
     }
 
-    interface CommunicationService $ports $application #DDF0E0 {
+    interface CommunicationService <<interface>> $ports $application #DDF0E0 {
         + send(message: OutboundMessage, recipients: List<Contact>, channel: DeliveryChannel): DispatchReceipt
         + verifyDeliveryReport(channel: DeliveryChannel, rawReport: String): DeliveryEvidence [0..1]
         + queryStatus(channel: DeliveryChannel, providerMessageRef: String): DeliveryEvidence [0..1]
     }
 
-    interface DocumentStorage $ports $application #DDF0E0 {
+    interface DocumentStorage <<interface>> $ports $application #DDF0E0 {
         + store(content: DocumentContent): DocumentRef
         + retrieve(ref: DocumentRef): DocumentContent
         + exists(ref: DocumentRef): Boolean
     }
 
-    interface PdfRenderer $ports $application #DDF0E0 {
+    interface PdfRenderer <<interface>> $ports $application #DDF0E0 {
         + renderInvoice(snapshot: IssuedSnapshot, number: String): DocumentContent
         + renderReport(output: ReportOutput): DocumentContent
     }
 
-    interface PasswordHasher $ports $application #DDF0E0 {
+    interface PasswordHasher <<interface>> $ports $application #DDF0E0 {
         + hash(secret: String): String
         + matches(secret: String, hash: String): Boolean
     }
 
-    interface AnnualRevenueProvider $ports $application #DDF0E0 {
+    interface AnnualRevenueProvider <<interface>> $ports $application #DDF0E0 {
         + fetchAnnualRevenue(customer: Customer, year: Integer): Money [0..1]
     }
 
-    interface BackupEngine $ports $application #DDF0E0 {
+    interface BackupEngine <<interface>> $ports $application #DDF0E0 {
         + createArchive(scope: String): DocumentRef
         + verifyArchive(ref: DocumentRef): Boolean
         + restoreArchive(ref: DocumentRef, target: String): void
     }
 
-    interface CustomerRepository $ports $application #DDF0E0 {
+    interface CustomerRepository <<interface>> $ports $application #DDF0E0 {
         + search(query: String, user: User): List<Customer>
         + findByTaxId(taxId: String): List<Customer>
         + findByReference(reference: String): Customer [0..1]
         + save(customer: Customer): Customer
     }
 
-    interface SubscriptionRepository $ports $application #DDF0E0 {
+    interface SubscriptionRepository <<interface>> $ports $application #DDF0E0 {
         + findBillable(period: YearMonth): List<Subscription>
         + findDueForReview(year: Integer): List<Subscription>
         + save(subscription: Subscription): Subscription
     }
 
-    interface InvoiceRepository $ports $application #DDF0E0 {
+    interface InvoiceRepository <<interface>> $ports $application #DDF0E0 {
         + findOpenByReference(reference: String): List<Invoice>
         + findForSubscriptionPeriod(subscription: Subscription, period: YearMonth): Invoice [0..1]
         + findOutstanding(customer: Customer): List<Invoice>
@@ -1363,24 +1366,24 @@ package "V7: Ports and Adapters" {
         + save(invoice: Invoice): Invoice
     }
 
-    interface PaymentRepository $ports $application #DDF0E0 {
+    interface PaymentRepository <<interface>> $ports $application #DDF0E0 {
         + findByProviderTransaction(providerTransactionId: String): Payment [0..1]
         + isEventProcessed(eventId: String): Boolean
         + save(payment: Payment): Payment
     }
 
-    interface ApprovalRepository $ports $application #DDF0E0 {
+    interface ApprovalRepository <<interface>> $ports $application #DDF0E0 {
         + findPendingFor(approver: User): List<ApprovalRequest>
         + save(request: ApprovalRequest): ApprovalRequest
     }
 
-    interface UserRepository $ports $application #DDF0E0 {
+    interface UserRepository <<interface>> $ports $application #DDF0E0 {
         + findByEmail(corporateEmail: String): User [0..1]
         + findApiClient(credential: String): ApiClient [0..1]
         + save(user: User): User
     }
 
-    interface IssueRepository $ports $application #DDF0E0 {
+    interface IssueRepository <<interface>> $ports $application #DDF0E0 {
         + save(issue: BillingIssue): BillingIssue
         + saveComment(comment: Comment): Comment
         + saveAttachment(attachment: Attachment): Attachment
@@ -1388,7 +1391,7 @@ package "V7: Ports and Adapters" {
         + findAttachments(target: AnnotationTarget): List<Attachment>
     }
 
-    interface WorkRepository $ports $application #DDF0E0 {
+    interface WorkRepository <<interface>> $ports $application #DDF0E0 {
         + findWorkFor(user: User): List<WorkItem>
         + searchWork(query: String, filters: SearchFilters, user: User): List<WorkItem>
         + saveTask(task: WorkTask): WorkTask
@@ -1397,12 +1400,12 @@ package "V7: Ports and Adapters" {
         + findActiveAlertRules(): List<AlertRule>
     }
 
-    interface AuditRepository $ports $application #DDF0E0 {
+    interface AuditRepository <<interface>> $ports $application #DDF0E0 {
         + append(entry: AuditEntry): void
         + search(action: String, from: DateTime, to: DateTime): List<AuditEntry>
     }
 
-    interface ConfigurationRepository $ports $application #DDF0E0 {
+    interface ConfigurationRepository <<interface>> $ports $application #DDF0E0 {
         + currentPolicy(): BillingPolicy
         + savePolicy(policy: BillingPolicy): BillingPolicy
         + activeSeries(type: InvoiceType): InvoiceSeries
@@ -1410,36 +1413,36 @@ package "V7: Ports and Adapters" {
         + saveTemplate(template: MessageTemplate): MessageTemplate
     }
 
-    interface AccountingPeriodRepository $ports $application #DDF0E0 {
+    interface AccountingPeriodRepository <<interface>> $ports $application #DDF0E0 {
         + findCovering(date: Date): AccountingPeriod [0..1]
         + save(period: AccountingPeriod): AccountingPeriod
     }
 
-    interface ReportRepository $ports $application #DDF0E0 {
+    interface ReportRepository <<interface>> $ports $application #DDF0E0 {
         + saveOutput(output: ReportOutput): ReportOutput
         + saveSchedule(schedule: SummarySchedule): SummarySchedule
     }
 
-    interface AutomationRunRepository $ports $application #DDF0E0 {
+    interface AutomationRunRepository <<interface>> $ports $application #DDF0E0 {
         + save(run: AutomationRun): AutomationRun
         + findInterrupted(): List<AutomationRun>
         + latestByJob(): List<AutomationRun>
     }
 
-    interface BackupRepository $ports $application #DDF0E0 {
+    interface BackupRepository <<interface>> $ports $application #DDF0E0 {
         + save(backup: Backup): Backup
         + latestValid(): Backup [0..1]
         + saveRecovery(recovery: RecoveryExecution): RecoveryExecution
     }
 
-    class PaymentProviderAdapter <<infrastructure>> $ports {
+    class PaymentProviderAdapter $ports #E2E2E2 {
         - baseUrl: String
         - webhookSecret: String
         + queryTransactions(since: DateTime): List<TransactionEvidence>
         + verifyNotification(rawEvent: String): TransactionEvidence
     }
 
-    class EmailAdapter <<infrastructure>> $ports {
+    class EmailAdapter $ports #E2E2E2 {
         - smtpHost: String
         - sender: String
         - reportSecret: String
@@ -1448,7 +1451,7 @@ package "V7: Ports and Adapters" {
         + queryStatus(channel: DeliveryChannel, providerMessageRef: String): DeliveryEvidence [0..1]
     }
 
-    class WhatsAppAdapter <<infrastructure>> $ports {
+    class WhatsAppAdapter $ports #E2E2E2 {
         - apiBaseUrl: String
         - reportSecret: String
         + send(message: OutboundMessage, recipients: List<Contact>, channel: DeliveryChannel): DispatchReceipt
@@ -1456,38 +1459,38 @@ package "V7: Ports and Adapters" {
         + queryStatus(channel: DeliveryChannel, providerMessageRef: String): DeliveryEvidence [0..1]
     }
 
-    class DocumentStorageAdapter <<infrastructure>> $ports {
+    class DocumentStorageAdapter $ports #E2E2E2 {
         - rootLocation: String
         + store(content: DocumentContent): DocumentRef
         + retrieve(ref: DocumentRef): DocumentContent
         + exists(ref: DocumentRef): Boolean
     }
 
-    class PdfGeneratorAdapter <<infrastructure>> $ports {
+    class PdfGeneratorAdapter $ports #E2E2E2 {
         - templateLocation: String
         + renderInvoice(snapshot: IssuedSnapshot, number: String): DocumentContent
         + renderReport(output: ReportOutput): DocumentContent
     }
 
-    class BackupAdapter <<infrastructure>> $ports {
+    class BackupAdapter $ports #E2E2E2 {
         - archiveLocation: String
         + createArchive(scope: String): DocumentRef
         + verifyArchive(ref: DocumentRef): Boolean
         + restoreArchive(ref: DocumentRef, target: String): void
     }
 
-    class PasswordHasherAdapter <<infrastructure>> $ports {
+    class PasswordHasherAdapter $ports #E2E2E2 {
         - workFactor: Integer
         + hash(secret: String): String
         + matches(secret: String, hash: String): Boolean
     }
 
-    class AnnualRevenueAdapter <<infrastructure>> $ports {
+    class AnnualRevenueAdapter $ports #E2E2E2 {
         - sourceLocation: String
         + fetchAnnualRevenue(customer: Customer, year: Integer): Money [0..1]
     }
 
-    class PersistenceAdapter <<infrastructure>> $ports {
+    class PersistenceAdapter $ports #E2E2E2 {
         - connectionUrl: String
         + openTransaction(): void
         + commitTransaction(): void
@@ -1852,7 +1855,7 @@ legend bottom right
   |<#D9E4F7>| Application controller |
   |<#DDF0E0>| Domain port (interface) |
   |<#F0F0F0>| Value object / DTO |
-  |<#E2E2E2>| Infrastructure adapter |
+  |<#E2E2E2>| Infrastructure adapter (realizes a port) |
   | ""A --> B"" | Unidirectional association (default, R1) |
   | ""A *--> B"" | Composition, whole to part (R2) |
   | ""A -- B"" | Bidirectional (B1-B4 only, justified in note, R3) |
@@ -1867,10 +1870,14 @@ endlegend
 note bottom of InvoiceStatus
   **Lifecycle only (FR2.3).** "With discrepancy" and "disputed"
   can hold while an invoice is SENT or OVERDUE, so they are
-  conditions, not states: hasDiscrepancy() is true when an
-  allocated payment recorded a discrepancy; disputed is set by
-  pauseFollowUp(..., disputed = true), which also stops
-  reminders (FR3.4.1). resumeFollowUp() clears both flags.
+  conditions, not states (FR3.4.2: a disputed invoice is still
+  shown as unpaid). hasDiscrepancy() comes from the balances:
+  allocatedAmount() > 0 and (outstandingBalance() > 0 or
+  excessAmount() > 0). A payment not yet allocated keeps its
+  discrepancy on Payment (PENDING_REVIEW) until UC-07 5a.
+  disputed is set by pauseFollowUp(..., disputed = true), which
+  also stops reminders (FR3.4.1); resumeFollowUp() clears
+  followUpPaused and disputed.
 end note
 
 note right of Invoice
@@ -1925,6 +1932,11 @@ note top of AnnotationTarget
   an issue's invoice must belong to the issue's customer. Restricted
   notes are for administrators; mentions notify only users who can
   see the comment. No operation sends these to a customer.
+  **Why one interface:** Comment and Attachment need one link,
+  not three optional ones (to Customer, Invoice, BillingIssue)
+  plus a rule that exactly one is set. scopeCustomer() and
+  scopeInvoice() give every target the same way to answer
+  "whose data is this?", used for visibility and scoping.
 end note
 !endif
 
