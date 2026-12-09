@@ -23,7 +23,8 @@ Companion to [class-diagram.pu](class-diagram.pu) and [class-diagram-view-map.pu
 | `A -- B` | **Bidirectional association** (Rule R3): restricted exclusively to **B1–B4**, each carrying an explicit `note on link` rationale. |
 | `A ..> B` | **Dependency** (Rule R4): transient usage during an operation without storing a permanent reference (e.g., `CustomerImport ..> Customer`, controller → port). |
 | `A ..\|> B` | **Interface realisation**: class `A` implements interface `B`. |
-| **Colours** | Yellow: main domain entities. White: supporting entities and contracts. Blue: application controllers. Green: domain ports. Grey: value objects/DTOs and infrastructure adapters. |
+| **Stereotypes** | Domain classes carry none: a class holds data and behaviour, while "entity" belongs to the data design (ER diagram). Ports are plain UML interfaces. Only `<<control>>`, `<<infrastructure>>` and `<<enumeration>>` are used. |
+| **Colours** | Yellow: main domain classes. White: supporting classes and interfaces. Blue: application controllers. Green: domain ports. Grey: value objects/DTOs and infrastructure adapters. |
 
 ---
 
@@ -109,6 +110,7 @@ These decisions document both core architectural constraints and open client que
 | 11 | Could requirements retained (`FR7.2`, `FR12.2`) | Alert rules (`AlertRule`, `AlertCondition`) and attachments (`Attachment`, `DownloadLink`) remain in the design because their use-case extensions exist (`UC-09` 1c, `UC-16` 4d–4g); nothing in the core depends on them. `OUTSTANDING_BALANCE_ABOVE` is evaluated per customer and currency via `AlertRule.matchesCustomer`; `INVOICE_OVERDUE_DAYS` and `SENDING_FAILED_TIMES` run per invoice via `AlertRule.matches`. | Keeps design and contracts consistent (`#51` decisions 3 & 4). |
 | 12 | Default attachment policy limits | Configurable in `BillingPolicy`; initial defaults (*to validate* with TurbineH): formats `PDF, PNG, JPG, XLSX, CSV, DOCX`, max `10 MB`, download links valid `15 minutes`. | `FR12.2` (`#51` decision 7). |
 | 13 | Invoice status after partial vs. full correction | When outstanding balance reaches 0 after a correction, status becomes `RECTIFIED`. When an amount remains due (e.g., 1000 original, -200 correction, 0 paid → 800 due), the original keeps its active collection status (`SENT` or `OVERDUE`) so reminders continue. Balances always come from balance operations, never from status alone. | `FR2.3`, `FR3.2` (`#51` decision 5). |
+| 14 | Invoice lifecycle vs. collection conditions | `InvoiceStatus` keeps only lifecycle states: `DRAFT`, `PENDING_APPROVAL`, `ISSUED`, `SENT`, `OVERDUE`, `PAID`, `UNCOLLECTIBLE`, `RECTIFIED`. FR2.3's "with discrepancy" is `Invoice.hasDiscrepancy()` (from the discrepancy that `Payment.recordDiscrepancy` stores, reached via `Reconciliation`, FR3.1.3); "disputed" is the `disputed` attribute of `Invoice`, set by `pauseFollowUp(..., disputed = true)` with reason and review date (FR3.4.1). | Both can hold while an invoice is `SENT` or `OVERDUE`; one status value cannot show two facts at once, and `DISPUTED` duplicated the follow-up pause data. Gives the State pattern (`#96`) clean states. |
 
 ---
 
@@ -181,4 +183,4 @@ Examples using the signed-difference convention (in EUR unless noted):
 - Operations cover the main scenarios and the primary branches of the extensions in `UC-01`–`UC-22`; no application code has been implemented or executed yet.
 - Roles use `Role` plus explicit `Capability` checks rather than user subclasses because the contracts require per-operation capability checks even for a Super Administrator.
 - Database tables, SQL column types, indexes and physical keys belong to the Physical ER Diagram ([er-diagram.pu](../data-design/er-diagram.pu)), not this UML class diagram.
-- Removal of stereotypes (`<<entity>>`, `<<port>>`), enumeration cleanup and `AnnotationTarget` redesign are tracked in `#80`; GoF design pattern integration (e.g., `State`, `Adapter`, `Observer`, `Template Method`/`Strategy`) is tracked in `#96`.
+- `#80` removed the `<<entity>>`, `<<port>>` and `<<value>>` stereotypes and labelled every enumeration `<<enumeration>>`; GoF design pattern integration (e.g., `State`, `Adapter`, `Observer`, `Template Method`/`Strategy`) is tracked in `#96`.
