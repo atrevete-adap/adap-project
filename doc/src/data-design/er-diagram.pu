@@ -200,13 +200,25 @@ end note
 entity "cancellations" as cancellations {
     *cancellation_id : INT [PK]
     --
-    *subscription_id : INT [FK, UNIQUE]
+    *subscription_id : INT [FK]
     *request_date : DATE
     *effective_date : DATE
     *reason : VARCHAR[500]
     *origin : VARCHAR[30]
     *status : VARCHAR[30]
-}
+} 
+note right of cancellations
+  FR4 - Cancellation history
+
+  PARTIAL UNIQUE(subscription_id)
+  WHERE status IN ('PENDING', 'CONFIRMED')
+
+  Only one pending or confirmed cancellation
+  is allowed per subscription.
+
+  REJECTED requests remain in the database
+  without blocking future cancellation requests.
+end note
 
 ' ============================================================================
 ' 3. CATALOGUE, TAXES & INVOICING (FR2, FR13)
@@ -284,6 +296,8 @@ entity "invoices" as invoices {
 note right of invoices
   **Issue #79 / FR2.4 - invoice numbering**
   UNIQUE(series_id, invoice_number), for issued invoices.
+  For database portability, a partial unique
+  index may use WHERE invoice_number IS NOT NULL.
   Drafts: series_id, invoice_number, issue_date = NULL.
   Issued: series_id, invoice_number, issue_date NOT NULL.
   Every corrective invoice receives its OWN legal number.
@@ -540,6 +554,7 @@ entity "approval_requests" as approval_requests {
     --
     *requester_user_id : INT [FK]
     decided_by_user_id : INT [FK]
+    substitute_user_id : INT [FK]
     invoice_id : INT [FK]
     commercial_exception_id : INT [FK]
     annual_review_id : INT [FK]
@@ -702,7 +717,7 @@ subscriptions ||--o{ commercial_exceptions : "adjusted by"
 subscriptions ||..o{ annual_reviews : "reviewed in"
 rate_tiers |o..o{ annual_reviews : "proposes (optional until revenue known)"
 rate_tiers |o..o{ subscriptions : "prices"
-subscriptions ||..o| cancellations : "ended by"
+subscriptions ||..o{ cancellations : "records requests"
 
 ' Invoicing, Taxes & Documents
 customers ||..o{ invoices : "is billed with"
@@ -749,6 +764,7 @@ billing_issues |o..o{ attachments : "attached to"
 ' Governance & Approvals
 users ||..o{ approval_requests : "requests"
 users |o..o{ approval_requests : "decides"
+users |o..o{ approval_requests : "reassigned to"
 invoices |o..o{ approval_requests : "about"
 commercial_exceptions |o..o{ approval_requests : "about"
 annual_reviews |o..o{ approval_requests : "about"
