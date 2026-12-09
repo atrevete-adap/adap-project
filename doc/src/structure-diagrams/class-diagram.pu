@@ -582,8 +582,6 @@ package "Domain entities" {
         - failedAttempts: Integer
         - lockedUntil: DateTime [0..1]
         - savedViews: List<SavedView>
-        - favouriteCustomers: Set<Customer>
-        - recentCustomers: List<Customer> [0..10]
         - notificationPreferences: List<NotificationPreference>
         + saveView(view: SavedView): void
         + setFavourite(customer: Customer, favourite: Boolean): void
@@ -1416,106 +1414,137 @@ package "Enumerations" {
 !endif
 
 ' ============================================================================
-' ASSOCIATIONS FROM THE APPROVED DOMAIN MODEL (same multiplicities)
+' ASSOCIATIONS (unidirectional by default; R1-R4; only B1-B4 bidirectional)
+' Each association is grouped under the home view of its owning/tail class.
+' Multiplicities match domain-model.pu for all 15 domain concepts.
 ' ============================================================================
-User "1" -- "0..*" Customer : is responsible for
-Customer "1..*" -- "0..*" Contact : has
-Customer "1" -- "0..*" Subscription : contracts
-Subscription "0..*" -- "1..*" Concept : bills
-Subscription "1" -- "0..*" AnnualReview : reviewed in
-AnnualReview "0..*" -- "1" RateTier : proposes
-Subscription "0..*" -- "0..1" RateTier : priced by
-Subscription "1" -- "0..1" Cancellation : ended by
-Customer "1" -- "0..*" Invoice : is billed with
-Subscription "0..1" -- "0..*" Invoice : generates
-Invoice "1" *-- "1..*" InvoiceLine : contains
-InvoiceLine "0..*" -- "0..1" Concept : based on
-Invoice "0..1" -- "0..*" Invoice : corrected by
-note on link
-  {a corrective invoice has no corrections
-  of its own: a further change corrects
-  the original (decision 1)}
-end note
-Invoice "1" -- "0..*" Reminder : followed up by
-Invoice "0..1" -- "0..*" BillingIssue : about
-User "1" -- "0..*" ApprovalRequest : requests
-ApprovalRequest "0..*" -- "0..1" User : decided by
-ApprovalRequest "0..*" -- "0..1" Invoice : about
-AutomationRun "0..1" -- "0..*" Invoice : generates
-AutomationRun "0..1" -- "0..*" Reminder : sends
 
-' Refines the domain model's Invoice "0..*" -- "0..*" Payment : settled by
-' Reconciliation carries the allocated amount, its evidence and its reversal.
-Invoice "1" -- "0..*" Reconciliation : settled through
-Reconciliation "0..*" -- "1" Payment : allocates
-
-' ============================================================================
-' SUPPORTING ASSOCIATIONS
-' ============================================================================
+' --- V1: Customers and Subscriptions
 !if ($VIEW == "all" || $VIEW == "customers")
+Customer "0..*" --> "1 responsible" User
+Customer "1..*" --> "0..* contacts" Contact
 (Customer, Contact) .. CustomerContact
+CustomerImport "0..*" --> "1 runBy" User
+CustomerImport ..> Customer : applyValidRows
+Subscription "0..*" --> "1 customer" Customer
+Subscription "0..*" --> "1..* concepts" Concept
+Subscription "0..*" --> "0..1 tier" RateTier
+Subscription "1" *--> "0..* pauses" SubscriptionPause
+Subscription "1" *--> "0..* exceptions" CommercialException
+AnnualReview "0..*" --> "1 subscription" Subscription
+AnnualReview "0..*" --> "1 proposedTier" RateTier
+Cancellation "0..1" --> "1 subscription" Subscription
 !endif
-CustomerImport "0..*" -- "1" User : run by
-CustomerImport "0..1" -- "0..*" Customer : creates or updates
-Subscription "1" *-- "0..*" SubscriptionPause : paused by
-Subscription "1" *-- "0..*" CommercialException : adjusted by
 
-Invoice "1" *-- "0..1" IssuedSnapshot : frozen as
-Invoice "1" *-- "0..1" InvoiceDocument : preserved as
-Invoice "0..*" -- "0..1" InvoiceSeries : numbered in
-InvoiceLine "0..*" -- "1" Tax : taxed with
-Concept "0..*" -- "0..1" Tax : default tax
-Invoice "1" -- "0..*" DeliveryAttempt : sent through
-Reminder "0..1" -- "0..*" DeliveryAttempt : dispatched through
-DeliveryAttempt "0..*" -- "1..*" Contact : sent to
-DeliveryAttempt "0..*" -- "0..1" MessageTemplate : uses
-!if ($VIEW != "core")
-Reconciliation "0..*" -- "0..1" User : allocated by
+' --- V2: Invoicing and Fiscal Records
+!if ($VIEW == "all" || $VIEW == "invoicing")
+Invoice "0..*" --> "1 customer" Customer
+Invoice "0..*" --> "0..1 subscription" Subscription
+Invoice "1" *--> "1..* lines" InvoiceLine
+Invoice "0..1 original" -- "0..* corrections" Invoice
+note on link
+  **Bidirectional (B1):** original sums issued corrections in
+  adjustedTotal(); each correction references its original's
+  number. Only linkCorrection() writes the link.
+  {a corrective invoice has no corrections of its own (decision 1)}
+end note
+Invoice "1" *--> "0..1 issuedSnapshot" IssuedSnapshot
+Invoice "1" *--> "0..1 originalDocument" InvoiceDocument
+Invoice "0..*" --> "0..1 series" InvoiceSeries
+Invoice "0..*" --> "0..1 period" AccountingPeriod
+Invoice "0..*" --> "0..1 generatedBy" AutomationRun
+InvoiceLine "0..*" --> "0..1 concept" Concept
+InvoiceLine "0..*" --> "1 tax" Tax
+Concept "0..*" --> "0..1 defaultTax" Tax
 !endif
-Invoice "0..*" -- "0..1" AccountingPeriod : belongs to
-Customer "1" -- "0..*" BillingIssue : concerns
-!if ($VIEW != "core")
-BillingIssue "0..*" -- "1" User : owned by
-!endif
+
+' --- V3: Delivery, Payments and Issue Follow-Up
+!if ($VIEW == "all" || $VIEW == "collections")
+' Delivery attempts are owned through Invoice (one-way; Option 2): incoming
+' provider reports load the owning Invoice via findByDeliveryProviderRef(),
+' locate the attempt and navigate Invoice --> Customer --> User.
+Invoice "1" --> "0..* deliveries" DeliveryAttempt
+DeliveryAttempt "0..*" --> "1..* recipients" Contact
+DeliveryAttempt "0..*" --> "0..1 template" MessageTemplate
+DeliveryAttempt "0..*" --> "0..1 reminder" Reminder
+Reminder "0..*" --> "1 invoice" Invoice
+Reminder "0..*" --> "0..1 sentBy" AutomationRun
+' Refines the domain model's Invoice "0..*" -- "0..*" Payment : settled by
+Invoice "1 invoice" -- "0..* allocations" Reconciliation
+note on link
+  **Bidirectional (B2):** Invoice.allocatedAmount() and
+  outstandingBalance() sum active allocations;
+  reverseReconciliation() starts from Reconciliation
+  and refreshes its Invoice.
+end note
+Reconciliation "0..* allocations" -- "1 payment" Payment
+note on link
+  **Bidirectional (B3):** Payment.unallocatedAmount() sums
+  allocations; Reconciliation.reverse() frees payment amount.
+  Only allocateTo() creates and reverse() deactivates the link.
+end note
+Reconciliation "0..*" --> "0..1 allocatedBy" User
+Reconciliation "0..*" --> "0..1 reversedBy" User
+BillingIssue "0..*" --> "1 customer" Customer
+BillingIssue "0..*" --> "0..1 invoice" Invoice
+BillingIssue "0..*" --> "1 owner" User
 Customer ..|> AnnotationTarget
 Invoice ..|> AnnotationTarget
 BillingIssue ..|> AnnotationTarget
-Comment "0..*" -- "1" AnnotationTarget : written on
-Attachment "0..*" -- "1" AnnotationTarget : attached to
-!if ($VIEW != "core")
-Comment "0..*" -- "1" User : written by
-Comment "0..*" -- "0..*" User : mentions
-Attachment "0..*" -- "1" User : uploaded by
+Comment "0..*" --> "1 target" AnnotationTarget
+Comment "0..*" --> "1 author" User
+Comment "0..*" --> "0..* mentioned" User
+Attachment "0..*" --> "1 target" AnnotationTarget
+Attachment "0..*" --> "1 uploadedBy" User
 !endif
-AlertRule "0..*" -- "1" User : configured by
 
-User "1" *-- "0..*" Session : opens
-User "1" -- "0..*" Delegation : delegates
-Delegation "0..*" -- "1" User : to
-ApprovalRequest "1" *-- "1" ProposalSnapshot : decides exactly
-ApprovalRequest "0..*" -- "0..1" CommercialException : about
-ApprovalRequest "0..*" -- "0..1" AnnualReview : about
+' --- V4: Access Control, Approvals and Workspace
+!if ($VIEW == "all" || $VIEW == "access")
+User "1" *--> "0..* sessions" Session
+User "1" --> "0..* delegations" Delegation
+Delegation "0..*" --> "1 delegate" User
+User "0..*" --> "0..* favourites" Customer
+User "0..*" --> "0..10 recent" Customer
+ApprovalRequest "0..*" --> "1 requester" User
+ApprovalRequest "0..*" --> "0..1 decidedBy" User
+ApprovalRequest "0..*" --> "0..1 substitute" User
+ApprovalRequest "1" *--> "1 snapshot" ProposalSnapshot
+ApprovalRequest "0..* approvals" -- "0..1 invoice" Invoice
+note on link
+  **Bidirectional (B4):** Invoice.hasCurrentApproval() guards
+  issuance; ApprovalController.decide(request) navigates from
+  the request to its Invoice. Exactly one subject {xor}.
+end note
+ApprovalRequest "0..*" --> "0..1 exception" CommercialException
+ApprovalRequest "0..*" --> "0..1 review" AnnualReview
 Invoice ..|> ApprovalSubject
 CommercialException ..|> ApprovalSubject
 AnnualReview ..|> ApprovalSubject
-WorkTask "0..*" -- "1" User : assigned to
-WorkTask "0..*" -- "0..1" Customer : concerns
-User "1" -- "0..*" Notification : receives
-User "0..1" -- "0..*" AuditEntry : performs
-ApiClient "0..1" -- "0..*" AuditEntry : performs
-AutomationRun "1" *-- "0..*" AutomationItem : records
-AutomationRun "0..1" -- "0..*" Backup : creates
-BillingPolicy "1" -- "0..*" AutomationRun : governs
-User "1" -- "0..*" ReportOutput : requests
-ReportOutput "0..*" -- "0..1" AccountingPeriod : packages
-SummarySchedule "0..*" -- "1..*" User : sent to
-Backup "0..*" -- "0..1" User : requested by
-Backup "1" -- "0..*" RecoveryExecution : restored by
-RecoveryExecution "0..*" -- "1" User : confirmed by
+WorkTask "0..*" --> "1 assignee" User
+WorkTask "0..*" --> "0..1 customer" Customer
+Notification "0..*" --> "1 recipient" User
+AlertRule "0..*" --> "1 owner" User
+!endif
+
+' --- V5: Policies, Automation, Audit and Backups
+!if ($VIEW == "all" || $VIEW == "operations")
+AutomationRun "0..*" --> "1 policy" BillingPolicy
+AutomationRun "1" *--> "0..* items" AutomationItem
+AuditEntry "0..*" --> "0..1 actor" User
+AuditEntry "0..*" --> "0..1 apiClient" ApiClient
+ReportOutput "0..*" --> "1 requestedBy" User
+ReportOutput "0..*" --> "0..1 period" AccountingPeriod
+SummarySchedule "0..*" --> "1..* recipients" User
+Backup "0..*" --> "0..1 requestedBy" User
+Backup "0..*" --> "0..1 createdBy" AutomationRun
+RecoveryExecution "0..*" --> "1 backup" Backup
+RecoveryExecution "0..*" --> "1 confirmedBy" User
+!endif
 
 ' ============================================================================
-' INTERFACE REALISATIONS AND KEY DEPENDENCIES
+' INTERFACE REALISATIONS (V7 Ports and Overview)
 ' ============================================================================
+!if ($VIEW == "all" || $VIEW == "ports")
 PaymentProviderAdapter ..|> PaymentGateway
 EmailAdapter ..|> CommunicationService
 WhatsAppAdapter ..|> CommunicationService
@@ -1524,23 +1553,34 @@ PdfGeneratorAdapter ..|> PdfRenderer
 BackupAdapter ..|> BackupEngine
 PasswordHasherAdapter ..|> PasswordHasher
 AnnualRevenueAdapter ..|> AnnualRevenueProvider
-!if ($VIEW == "application")
-note bottom of PersistenceAdapter
-  Implements every *Repository port on the
-  relational database (Persistence component, #46).
-end note
+PersistenceAdapter ..|> CustomerRepository
+PersistenceAdapter ..|> SubscriptionRepository
+PersistenceAdapter ..|> InvoiceRepository
+PersistenceAdapter ..|> PaymentRepository
+PersistenceAdapter ..|> ApprovalRepository
+PersistenceAdapter ..|> UserRepository
+PersistenceAdapter ..|> IssueRepository
+PersistenceAdapter ..|> WorkRepository
+PersistenceAdapter ..|> AuditRepository
+PersistenceAdapter ..|> ConfigurationRepository
+PersistenceAdapter ..|> AccountingPeriodRepository
+PersistenceAdapter ..|> ReportRepository
+PersistenceAdapter ..|> AutomationRunRepository
+PersistenceAdapter ..|> BackupRepository
 !endif
-SystemTimer ..> Scheduler : triggers
-Scheduler ..> InvoicingController : UC-06
-Scheduler ..> CollectionsController : UC-07, UC-08
-Scheduler ..> CustomerSubscriptionController : UC-04 tasks
-Scheduler ..> ReportingOperationsController : UC-09, UC-12
-Scheduler ..> AuditBackupController : UC-21
+
+' ============================================================================
+' APPLICATION COORDINATION AND CONTROLLER-TO-PORT DEPENDENCIES (V6 and Overview)
+' ============================================================================
+!if ($VIEW == "all" || $VIEW == "application")
+SystemTimer ..> Scheduler : onTick
+Scheduler ..> InvoicingController : generateMonthlyInvoices
+Scheduler ..> CollectionsController : synchronizePayments, runReminders
+Scheduler ..> CustomerSubscriptionController : createDueReviews
+Scheduler ..> ReportingOperationsController : sendDailyDigests, evaluateAlertRules, runScheduledSummaries
+Scheduler ..> AuditBackupController : createBackup
 Scheduler ..> ExecutionContext : system identity
 
-' Controller-to-port dependencies are drawn only in the application view, because
-' they would hide the domain associations in the other views.
-!if ($VIEW == "application")
 AccessController ..> UserRepository
 AccessController ..> PasswordHasher
 CustomerSubscriptionController ..> CustomerRepository
@@ -1669,34 +1709,7 @@ DocumentRef -[hidden]down- Role
 Scheduler -[hidden]down- PaymentProviderAdapter
 !endif
 
-' Core view only: each label names real operations, so the members can stay hidden.
-!if ($VIEW == "core")
-hide members
-show Invoice fields
-show AnnualReview fields
-skinparam nodesep 90
-skinparam ranksep 110
-CustomerSubscriptionController ..> Subscription : confirmSubscription, confirmCancellation
-InvoicingController ..> Invoice : prepareDraft, issueInvoice, correctInvoice
-InvoicingController ..> DeliveryAttempt : sendInvoice, receiveDeliveryReport
-CollectionsController ..> Payment : receivePaymentNotification
-CollectionsController ..> Reconciliation : allocateManually, reverseReconciliation
-CollectionsController ..> BillingIssue : openIssue, resolveIssue
-CollectionsController ..> AnnotationTarget : addComment, addAttachment
-ApprovalController ..> ApprovalRequest : decide
-InvoicingController ..> InvoiceRepository : save
-InvoicingController ..> PdfRenderer : renderInvoice
-InvoicingController ..> DocumentStorage : store
-InvoicingController ..> CommunicationService : send, verifyDeliveryReport
-CollectionsController ..> PaymentGateway : queryTransactions, verifyNotification
-Payment -[hidden]down- PaymentGateway
-DeliveryAttempt -[hidden]down- CommunicationService
-Cancellation -[hidden]down- InvoiceRepository
-PaymentGateway -[hidden]down- Money
-CommunicationService -[hidden]down- DeliveryEvidence
-!endif
-
-!if ($VIEW == "all" || $VIEW == "core")
+!if ($VIEW == "all")
 legend top right
   |<#FFF3C9> Main entity |
   |<#FFFFFF> Supporting entity or contract |
