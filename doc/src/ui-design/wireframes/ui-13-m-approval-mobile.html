@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UI-13-M · Approval decision — 360×800 mobile reflow (NFR-02 "approval workflows") — TurbineH Wireframe</title>
+  <link rel="stylesheet" href="wireframe.css" />
+</head>
+<body>
+  <div class="artboard mobile-sheet">
+    <header class="screen-strip">
+      <div class="screen-strip-left">
+        <span class="screen-id">UI-13-M</span>
+        <span class="screen-title">Approval decision — 360×800 mobile reflow (NFR-02 "approval workflows")</span>
+        <span class="role-pill">Roles: AD (up to threshold) · SA (above threshold)</span>
+      </div>
+      <div class="trace-pills">
+        <span class="uc-pill">UC-17</span>
+        <span class="fr-pill">NFR-02</span><span class="fr-pill">FR11</span><span class="fr-pill">FR11.2</span><span class="fr-pill">FR11.3</span>
+      </div>
+    </header>
+    
+  <div class="mobile-layout">
+    <!-- Strict 360x800 Phone Viewport -->
+    <div class="phone-bezel">
+      <div class="phone-screen">
+        <div class="mobile-appbar">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span class="callout">1</span>
+            <span class="btn btn-sm" style="min-height:36px;">←</span>
+            <div>
+              <strong style="font-size:12.5px;">Approval · Discount 20%</strong>
+              <div class="muted" style="font-size:10px;">#APR-204 · Version v3</div>
+            </div>
+          </div>
+          <span class="chip chip-amber">⏳ Pending</span>
+        </div>
+
+        <div class="mobile-content">
+          <div class="card-alt" style="padding:9px 10px;">
+            <div style="display:flex;align-items:center;gap:6px;"><span class="callout">2</span><span class="muted" style="font-size:10.5px;">PROPOSED CHANGE (DIFF)</span></div>
+            <div class="mono" style="font-size:16px; font-weight:800; margin-top:3px;">450 € → 360 € / mo</div>
+            <div class="muted" style="font-size:11px;">-270.00 EUR impact · Q1 2027 (3 months)</div>
+          </div>
+
+          <!-- Label / value pairs stacked cleanly -->
+          <div class="card" style="padding:9px 10px;">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:5px;"><span class="callout">3</span><span class="label">REQUEST DETAILS (STACKED)</span></div>
+            <div class="kv-list" style="font-size:11.5px;">
+              <span class="kv-k">Customer:</span><span class="kv-v">Acme Renewables S.L.</span>
+              <span class="kv-k">Requester:</span><span class="kv-v">L. Pérez (2 h ago)</span>
+              <span class="kv-k">Why pending:</span><span class="kv-v">20% &gt; 10% auto limit</span>
+              <span class="kv-k">Reason:</span><span class="kv-v">"Enterprise renewal incentive."</span>
+            </div>
+          </div>
+
+          <!-- Policy Checks -->
+          <div class="checklist" style="gap:5px;">
+            <div class="check-row"><span>AD threshold (≤ 1,000 €)</span><span class="chip chip-green">✓ OK</span></div>
+            <div class="check-row"><span>Separation of duties</span><span class="chip chip-green">✓ OK</span></div>
+          </div>
+
+          <!-- Required Comment -->
+          <div class="field" style="margin-top:auto;">
+            <span class="label">Decision comment <span class="req">*</span></span>
+            <div class="textarea" style="min-height:66px;">Approved for Q1 2027; standard rate resumes 01/04/2027.</div>
+          </div>
+        </div>
+
+        <!-- Sticky Bottom Decision Bar -->
+        <div class="mobile-sticky-bar">
+          <div class="mobile-touch-btn btn-danger" style="border:1.5px solid var(--st-red-bd);">✕ Reject</div>
+          <div class="mobile-touch-btn btn-primary" style="border:1.5px solid var(--primary-fill);"><span class="callout">4</span> ✓ Approve</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Annotations + Separation-of-Duties Mobile State Inset -->
+    <div style="display:flex; flex-direction:column; gap:12px;">
+      <div class="card">
+        <div class="card-title"><span>Mobile Approval Ergonomics (NFR-02 · P8)</span><span class="uc-pill">UC-17</span></div>
+        <div class="checklist">
+          <div class="check-row"><span><span class="callout">1</span> <strong>Top bar:</strong> Back arrow + approval type + version tag (prevents stale v3/v4 decision — UC-17 5a)</span></div>
+          <div class="check-row"><span><span class="callout">2</span> <strong>High-contrast diff card:</strong> "450 € → 360 € / mo" visible immediately without scrolling</span></div>
+          <div class="check-row"><span><span class="callout">3</span> <strong>Stacked label/value pairs:</strong> zero horizontal table overflow at 360 px</span></div>
+          <div class="check-row"><span><span class="callout">4</span> <strong>Sticky bottom bar:</strong> [Reject] &amp; [Approve] stay anchored within thumb reach (≥ 44 px height)</span></div>
+        </div>
+      </div>
+
+      <div class="card-alt" style="border-color:var(--st-red-bd);">
+        <div class="card-title"><span>Mobile State Inset · Separation-of-duties block (UC-17 4a)</span><span class="inset-tag">Norman constraint</span></div>
+        <div class="banner banner-red" style="margin-bottom:8px;">
+          <span>⊘ <strong>You submitted this request</strong> — a second authorized person must decide.</span>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div class="mobile-touch-btn btn-disabled">✕ Reject (disabled)</div>
+          <div class="mobile-touch-btn btn-disabled">✓ Approve (disabled)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+    
+  </div>
+</body>
+</html>

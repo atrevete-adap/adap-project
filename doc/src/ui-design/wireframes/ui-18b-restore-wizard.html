@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UI-18.b · Backup restoration wizard — L3 typed confirmation & 4 h RTO validation (UC-22) — TurbineH Wireframe</title>
+  <link rel="stylesheet" href="wireframe.css" />
+</head>
+<body>
+  <div class="artboard">
+    <header class="screen-strip">
+      <div class="screen-strip-left">
+        <span class="screen-id">UI-18.b</span>
+        <span class="screen-title">Backup restoration wizard — L3 typed confirmation & 4 h RTO validation (UC-22)</span>
+        <span class="role-pill">Roles: SA only (RESTORE_BACKUPS)</span>
+      </div>
+      <div class="trace-pills">
+        <span class="uc-pill">UC-22</span>
+        <span class="fr-pill">FR9.2</span><span class="fr-pill">NFR-05</span>
+      </div>
+    </header>
+    
+    <div class="app-window">
+      <div class="topbar">
+        <div class="topbar-left">
+          <div class="logo-wrap">
+            <div class="logo-box" aria-hidden="true"></div>
+            <span class="logo-name">TurbineH</span>
+          </div>
+          <div class="global-search">
+            <span>SH-1 · Search customers, tax ID, contacts, invoices…</span>
+            <span class="kbd">/</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="shell-btn primary">+ New ▾</span>
+          <span class="shell-btn">SH-3 · Jobs <span class="count-dot">1 job</span></span>
+          <span class="shell-btn">SH-2 · 🔔 <span class="count-dot alert">3</span></span>
+          <span class="user-chip">
+            <span class="avatar-circle">CR</span>
+            <span>C. Ruiz</span>
+            <span class="role-tag">SA</span>
+            <span>▾</span>
+          </span>
+        </div>
+      </div>
+      <div class="app-body">
+        <aside class="sidebar">
+          <div><div class="nav-group-label">Overview</div><div class="nav-item"><span>Daily workspace</span></div></div><div><div class="nav-group-label">Customers</div><div class="nav-item"><span>Directory</span></div><div class="nav-item"><span>Import CSV</span></div></div><div><div class="nav-group-label">Invoicing</div><div class="nav-item"><span>Invoices</span></div></div><div><div class="nav-group-label">Collections</div><div class="nav-item"><span>Reconciliation</span></div><div class="nav-item"><span>Issues</span><span class="count-dot">4</span></div></div><div><div class="nav-group-label">Governance</div><div class="nav-item"><span>Approvals</span><span class="count-dot">3</span></div><div class="nav-item"><span>Finance</span></div></div><div><div class="nav-group-label">Administration</div><div class="nav-item"><span>Staff & access</span></div><div class="nav-item"><span>Configuration</span></div><div class="nav-item"><span>Audit & health</span></div><div class="nav-item active"><span>Backup & recovery</span></div></div>
+        </aside>
+        <main class="main">
+          
+          <div class="breadcrumb-row">
+            <span>Administration › Backup & recovery › Restore BKP-2026-1209-0200</span>
+            <span class="help-link">? Help · Manual §UI-18.b</span>
+          </div>
+          
+  <div class="page-header">
+    <div>
+      <div class="region-bar"><span class="callout">1</span><span class="region-label">LEVEL L3 STRONGEST NORMAN CONSTRAINT — USED ONLY FOR SYSTEM RESTORE</span></div>
+      <h1 class="page-title">Restore backup <span class="mono">BKP-2026-1209-0200</span> <span class="chip chip-red">▲ System-wide operation</span></h1>
+    </div>
+    <div class="stepper">
+      <span class="step done">✓ 1. Valid backup &amp; target</span><span class="step-arrow">→</span>
+      <span class="step done">✓ 2. Scope preview</span><span class="step-arrow">→</span>
+      <span class="step current">3. Typed confirm</span><span class="step-arrow">→</span>
+      <span class="step">4. Validate &amp; release</span>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <!-- Left: Step 1–3 Typed Confirmation Gate -->
+    <div class="card" style="border:2px solid var(--st-red-bd);">
+      <div class="card-title"><span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">2</span> Step 3 · Authorize restoration (UC-22 step 4)</span></div>
+      <div class="kv-list" style="margin-bottom:8px;">
+        <span class="kv-k">Selected backup:</span><span class="kv-v mono">BKP-2026-1209-0200 · Valid ✓</span>
+        <span class="kv-k">Approved target:</span><span class="kv-v mono"><strong>turbineh-staging-dr</strong></span>
+      </div>
+      <div class="banner banner-red" style="margin-bottom:9px;">
+        <span><strong>⚠ Scope preview (Step 2):</strong> Replaces database, preserved PDF index and balances on <code>turbineh-staging-dr</code>. <strong>Billing stays blocked until all post-restore validations pass.</strong></span>
+      </div>
+      <div class="field" style="margin-bottom:8px;">
+        <span class="label">Restoration reason <span class="req">*</span> (logged in audit trail)</span>
+        <div class="input">Quarterly DR drill &amp; post-incident verification ticket #INC-2026-09.</div>
+      </div>
+      <div class="field" style="margin-bottom:10px;">
+        <span class="label"><span class="callout" style="width:16px;height:16px;font-size:9.5px;">3</span> Type exact target name <code class="mono">turbineh-staging-dr</code> to unlock Restore <span class="req">*</span></span>
+        <div class="input mono">turbineh-staging-dr</div>
+      </div>
+      <div style="display:flex; justify-content:space-between;">
+        <span class="btn">Cancel (leaves target unchanged · 4a)</span>
+        <span class="btn btn-danger" style="background:var(--st-red-tx); color:#fff; border-color:var(--st-red-tx);">Restore backup</span>
+      </div>
+    </div>
+
+    <!-- Right: Step 4 Progress & Post-Restore Validation Gates -->
+    <div class="card">
+      <div class="card-title">
+        <span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">4</span> Step 4 · Post-restore validation &amp; RTO tracker</span>
+        <span class="chip chip-blue">⏱ Elapsed: 01 h 18 m / 4 h 00 m RTO</span>
+      </div>
+      <div class="checklist" style="margin-bottom:10px;">
+        <div class="check-row"><span>1. Restore database &amp; file storage snapshot</span><span class="chip chip-green">✓ Done (42 m)</span></div>
+        <div class="check-row"><span>2. Verify issued invoice ↔ preserved PDF links</span><span class="chip chip-green">✓ 1,284 / 1,284</span></div>
+        <div class="check-row"><span>3. Reconcile customer &amp; invoice balances</span><span class="chip chip-green">✓ Verified</span></div>
+        <div class="check-row"><span>4. Verify RBAC roles, capabilities &amp; audit integrity</span><span class="chip chip-blue">● Checking…</span></div>
+        <div class="check-row"><span>5. Release billing block (only after steps 1–4 pass)</span><span class="chip chip-gray">○ Locked</span></div>
+      </div>
+      <div class="banner banner-slate">
+        <span>🔒 Billing remains blocked while validation is in progress (aria-live progress updates, WCAG 4.1.3).</span>
+      </div>
+    </div>
+  </div>
+        </main>
+      </div>
+    </div>
+    
+  <section class="insets-section">
+    <div class="insets-header">
+      <div class="region-bar" style="margin:0;"><span class="region-label">STATE INSETS · FAILURE SAFETY &amp; HONEST RTO REPORTING (UC-22 EXTENSIONS)</span></div>
+    </div>
+    <div class="insets-grid">
+      <div class="inset-box">
+        <div class="inset-title"><span>Cancel leaves target unchanged</span><span class="inset-tag">UC-22 4a</span></div>
+        <div>Clicking Cancel before Step 3 submit aborts cleanly with zero side effects on target environment.</div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Validation failure keeps block (6a–9a)</span><span class="inset-tag">UC-22 6a–9a</span></div>
+        <div class="banner banner-red"><span>✕ <strong>Recovery incomplete</strong> (PDF link check failed) — <strong>billing remains blocked</strong>.</span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>RTO exceeded reported honestly (10a)</span><span class="inset-tag">UC-22 10a · NFR-05</span></div>
+        <div class="banner banner-amber"><span>⚠ Completed in <strong>4 h 37 m — 4 h RTO exceeded</strong>. Incident logged for review.</span></div>
+      </div>
+    </div>
+  </section>
+  </div>
+</body>
+</html>

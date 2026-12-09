@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UI-01-M · Daily workspace — 360×800 mobile reflow (NFR-02 "daily operations" · WCAG 1.4.10) — TurbineH Wireframe</title>
+  <link rel="stylesheet" href="wireframe.css" />
+</head>
+<body>
+  <div class="artboard mobile-sheet">
+    <header class="screen-strip">
+      <div class="screen-strip-left">
+        <span class="screen-id">UI-01-M</span>
+        <span class="screen-title">Daily workspace — 360×800 mobile reflow (NFR-02 "daily operations" · WCAG 1.4.10)</span>
+        <span class="role-pill">Roles: All internal staff</span>
+      </div>
+      <div class="trace-pills">
+        <span class="uc-pill">UC-09</span><span class="uc-pill">UC-01</span><span class="uc-pill">UC-10</span>
+        <span class="fr-pill">NFR-02</span><span class="fr-pill">FR7</span><span class="fr-pill">FR8.2</span>
+      </div>
+    </header>
+    
+  <div class="mobile-layout">
+    <!-- Strict 360x800 Phone Viewport -->
+    <div class="phone-bezel">
+      <div class="phone-screen">
+        <div class="mobile-appbar">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span class="callout">1</span>
+            <span class="btn btn-sm" style="min-height:36px;min-width:36px;">☰</span>
+            <strong style="font-size:14px;">Workspace</strong>
+          </div>
+          <div style="display:flex;align-items:center;gap:5px;">
+            <span class="btn btn-sm" style="min-height:36px;">🔍</span>
+            <span class="btn btn-sm" style="min-height:36px;">🔔 <span class="count-dot alert">3</span></span>
+          </div>
+        </div>
+
+        <div class="mobile-content" style="gap:7px;">
+          <!-- Scope line -->
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="chip chip-gray">My portfolio · 42</span>
+            <span class="btn btn-sm">⇄ Global</span>
+          </div>
+
+          <!-- Two full-width >=44px touch actions -->
+          <div style="display:flex; flex-direction:column; gap:6px;">
+            <div class="mobile-touch-btn btn-primary" style="border:1.5px solid var(--primary-fill);"><span class="callout">3</span> + New invoice (44 px target)</div>
+            <div class="mobile-touch-btn" style="border:1.5px solid var(--border-strong); background:var(--surface);">+ New customer (44 px target)</div>
+          </div>
+
+          <!-- Work Queue reflowed to stacked list rows -->
+          <div style="display:flex;align-items:center;gap:6px;"><span class="callout">2</span><span class="label">WORK QUEUE (ALL 7 REFLOWED ROWS)</span></div>
+          <div class="checklist" style="gap:5px;">
+            <div class="check-row" style="min-height:44px; background:var(--st-red-bg); border-color:var(--st-red-bd);">
+              <span><strong>! Overdue invoices</strong></span><span class="count-dot alert">3</span>
+            </div>
+            <div class="check-row" style="min-height:44px; background:var(--st-amber-bg); border-color:var(--st-amber-bd);">
+              <span><strong>⚠ Payments to reconcile</strong></span><span class="count-dot">4</span>
+            </div>
+            <div class="check-row" style="min-height:44px; background:var(--st-red-bg); border-color:var(--st-red-bd);">
+              <span><strong>✕ Delivery problems</strong></span><span class="count-dot alert">2</span>
+            </div>
+            <div class="check-row" style="min-height:44px; background:var(--st-amber-bg); border-color:var(--st-amber-bd);">
+              <span><strong>⏳ Approvals pending</strong></span><span class="count-dot">3</span>
+            </div>
+            <div class="check-row" style="min-height:44px;">
+              <span><strong>★ My tasks (API cancel)</strong></span><span class="count-dot">2</span>
+            </div>
+            <div class="check-row" style="min-height:44px;">
+              <span><strong>● Due soon</strong> · <strong>Annual reviews</strong></span><span class="count-dot">5 / 2</span>
+            </div>
+          </div>
+
+          <!-- Collapsed notifications accordion -->
+          <div class="check-row" style="min-height:44px; background:var(--surface-muted); margin-top:auto;">
+            <span style="display:inline-flex;align-items:center;gap:5px;"><span class="callout">4</span> <strong>🔔 Notifications</strong> · 3 unread</span>
+            <span>Expand ▾</span>
+          </div>
+        </div>
+
+        <!-- Bottom Tab Bar -->
+        <div class="mobile-tabbar" style="position:relative;">
+          <div class="mobile-tab active"><span>⌂</span><span>Home</span></div>
+          <div class="mobile-tab"><span>👥</span><span>Customers</span></div>
+          <div class="mobile-tab"><span>📄</span><span>Invoices</span></div>
+          <div class="mobile-tab"><span>✓</span><span>Approvals</span></div>
+          <div class="mobile-tab"><span class="callout" style="width:16px;height:16px;font-size:9.5px;">5</span><span>More</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Callouts & Responsive Proof Panel -->
+    <div style="display:flex; flex-direction:column; gap:12px;">
+      <div class="card">
+        <div class="card-title"><span>Responsive &amp; Accessibility Proof (P8 · NFR-02)</span><span class="fr-pill">360×800 px</span></div>
+        <div class="checklist">
+          <div class="check-row"><span><span class="callout">1</span> <strong>App bar:</strong> ☰ drawer, title, 🔍 SH-1 search, 🔔 SH-2 bell</span></div>
+          <div class="check-row"><span><span class="callout">2</span> <strong>Zero horizontal scroll:</strong> single-column reflow satisfies WCAG 1.4.10 (320 px, stricter than NFR-02's 360 px)</span></div>
+          <div class="check-row"><span><span class="callout">3</span> <strong>Touch ergonomics:</strong> primary buttons and queue rows ≥ 44 px tall (usability best practice; noted as WCAG 2.5.5 AAA, not claimed as AA)</span></div>
+          <div class="check-row"><span><span class="callout">4</span> <strong>Collapsed notifications:</strong> preserves above-the-fold priority for daily queues</span></div>
+          <div class="check-row"><span><span class="callout">5</span> <strong>Bottom tab bar:</strong> Home · Customers · Invoices · Approvals · More (role-filtered per P4)</span></div>
+        </div>
+      </div>
+      <div class="card-alt">
+        <div class="card-title"><span>Tablet breakpoint (768×1024 · NFR-02)</span></div>
+        <p style="margin:0; font-size:12px;">Between 768 px and 1279 px, the sidebar collapses to a 72 px icon rail (with tooltip + <code>aria-label</code>), split views become list → detail, and work queue cards arrange in a 2×4 grid.</p>
+      </div>
+    </div>
+  </div>
+    
+  </div>
+</body>
+</html>

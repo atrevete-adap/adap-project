@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UI-06 · Subscription & annual review (.a exception · .b pause · .c annual review · .d cancellation → separate capture) — TurbineH Wireframe</title>
+  <link rel="stylesheet" href="wireframe.css" />
+</head>
+<body>
+  <div class="artboard">
+    <header class="screen-strip">
+      <div class="screen-strip-left">
+        <span class="screen-id">UI-06</span>
+        <span class="screen-title">Subscription & annual review (.a exception · .b pause · .c annual review · .d cancellation → separate capture)</span>
+        <span class="role-pill">Roles: OU (terms, pause, exception requests) · AD (.c annual review decision, .d cancellation)</span>
+      </div>
+      <div class="trace-pills">
+        <span class="uc-pill">UC-04</span><span class="uc-pill">UC-10</span><span class="uc-pill">UC-11</span><span class="uc-pill">UC-17</span>
+        <span class="fr-pill">FR2.2</span><span class="fr-pill">FR3.3</span><span class="fr-pill">FR5.1</span><span class="fr-pill">FR5.5</span><span class="fr-pill">FR10.1.1</span><span class="fr-pill">FR10.1.2</span><span class="fr-pill">FR10.2</span><span class="fr-pill">FR10.3</span>
+      </div>
+    </header>
+    
+    <div class="app-window">
+      <div class="topbar">
+        <div class="topbar-left">
+          <div class="logo-wrap">
+            <div class="logo-box" aria-hidden="true"></div>
+            <span class="logo-name">TurbineH</span>
+          </div>
+          <div class="global-search">
+            <span>SH-1 · Search customers, tax ID, contacts, invoices…</span>
+            <span class="kbd">/</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="shell-btn primary">+ New ▾</span>
+          <span class="shell-btn">SH-3 · Jobs <span class="count-dot">1 job</span></span>
+          <span class="shell-btn">SH-2 · 🔔 <span class="count-dot alert">3</span></span>
+          <span class="user-chip">
+            <span class="avatar-circle">MG</span>
+            <span>M. García</span>
+            <span class="role-tag">AD</span>
+            <span>▾</span>
+          </span>
+        </div>
+      </div>
+      <div class="app-body">
+        <aside class="sidebar">
+          <div><div class="nav-group-label">Overview</div><div class="nav-item"><span>Daily workspace</span></div></div><div><div class="nav-group-label">Customers</div><div class="nav-item active"><span>Directory</span></div><div class="nav-item"><span>Import CSV</span></div></div><div><div class="nav-group-label">Invoicing</div><div class="nav-item"><span>Invoices</span></div></div><div><div class="nav-group-label">Collections</div><div class="nav-item"><span>Reconciliation</span></div><div class="nav-item"><span>Issues</span><span class="count-dot">4</span></div></div><div><div class="nav-group-label">Governance</div><div class="nav-item"><span>Approvals</span><span class="count-dot">3</span></div><div class="nav-item"><span>Finance</span></div></div><div><div class="nav-group-label">Administration</div><div class="nav-item"><span>Staff & access</span></div></div>
+        </aside>
+        <main class="main">
+          
+          <div class="breadcrumb-row">
+            <span>Customers › Acme Renewables S.L. › Subscription</span>
+            <span class="help-link">? Help · Manual §UI-06</span>
+          </div>
+          
+  <div class="page-header">
+    <div>
+      <div class="region-bar"><span class="callout">1</span><span class="region-label">SUBSCRIPTION HEADER (SubscriptionStatus)</span></div>
+      <h1 class="page-title">Subscription · Acme Renewables S.L. <span class="chip chip-green">● Active</span></h1>
+      <p class="page-subtitle">Monthly recurring billing only (Out of Scope: other recurrences). Rate pre-filled from revenue band.</p>
+    </div>
+    <div class="btn-row">
+      <span class="callout">6</span>
+      <span class="btn">Pause subscription… (.b)</span>
+      <span class="btn btn-danger">Record cancellation… (.d)</span>
+    </div>
+  </div>
+
+  <div class="grid-main-side">
+    <div style="display:flex; flex-direction:column; gap:11px;">
+      <!-- Region 2 & 3: Terms + Billing Start -->
+      <div class="card">
+        <div class="card-title"><span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">2</span> Subscription terms</span><span class="inset-tag">FR10.1.1</span></div>
+        <div class="form-grid">
+          <div class="field"><span class="label">Plan / Revenue band <span class="req">*</span></span><div class="select">Band B (1M–5M EUR/yr) → 450.00 EUR/mo ▾</div></div>
+          <div class="field"><span class="label">Start date <span class="req">*</span></span><div class="input mono">12/12/2026</div></div>
+          <div class="field"><span class="label">Monthly rate (pre-filled) <span class="req">*</span></span><div class="input mono">450.00 EUR</div></div>
+          <div class="field"><span class="label">Payment terms</span><div class="select">Net 15 days (agreed) ▾</div></div>
+          <div class="field full"><span class="label">Recurring concepts</span><div class="input">Brain Operative System — Enterprise Monthly License (EUR)</div></div>
+        </div>
+        <div class="divider" style="margin:10px 0;"></div>
+        <div class="region-bar"><span class="callout">3</span><span class="region-label">BILLING START &amp; PRORATION (FR10.1.2 · FR2.2)</span></div>
+        <div style="display:flex; flex-direction:column; gap:5px; margin-bottom:8px;">
+          <label><strong>(•)</strong> Prorate first month immediately</label>
+          <label><strong>( )</strong> Start regular billing next month (01/01/2027) without proration</label>
+        </div>
+        <div class="banner banner-info">
+          <div style="display:flex;align-items:flex-start;gap:8px;">
+            <span class="callout">4</span>
+            <div><strong>Proration preview:</strong> 20/31 days = <strong class="mono">290.32 EUR</strong> (+ VAT 21% = 351.29 EUR) · convention v1 · first regular invoice <strong>01/01/2027</strong>.</div>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:flex-end; align-items:center; gap:8px; margin-top:10px;">
+          <span class="callout">7</span>
+          <span class="btn">Save changes</span>
+          <span class="btn btn-primary">Confirm subscription &amp; issue prorated invoice (290.32 €)</span>
+        </div>
+      </div>
+
+      <!-- Region 5: Exceptions (.a) -->
+      <div class="card">
+        <div class="card-title">
+          <span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">5</span> Commercial exceptions (.a)</span>
+          <span class="btn btn-sm">+ Request exception (.a → UC-17)</span>
+        </div>
+        <div class="table-wrap">
+          <table class="wf-table">
+            <thead><tr><th>ExceptionType</th><th>Details</th><th>Validity</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td>Time-limited discount</td><td>-15% launch discount</td><td class="mono">01/01–31/03/2027</td><td><span class="chip chip-amber">⏳ Pending approval (UC-17)</span></td></tr>
+              <tr><td>Extra service</td><td>Dedicated onboarding pack (+120 €)</td><td class="mono">Dec 2026</td><td><span class="chip chip-green">✓ Approved</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="hint" style="margin:6px 0 0;">Norman constraint: unapproved exceptions never alter billing calculations.</p>
+      </div>
+    </div>
+
+    <!-- Right Column: Sub-view .c Annual Review Panel -->
+    <div class="card">
+      <div class="card-title">
+        <span>UI-06.c · Annual revenue review (AD)</span>
+        <span class="inset-tag">UC-04 1c · FR5</span>
+      </div>
+      <div class="banner banner-amber" style="margin-bottom:8px;">
+        <span>⚠ Annual review due — OU sees read-only "review due"; AD proposes band change.</span>
+      </div>
+      <div class="kv-list" style="margin-bottom:9px;">
+        <span class="kv-k">Current band:</span><span class="kv-v">Band B · 450.00 EUR/mo</span>
+        <span class="kv-k">Annual revenue:</span><span class="kv-v mono">6,400,000 EUR</span>
+        <span class="kv-k">Revenue source:</span><span class="kv-v"><span class="tag">Manual entry</span> / <span class="tag">Simulated source</span> · 08/12/2026</span>
+        <span class="kv-k">Proposed band:</span><span class="kv-v"><strong>Band C (5M–10M) → 750.00 EUR/mo</strong></span>
+        <span class="kv-k">Effective date:</span><span class="kv-v mono">01/01/2027</span>
+      </div>
+      <div class="btn-row" style="margin-bottom:10px;">
+        <span class="btn btn-primary btn-sm">Submit for approval (UC-17)</span>
+        <span class="btn btn-sm">Record correction (1f)</span>
+      </div>
+      <div class="divider"></div>
+      <div class="label" style="margin:6px 0 4px;">Review history</div>
+      <div class="checklist">
+        <div class="check-row"><span>2026: Band A → B (300 → 450 €)</span><span class="chip chip-green">✓ Approved · C. Ruiz</span></div>
+      </div>
+    </div>
+  </div>
+        </main>
+      </div>
+    </div>
+    
+  <section class="insets-section">
+    <div class="insets-header">
+      <div class="region-bar" style="margin:0;"><span class="region-label">STATE INSETS · UC-04 EXTENSIONS &amp; PAUSE CONSEQUENCE</span></div>
+    </div>
+    <div class="insets-grid cols-4">
+      <div class="inset-box">
+        <div class="inset-title"><span>Missing tax data (RED BLOCK)</span><span class="inset-tag">UC-04 2a · FR10.3</span></div>
+        <div class="banner banner-red"><span>✕ Missing Tax ID &amp; billing email. Confirm disabled. <u>Complete customer data</u>.</span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Future start date</span><span class="inset-tag">UC-04 3a</span></div>
+        <div class="banner banner-blue"><span>● Pending activation until <strong>01/02/2027</strong> — no invoices or reminders before.</span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Pause consequence (.b)</span><span class="inset-tag">UC-04 1a</span></div>
+        <div class="banner banner-amber"><span>⚠ Pausing stops future recurring invoices. <strong>2 unpaid invoices stay in collection.</strong></span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Review / Prorated retry</span><span class="inset-tag">UC-04 1d·1e·8b·8c</span></div>
+        <div class="muted"><strong>1d/1e:</strong> Stays at current rate while pending or rejected (with approver comment).</div>
+        <div class="banner banner-amber"><span>⚠ Subscription saved · prorated invoice issuance pending retry [View].</span></div>
+      </div>
+    </div>
+  </section>
+  </div>
+</body>
+</html>

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UI-10 · Invoice record — issued (read-only · 3 independent chips · .a resend dialog) — TurbineH Wireframe</title>
+  <link rel="stylesheet" href="wireframe.css" />
+</head>
+<body>
+  <div class="artboard">
+    <header class="screen-strip">
+      <div class="screen-strip-left">
+        <span class="screen-id">UI-10</span>
+        <span class="screen-title">Invoice record — issued (read-only · 3 independent chips · .a resend dialog)</span>
+        <span class="role-pill">Roles: OU · AD · SA (scoped; Create corrective invoice: AD/SA only)</span>
+      </div>
+      <div class="trace-pills">
+        <span class="uc-pill">UC-19</span><span class="uc-pill">UC-20</span><span class="uc-pill">UC-08</span><span class="uc-pill">UC-07</span><span class="uc-pill">UC-15</span><span class="uc-pill">UC-16</span>
+        <span class="fr-pill">FR2.3.4</span><span class="fr-pill">FR2.4.2</span><span class="fr-pill">FR2.6</span><span class="fr-pill">FR2.7.1</span><span class="fr-pill">FR2.7.5</span><span class="fr-pill">FR3.1.5</span><span class="fr-pill">FR3.2.1</span><span class="fr-pill">FR13.1.4</span>
+      </div>
+    </header>
+    
+    <div class="app-window">
+      <div class="topbar">
+        <div class="topbar-left">
+          <div class="logo-wrap">
+            <div class="logo-box" aria-hidden="true"></div>
+            <span class="logo-name">TurbineH</span>
+          </div>
+          <div class="global-search">
+            <span>SH-1 · Search customers, tax ID, contacts, invoices…</span>
+            <span class="kbd">/</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="shell-btn primary">+ New ▾</span>
+          <span class="shell-btn">SH-3 · Jobs <span class="count-dot">1 job</span></span>
+          <span class="shell-btn">SH-2 · 🔔 <span class="count-dot alert">3</span></span>
+          <span class="user-chip">
+            <span class="avatar-circle">MG</span>
+            <span>M. García</span>
+            <span class="role-tag">AD</span>
+            <span>▾</span>
+          </span>
+        </div>
+      </div>
+      <div class="app-body">
+        <aside class="sidebar">
+          <div><div class="nav-group-label">Overview</div><div class="nav-item"><span>Daily workspace</span></div></div><div><div class="nav-group-label">Customers</div><div class="nav-item"><span>Directory</span></div><div class="nav-item"><span>Import CSV</span></div></div><div><div class="nav-group-label">Invoicing</div><div class="nav-item active"><span>Invoices</span></div></div><div><div class="nav-group-label">Collections</div><div class="nav-item"><span>Reconciliation</span></div><div class="nav-item"><span>Issues</span><span class="count-dot">4</span></div></div><div><div class="nav-group-label">Governance</div><div class="nav-item"><span>Approvals</span><span class="count-dot">3</span></div><div class="nav-item"><span>Finance</span></div></div><div><div class="nav-group-label">Administration</div><div class="nav-item"><span>Staff & access</span></div></div>
+        </aside>
+        <main class="main">
+          
+          <div class="breadcrumb-row">
+            <span>Invoicing › Invoices › A-2026-0108</span>
+            <span class="help-link">? Help · Manual §UI-10</span>
+          </div>
+          
+  <div class="page-header">
+    <div>
+      <div class="region-bar">
+        <span class="callout">1</span>
+        <span class="region-label">THREE INDEPENDENT STATUS CHIPS (UC-19 STEP 12 / UC-20 SPLIT)</span>
+        <span class="wire-note">NO Edit &amp; NO Delete buttons (FR2.3.4 / C2 Norman constraint)</span>
+      </div>
+      <h1 class="page-title">
+        <span class="mono">A-2026-0108</span>
+        <span class="chip chip-green">✓ Paid</span>
+        <span class="chip chip-green">📄 PDF: Preserved</span>
+        <span class="chip chip-green">✉ Delivery: Delivered</span>
+        <span class="chip chip-slate">🔒 Issued invoices are read-only</span>
+      </h1>
+      <p class="page-subtitle">Acme Renewables S.L. (B12345678) · Recurring (Auto · run 01/12) · Issued 01/12/2026 · Legal due date 16/12/2026</p>
+    </div>
+    <div class="btn-row">
+      <span class="callout">2</span>
+      <span class="btn">↓ Download original PDF</span>
+      <span class="btn btn-primary">↻ Resend (.a)</span>
+      <span class="btn">Report issue / pause follow-up</span>
+      <span class="btn">Create corrective invoice (AD)</span>
+    </div>
+  </div>
+
+  <!-- Summary + Payments -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title"><span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">3</span> Summary &amp; balance (EUR)</span><span class="inset-tag">Read-only</span></div>
+      <div class="kv-list">
+        <span class="kv-k">Subtotal / VAT 21%:</span><span class="kv-v mono">450.00 EUR / 94.50 EUR</span>
+        <span class="kv-k">Invoice total:</span><span class="kv-v mono"><strong>544.50 EUR</strong></span>
+        <span class="kv-k">Paid / Outstanding:</span><span class="kv-v mono">544.50 EUR / <strong>0.00 EUR</strong></span>
+        <span class="kv-k">Linked documents (<span class="callout" style="width:16px;height:16px;font-size:9.5px;">7</span>):</span><span class="kv-v">Original ↔ None (corrective links appear here)</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">6</span> Verified payments (FR3.1.5 · N2)</span><span class="inset-tag">UC-07</span></div>
+      <div class="banner banner-green" style="margin-bottom:6px;">
+        <span>✓ <strong>Paid because TX-88213</strong> · 544.50 EUR · 05/12/2026 (Stripe simulated · auto-matched)</span>
+      </div>
+      <div class="muted" style="font-size:11.5px;">Paid status is derived strictly from reconciled payment evidence — never set manually.</div>
+    </div>
+  </div>
+
+  <!-- Delivery attempts + Reminders (read-only) -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title"><span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">4</span> Delivery attempts (UC-20)</span><span class="inset-tag">Immutable log</span></div>
+      <div class="table-wrap">
+        <table class="wf-table">
+          <thead><tr><th>Timestamp</th><th>Channel</th><th>Recipient</th><th>Template</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">01/12 06:01</td><td>Email</td><td>billing@acme.es</td><td class="mono">ES v3</td><td><span class="chip chip-green">✓ Delivered</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">5</span> Automatic reminders (UC-08 · read-only)</span><span class="wire-note">No "Send reminder now"</span></div>
+      <div class="table-wrap">
+        <table class="wf-table">
+          <thead><tr><th>Rule</th><th>Scheduled</th><th>Status</th><th>Calendar note</th></tr></thead>
+          <tbody>
+            <tr><td>Day 3</td><td class="mono">04/12</td><td><span class="chip chip-green">✓ Dispatched</span></td><td class="muted">Email · ES v2</td></tr>
+            <tr><td>Due date</td><td class="mono">16/12</td><td><span class="chip chip-slate">⊘ Suppressed</span></td><td class="muted">Paid on 05/12</td></tr>
+            <tr><td>Overdue (2–3d)</td><td class="mono">—</td><td><span class="chip chip-gray">○ Not needed</span></td><td class="muted">Working-day shift never changes legal due date</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Region 8: Notes & files -->
+  <div class="card-alt" style="display:flex; justify-content:space-between; align-items:center;">
+    <span><span class="callout">8</span> <strong>Internal notes &amp; files:</strong> 2 notes · 1 attachment (never sent to customer).</span>
+    <span class="btn btn-sm">Open notes &amp; files</span>
+  </div>
+        </main>
+      </div>
+    </div>
+    
+  <section class="insets-section">
+    <div class="insets-header">
+      <div class="region-bar" style="margin:0;"><span class="region-label">SUB-VIEW (.a RESEND DIALOG) &amp; DELIVERY / PAUSE ERROR INSETS</span></div>
+    </div>
+    <div class="insets-grid cols-4">
+      <div class="inset-box">
+        <div class="inset-title"><span>UI-10.a · Resend dialog</span><span class="inset-tag">UC-20</span></div>
+        <div><strong>Same number, same original PDF.</strong></div>
+        <div>Recipients: billing@acme.es · Channel: [☑ Email] [☐ WhatsApp — only with consent + valid number].</div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Bounced / Failed delivery</span><span class="inset-tag">UC-20 7a·7b</span></div>
+        <div class="banner banner-red"><span>✕ Not delivered — bounced. <strong>Not marked as notified.</strong> [Fix contact] [Resend] [Report issue]</span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>PDF pending / No delivery receipt</span><span class="inset-tag">UC-20 2a·7c</span></div>
+        <div><strong>2a:</strong> "Sending starts automatically when PDF is ready."</div>
+        <div><strong>7c:</strong> Shows <strong>Sent</strong> — never invents "Delivered".</div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>No eligible contact / Paused</span><span class="inset-tag">UC-20 3a · UC-08</span></div>
+        <div class="banner banner-amber"><span>⏸ Follow-up paused until 20/12 (Issue #ISS-18) — invoice remains <strong>Unpaid</strong>.</span></div>
+      </div>
+    </div>
+  </section>
+  </div>
+</body>
+</html>
