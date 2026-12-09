@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UI-07 · Invoices list (UC-05 drafts · UC-06 automated outputs · UC-19/20 independent chips) — TurbineH Wireframe</title>
+  <link rel="stylesheet" href="wireframe.css" />
+</head>
+<body>
+  <div class="artboard">
+    <header class="screen-strip">
+      <div class="screen-strip-left">
+        <span class="screen-id">UI-07</span>
+        <span class="screen-title">Invoices list (UC-05 drafts · UC-06 automated outputs · UC-19/20 independent chips)</span>
+        <span class="role-pill">Roles: OU · AD · SA (scoped by portfolio & capabilities)</span>
+      </div>
+      <div class="trace-pills">
+        <span class="uc-pill">UC-05</span><span class="uc-pill">UC-06</span><span class="uc-pill">UC-09</span><span class="uc-pill">UC-19</span><span class="uc-pill">UC-20</span>
+        <span class="fr-pill">FR2.3</span><span class="fr-pill">FR2.3.1</span><span class="fr-pill">FR2.7.3</span><span class="fr-pill">FR8.3</span><span class="fr-pill">FR8.4</span><span class="fr-pill">FR14.1</span>
+      </div>
+    </header>
+    
+    <div class="app-window">
+      <div class="topbar">
+        <div class="topbar-left">
+          <div class="logo-wrap">
+            <div class="logo-box" aria-hidden="true"></div>
+            <span class="logo-name">TurbineH</span>
+          </div>
+          <div class="global-search">
+            <span>SH-1 · Search customers, tax ID, contacts, invoices…</span>
+            <span class="kbd">/</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="shell-btn primary">+ New ▾</span>
+          <span class="shell-btn">SH-3 · Jobs <span class="count-dot">1 job</span></span>
+          <span class="shell-btn">SH-2 · 🔔 <span class="count-dot alert">3</span></span>
+          <span class="user-chip">
+            <span class="avatar-circle">MG</span>
+            <span>M. García</span>
+            <span class="role-tag">AD</span>
+            <span>▾</span>
+          </span>
+        </div>
+      </div>
+      <div class="app-body">
+        <aside class="sidebar">
+          <div><div class="nav-group-label">Overview</div><div class="nav-item"><span>Daily workspace</span></div></div><div><div class="nav-group-label">Customers</div><div class="nav-item"><span>Directory</span></div><div class="nav-item"><span>Import CSV</span></div></div><div><div class="nav-group-label">Invoicing</div><div class="nav-item active"><span>Invoices</span></div></div><div><div class="nav-group-label">Collections</div><div class="nav-item"><span>Reconciliation</span></div><div class="nav-item"><span>Issues</span><span class="count-dot">4</span></div></div><div><div class="nav-group-label">Governance</div><div class="nav-item"><span>Approvals</span><span class="count-dot">3</span></div><div class="nav-item"><span>Finance</span></div></div><div><div class="nav-group-label">Administration</div><div class="nav-item"><span>Staff & access</span></div></div>
+        </aside>
+        <main class="main">
+          
+          <div class="breadcrumb-row">
+            <span>Invoicing › Invoices</span>
+            <span class="help-link">? Help · Manual §UI-07</span>
+          </div>
+          
+  <div class="page-header">
+    <div>
+      <div class="region-bar"><span class="callout">1</span><span class="region-label">INVOICES HEADER · NO "RUN MONTHLY BILLING" BUTTON (P3)</span></div>
+      <h1 class="page-title">Invoices <span class="chip chip-gray">312 documents</span></h1>
+      <p class="page-subtitle">Lifecycle status and Delivery status are displayed side by side as independent states (UC-19 / UC-20 split).</p>
+    </div>
+    <div class="btn-row">
+      <span class="wire-note">No "Run monthly invoicing" (UC-06 has no human actor)</span>
+      <span class="btn btn-primary">+ New invoice</span>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div>
+    <div class="region-bar"><span class="callout">3</span><span class="region-label">WORKFLOW TABS</span></div>
+    <div class="tabs">
+      <span class="tab">Drafts <span class="tag">4</span></span>
+      <span class="tab">Pending approval <span class="tag">2</span></span>
+      <span class="tab">Issued <span class="tag">48</span></span>
+      <span class="tab">Overdue <span class="tag">3</span></span>
+      <span class="tab active">All <span class="tag">312</span></span>
+    </div>
+  </div>
+
+  <!-- Search & Filters -->
+  <div class="filter-bar">
+    <span class="callout">2</span>
+    <div class="input" style="width:240px;">🔍 Search invoice #, customer, tax ID…</div>
+    <span class="callout">4</span>
+    <span class="filter-pill">InvoiceStatus ▾</span>
+    <span class="filter-pill">Type (One-off/Recurring/Corrective) ▾</span>
+    <span class="filter-pill">Date range ▾</span>
+    <span class="filter-pill">DeliveryStatus ▾</span>
+    <span class="btn btn-sm" style="margin-left:auto;">Saved views ▾</span>
+  </div>
+
+  <!-- Bulk Bar -->
+  <div class="bulk-bar">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span class="callout">6</span>
+      <strong>2 invoices selected</strong>
+      <span class="wire-note" style="background:#ffffff;">No bulk "Mark as paid" (FR14.1.2)</span>
+    </div>
+    <div class="btn-row">
+      <span class="btn">Export CSV</span>
+      <span class="btn">Generate report</span>
+    </div>
+  </div>
+
+  <!-- Invoices Table -->
+  <div>
+    <div class="region-bar"><span class="callout">5</span><span class="region-label">INVOICES TABLE (LIFECYCLE &amp; DELIVERY SIDE BY SIDE · UC-06 AUTO ORIGIN)</span></div>
+    <div class="table-wrap">
+      <table class="wf-table">
+        <thead>
+          <tr>
+            <th style="width:26px;">☑</th>
+            <th>Number</th>
+            <th>Customer</th>
+            <th>Type / Origin</th>
+            <th>Issue / Due</th>
+            <th class="num">Total</th>
+            <th>Lifecycle (InvoiceStatus)</th>
+            <th>Delivery (DeliveryStatus)</th>
+            <th>PDF</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>☐</td>
+            <td class="mono muted">— not assigned</td>
+            <td>Helios Grid US</td>
+            <td>One-off</td>
+            <td class="mono">Draft / —</td>
+            <td class="num">1,850.00 USD</td>
+            <td><span class="chip chip-gray">○ Draft</span></td>
+            <td><span class="muted">—</span></td>
+            <td><span class="btn btn-sm">Resume</span></td>
+          </tr>
+          <tr class="row-selected">
+            <td>☑</td>
+            <td class="mono"><strong>A-2026-0108</strong></td>
+            <td>Acme Renewables S.L.</td>
+            <td>Recurring <span class="tag">Auto · run 01/12</span></td>
+            <td class="mono">01/12 → 16/12</td>
+            <td class="num">544.50 EUR</td>
+            <td><span class="chip chip-blue">● Sent</span></td>
+            <td><span class="chip chip-green">✓ Delivered</span></td>
+            <td><span class="btn btn-sm">PDF ↓</span></td>
+          </tr>
+          <tr class="row-err">
+            <td>☑</td>
+            <td class="mono"><strong>A-2026-0104</strong></td>
+            <td>NordWind GmbH</td>
+            <td>Recurring <span class="tag">Auto · run 01/12</span></td>
+            <td class="mono">01/12 → 16/12</td>
+            <td class="num">907.50 EUR</td>
+            <td><span class="chip chip-blue">● Issued</span></td>
+            <td><span class="chip chip-red">✕ Failed (bounced)</span></td>
+            <td><span class="btn btn-sm">PDF ↓</span></td>
+          </tr>
+          <tr>
+            <td>☐</td>
+            <td class="mono"><strong>A-2026-0091</strong></td>
+            <td>Solaris Iberia S.L.</td>
+            <td>One-off</td>
+            <td class="mono">15/11 → 01/12</td>
+            <td class="num">2,420.00 EUR</td>
+            <td><span class="chip chip-red">! Overdue</span></td>
+            <td><span class="chip chip-green">✓ Delivered</span></td>
+            <td><span class="btn btn-sm">PDF ↓</span></td>
+          </tr>
+          <tr>
+            <td>☐</td>
+            <td class="mono"><strong>R-2026-0007</strong></td>
+            <td>Acme Renewables S.L.</td>
+            <td>Corrective <span class="tag">Ref A-2026-0042</span></td>
+            <td class="mono">04/12 → —</td>
+            <td class="num">-121.00 EUR</td>
+            <td><span class="chip chip-slate">🔒 Rectified</span></td>
+            <td><span class="chip chip-green">✓ Delivered</span></td>
+            <td><span class="btn btn-sm">PDF ↓</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+        </main>
+      </div>
+    </div>
+    
+  <section class="insets-section">
+    <div class="insets-header">
+      <div class="region-bar" style="margin:0;"><span class="region-label">STATE INSETS · TAB EMPTY STATES &amp; SCOPE</span></div>
+    </div>
+    <div class="insets-grid cols-2">
+      <div class="inset-box">
+        <div class="inset-title"><span>Per-tab empty state</span><span class="inset-tag">UC-05 · N1</span></div>
+        <div>Drafts tab empty: "No drafts in progress." <span class="btn btn-sm btn-primary">+ New invoice</span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>No results with OU scope hint</span><span class="inset-tag">UC-09 2 · P4</span></div>
+        <div>No invoices match these filters. <em>Note: you only see invoices for your assigned customers.</em> <span class="btn btn-sm">Reset filters</span></div>
+      </div>
+    </div>
+  </section>
+  </div>
+</body>
+</html>

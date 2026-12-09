@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UI-02 · Customer directory (.a bulk-action gate) — TurbineH Wireframe</title>
+  <link rel="stylesheet" href="wireframe.css" />
+</head>
+<body>
+  <div class="artboard">
+    <header class="screen-strip">
+      <div class="screen-strip-left">
+        <span class="screen-id">UI-02</span>
+        <span class="screen-title">Customer directory (.a bulk-action gate)</span>
+        <span class="role-pill">Roles: OU (assigned customers only) · AD / SA (all customers)</span>
+      </div>
+      <div class="trace-pills">
+        <span class="uc-pill">UC-02</span><span class="uc-pill">UC-09</span>
+        <span class="fr-pill">FR8.3.1</span><span class="fr-pill">FR8.3.2</span><span class="fr-pill">FR8.3.4</span><span class="fr-pill">FR8.4.1</span><span class="fr-pill">FR14.1.1</span>
+      </div>
+    </header>
+    
+    <div class="app-window">
+      <div class="topbar">
+        <div class="topbar-left">
+          <div class="logo-wrap">
+            <div class="logo-box" aria-hidden="true"></div>
+            <span class="logo-name">TurbineH</span>
+          </div>
+          <div class="global-search">
+            <span>SH-1 · Search customers, tax ID, contacts, invoices…</span>
+            <span class="kbd">/</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="shell-btn primary">+ New ▾</span>
+          <span class="shell-btn">SH-3 · Jobs <span class="count-dot">1 job</span></span>
+          <span class="shell-btn">SH-2 · 🔔 <span class="count-dot alert">3</span></span>
+          <span class="user-chip">
+            <span class="avatar-circle">MG</span>
+            <span>M. García</span>
+            <span class="role-tag">AD</span>
+            <span>▾</span>
+          </span>
+        </div>
+      </div>
+      <div class="app-body">
+        <aside class="sidebar">
+          <div><div class="nav-group-label">Overview</div><div class="nav-item"><span>Daily workspace</span></div></div><div><div class="nav-group-label">Customers</div><div class="nav-item active"><span>Directory</span></div><div class="nav-item"><span>Import CSV</span></div></div><div><div class="nav-group-label">Invoicing</div><div class="nav-item"><span>Invoices</span></div></div><div><div class="nav-group-label">Collections</div><div class="nav-item"><span>Reconciliation</span></div><div class="nav-item"><span>Issues</span><span class="count-dot">4</span></div></div><div><div class="nav-group-label">Governance</div><div class="nav-item"><span>Approvals</span><span class="count-dot">3</span></div><div class="nav-item"><span>Finance</span></div></div><div><div class="nav-group-label">Administration</div><div class="nav-item"><span>Staff & access</span></div></div>
+        </aside>
+        <main class="main">
+          
+          <div class="breadcrumb-row">
+            <span>Customers › Directory</span>
+            <span class="help-link">? Help · Manual §UI-02</span>
+          </div>
+          
+  <div class="page-header">
+    <div>
+      <div class="region-bar"><span class="callout">1</span><span class="region-label">DIRECTORY HEADER</span></div>
+      <h1 class="page-title">Customers <span class="chip chip-gray">148 records</span></h1>
+      <p class="page-subtitle">Showing all customers (AD scope). Operational Users see assigned customers only.</p>
+    </div>
+    <div class="btn-row">
+      <span class="btn">↑ Import CSV (AD)</span>
+      <span class="btn btn-primary">+ New customer</span>
+    </div>
+  </div>
+
+  <!-- Search & Filters -->
+  <div class="filter-bar">
+    <span class="callout">2</span>
+    <div class="input" style="width:260px;">🔍 Search name, legal name, tax ID, contact…</div>
+    <span class="callout">3</span>
+    <span class="filter-pill">Status: Active ▾</span>
+    <span class="filter-pill">Country: All ▾</span>
+    <span class="filter-pill">Business area ▾</span>
+    <span class="filter-pill">Tags ▾</span>
+    <span class="filter-pill">Responsible ▾</span>
+    <span class="btn btn-sm" style="margin-left:auto;">Saved views ▾</span>
+    <span class="btn btn-sm">Save view</span>
+  </div>
+
+  <!-- Bulk Action Bar -->
+  <div class="bulk-bar">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span class="callout">5</span>
+      <strong>3 customers selected</strong>
+      <span class="wire-note" style="background:#ffffff;">Never "Mark as paid" or "Merge customers" (FR14.1.2 · FR1.8)</span>
+    </div>
+    <div class="btn-row">
+      <span class="btn">Export CSV</span>
+      <span class="btn">Change sector</span>
+      <span class="btn">Reassign responsible (AD)</span>
+    </div>
+  </div>
+
+  <!-- Customer Table -->
+  <div>
+    <div class="region-bar"><span class="callout">4</span><span class="region-label">CUSTOMER TABLE (INTERNATIONAL TAX IDS · CLASS-DIAGRAM CustomerStatus)</span></div>
+    <div class="table-wrap">
+      <table class="wf-table">
+        <thead>
+          <tr>
+            <th style="width:28px;">☑</th>
+            <th style="width:28px;">★</th>
+            <th>Trading name / Legal name</th>
+            <th>Tax ID</th>
+            <th>Country</th>
+            <th>Status</th>
+            <th>Responsible</th>
+            <th>Tags</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="row-selected">
+            <td>☑</td><td>★</td>
+            <td><strong>Acme Renewables</strong><div class="muted" style="font-size:11px;">Acme Renewables S.L.</div></td>
+            <td class="mono">B12345678</td>
+            <td>ES (EUR)</td>
+            <td><span class="chip chip-green">● Active</span></td>
+            <td>L. Pérez</td>
+            <td><span class="tag">Energy</span> <span class="tag">Tier B</span></td>
+          </tr>
+          <tr class="row-selected">
+            <td>☑</td><td>★</td>
+            <td><strong>NordWind</strong><div class="muted" style="font-size:11px;">NordWind Industrial GmbH</div></td>
+            <td class="mono">DE298451209</td>
+            <td>DE (EUR)</td>
+            <td><span class="chip chip-amber">▲ Cancellation requested</span></td>
+            <td>M. García</td>
+            <td><span class="tag">Wind</span></td>
+          </tr>
+          <tr class="row-selected">
+            <td>☑</td><td>☆</td>
+            <td><strong>Helios Grid US</strong><div class="muted" style="font-size:11px;">Helios Grid Corp.</div></td>
+            <td class="mono">US-94-3829104</td>
+            <td>US (USD)</td>
+            <td><span class="chip chip-blue">● Pending activation</span></td>
+            <td>L. Pérez</td>
+            <td><span class="tag">Enterprise</span></td>
+          </tr>
+          <tr>
+            <td>☐</td><td>☆</td>
+            <td><strong>Viento Sur</strong><div class="muted" style="font-size:11px;">Viento Sur Energía S.A.</div></td>
+            <td class="mono">A98765432</td>
+            <td>ES (EUR)</td>
+            <td><span class="chip chip-red">⊘ Administratively blocked</span></td>
+            <td>M. García</td>
+            <td><span class="tag">Collections</span></td>
+          </tr>
+          <tr>
+            <td>☐</td><td>☆</td>
+            <td><strong>IberGrid Legacy</strong><div class="muted" style="font-size:11px;">IberGrid Sistemas S.L.</div></td>
+            <td class="mono">B55443322</td>
+            <td>ES (EUR)</td>
+            <td><span class="chip chip-slate">🔒 Inactive</span></td>
+            <td>—</td>
+            <td><span class="tag">Archived</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+        </main>
+      </div>
+    </div>
+    
+  <section class="insets-section">
+    <div class="insets-header">
+      <div class="region-bar" style="margin:0;"><span class="region-label">SUB-VIEW (.a BULK GATE) &amp; STATE INSETS</span></div>
+    </div>
+    <div class="insets-grid">
+      <div class="inset-box">
+        <div class="inset-title"><span>UI-02.a · Bulk-action confirmation gate (L1)</span><span class="inset-tag">UC-02 11b · FR14.1.1</span></div>
+        <div><strong>Export 37 customers to CSV?</strong> This export is logged in the audit trail.</div>
+        <div class="btn-row" style="justify-content:flex-end;"><span class="btn btn-sm">Cancel</span><span class="btn btn-sm btn-primary">Confirm export</span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Per-item bulk result &amp; &gt;1,000 threshold</span><span class="inset-tag">FR14 · SH-3</span></div>
+        <div class="banner banner-amber"><span>✓ 35 updated · ✕ 2 skipped (out of your assigned scope). <u>View details</u>.</span></div>
+        <div class="muted">Selections &gt; 1,000 items automatically move to SH-3 background jobs tray.</div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>No results (OU scope hint) / First use</span><span class="inset-tag">UC-09 2 · N9</span></div>
+        <div>No matching customers. <em>Note: you only see customers assigned to you.</em> <span class="btn btn-sm">Clear filters</span></div>
+        <div class="muted">First-use empty state shows [+ New customer] CTA.</div>
+      </div>
+    </div>
+  </section>
+  </div>
+</body>
+</html>

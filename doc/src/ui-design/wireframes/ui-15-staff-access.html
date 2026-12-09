@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UI-15 · Staff & access (.a users · .b invite/role & deactivation · .c assignments · .d delegations) — TurbineH Wireframe</title>
+  <link rel="stylesheet" href="wireframe.css" />
+</head>
+<body>
+  <div class="artboard">
+    <header class="screen-strip">
+      <div class="screen-strip-left">
+        <span class="screen-id">UI-15</span>
+        <span class="screen-title">Staff & access (.a users · .b invite/role & deactivation · .c assignments · .d delegations)</span>
+        <span class="role-pill">Roles: AD (assignments, delegations; accounts only if delegated FR6.3) · SA (all incl. privileged)</span>
+      </div>
+      <div class="trace-pills">
+        <span class="uc-pill">UC-03</span>
+        <span class="fr-pill">FR1.5</span><span class="fr-pill">FR6.3.1</span><span class="fr-pill">FR6.3.2</span><span class="fr-pill">FR6.4.1</span><span class="fr-pill">FR6.4.2</span><span class="fr-pill">FR14.1.1</span>
+      </div>
+    </header>
+    
+    <div class="app-window">
+      <div class="topbar">
+        <div class="topbar-left">
+          <div class="logo-wrap">
+            <div class="logo-box" aria-hidden="true"></div>
+            <span class="logo-name">TurbineH</span>
+          </div>
+          <div class="global-search">
+            <span>SH-1 · Search customers, tax ID, contacts, invoices…</span>
+            <span class="kbd">/</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="shell-btn primary">+ New ▾</span>
+          <span class="shell-btn">SH-3 · Jobs <span class="count-dot">1 job</span></span>
+          <span class="shell-btn">SH-2 · 🔔 <span class="count-dot alert">3</span></span>
+          <span class="user-chip">
+            <span class="avatar-circle">CR</span>
+            <span>C. Ruiz</span>
+            <span class="role-tag">SA</span>
+            <span>▾</span>
+          </span>
+        </div>
+      </div>
+      <div class="app-body">
+        <aside class="sidebar">
+          <div><div class="nav-group-label">Overview</div><div class="nav-item"><span>Daily workspace</span></div></div><div><div class="nav-group-label">Customers</div><div class="nav-item"><span>Directory</span></div><div class="nav-item"><span>Import CSV</span></div></div><div><div class="nav-group-label">Invoicing</div><div class="nav-item"><span>Invoices</span></div></div><div><div class="nav-group-label">Collections</div><div class="nav-item"><span>Reconciliation</span></div><div class="nav-item"><span>Issues</span><span class="count-dot">4</span></div></div><div><div class="nav-group-label">Governance</div><div class="nav-item"><span>Approvals</span><span class="count-dot">3</span></div><div class="nav-item"><span>Finance</span></div></div><div><div class="nav-group-label">Administration</div><div class="nav-item active"><span>Staff & access</span></div><div class="nav-item"><span>Configuration</span></div><div class="nav-item"><span>Audit & health</span></div><div class="nav-item"><span>Backup & recovery</span></div></div>
+        </aside>
+        <main class="main">
+          
+          <div class="breadcrumb-row">
+            <span>Administration › Staff & access</span>
+            <span class="help-link">? Help · Manual §UI-15</span>
+          </div>
+          
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Staff &amp; access</h1>
+      <p class="page-subtitle">Manage internal staff accounts, capability roles, customer portfolio assignments and time-boxed delegations.</p>
+    </div>
+    <div class="btn-row">
+      <span class="btn">+ New delegation (.d)</span>
+      <span class="btn btn-primary">+ Invite user (.b)</span>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <span class="tab active">Users (.a) <span class="tag">8</span></span>
+    <span class="tab">Portfolio assignments (.c)</span>
+    <span class="tab">Delegations (.d) <span class="tag">2 active</span></span>
+  </div>
+
+  <div class="grid-main-side">
+    <!-- Left: .a Users + .c Assignments -->
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <div class="card">
+        <div class="card-title"><span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">1</span> UI-15.a · Staff directory</span></div>
+        <div class="table-wrap">
+          <table class="wf-table">
+            <thead><tr><th>Staff member</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><strong>C. Ruiz</strong></td><td class="mono">c.ruiz@turbineh.com</td><td><span class="role-tag">SA</span></td>
+                <td><span class="chip chip-green">● Active</span></td><td><span class="btn btn-sm">Edit</span></td>
+              </tr>
+              <tr class="row-selected">
+                <td><strong>M. García</strong></td><td class="mono">m.garcia@turbineh.com</td><td><span class="role-tag">AD</span></td>
+                <td><span class="chip chip-green">● Active</span></td><td><span class="btn btn-sm">Edit</span> <span class="btn btn-danger btn-sm">Deactivate</span></td>
+              </tr>
+              <tr>
+                <td><strong>L. Pérez</strong></td><td class="mono">l.perez@turbineh.com</td><td><span class="role-tag">OU</span></td>
+                <td><span class="chip chip-green">● Active</span></td><td><span class="btn btn-sm">Edit</span></td>
+              </tr>
+              <tr>
+                <td><strong>A. Soto</strong></td><td class="mono">a.soto@turbineh.com</td><td><span class="role-tag">OU</span></td>
+                <td><span class="chip chip-amber">⚠ Invite not delivered (8a)</span></td><td><span class="btn btn-sm">Resend invite</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- .c Assignments + .d Delegations -->
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">3</span> UI-15.c · Bulk assignment preview</span></div>
+          <div class="banner banner-info" style="margin-bottom:6px;">
+            <span>Assign 12 customers → <strong>L. Pérez</strong> (active users only). <strong>6 pending tasks move to L. Pérez; past actions keep their original author.</strong></span>
+          </div>
+          <span class="btn btn-primary btn-sm">Confirm reassignment</span>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">4</span> UI-15.d · Temporary delegation</span></div>
+          <div class="kv-list" style="margin-bottom:6px;">
+            <span class="kv-k">From → To:</span><span class="kv-v">M. García → L. Pérez</span>
+            <span class="kv-k">Date range:</span><span class="kv-v mono">10/12 – 20/12/2026</span>
+          </div>
+          <div class="hint">Expires automatically on 20/12 23:59; visible as chip on UI-04.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: .b Invite / Role + Deactivation Gate -->
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <div class="card">
+        <div class="card-title"><span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">2</span> UI-15.b · Invite / role change</span><span class="wire-note">Only grantable roles shown</span></div>
+        <div class="field" style="margin-bottom:7px;"><span class="label">Corporate email <span class="req">*</span> (domain validated)</span><div class="input mono">e.navarro@turbineh.com</div></div>
+        <div class="field" style="margin-bottom:8px;"><span class="label">Role <span class="req">*</span></span><div class="select">Operational User (OU) ▾</div></div>
+        <span class="btn btn-primary btn-sm" style="width:100%;">Send invitation</span>
+      </div>
+
+      <div class="card-alt" style="border-color:var(--st-red-bd);">
+        <div class="card-title"><span>Deactivation impact gate (L1)</span><span class="inset-tag">UC-03</span></div>
+        <div class="banner banner-red" style="margin-bottom:7px;">
+          <span><strong>Deactivate M. García?</strong> Ends <strong>2 active sessions</strong> · <strong>14 customers</strong> and <strong>3 pending approvals</strong> flagged for reassignment · full audit history kept.</span>
+        </div>
+        <div class="btn-row" style="justify-content:flex-end;"><span class="btn btn-sm">Cancel</span><span class="btn btn-danger btn-sm">Confirm deactivation</span></div>
+      </div>
+    </div>
+  </div>
+        </main>
+      </div>
+    </div>
+    
+  <section class="insets-section">
+    <div class="insets-header">
+      <div class="region-bar" style="margin:0;"><span class="region-label">STATE INSETS · UC-03 VALIDATION &amp; ANTI-ESCALATION GUARDS</span></div>
+    </div>
+    <div class="insets-grid cols-4">
+      <div class="inset-box">
+        <div class="inset-title"><span>Invalid delegation interval</span><span class="inset-tag">UC-03 3a</span></div>
+        <div class="banner banner-red"><span>✕ End date must be after start date and in the future.</span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Inactive user blocked</span><span class="inset-tag">UC-03 3b</span></div>
+        <div>Inactive staff cannot be selected as responsible or delegate (Norman constraint).</div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>No privilege escalation</span><span class="inset-tag">UC-03 3c · P4</span></div>
+        <div>AD cannot see/grant SA role in dropdown; server rejects any escalated payload.</div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Invite delivery failed</span><span class="inset-tag">UC-03 8a</span></div>
+        <div>Account is still created; shows <strong>⚠ Invitation not delivered</strong> chip with [Resend invite].</div>
+      </div>
+    </div>
+  </section>
+  </div>
+</body>
+</html>

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UI-16 · Configuration & templates (.a policy change gate · .b ES/EN template editor) — TurbineH Wireframe</title>
+  <link rel="stylesheet" href="wireframe.css" />
+</head>
+<body>
+  <div class="artboard">
+    <header class="screen-strip">
+      <div class="screen-strip-left">
+        <span class="screen-id">UI-16</span>
+        <span class="screen-title">Configuration & templates (.a policy change gate · .b ES/EN template editor)</span>
+        <span class="role-pill">Roles: SA (CONFIGURE_SYSTEM) · OU/AD with EDIT_TEMPLATES see Templates section only</span>
+      </div>
+      <div class="trace-pills">
+        <span class="uc-pill">UC-13</span><span class="uc-pill">UC-06</span><span class="uc-pill">UC-08</span><span class="uc-pill">UC-21</span>
+        <span class="fr-pill">FR5.1</span><span class="fr-pill">FR6.1.4</span><span class="fr-pill">FR13</span><span class="fr-pill">FR13.1.1</span><span class="fr-pill">FR13.1.4</span><span class="fr-pill">FR13.3</span>
+      </div>
+    </header>
+    
+    <div class="app-window">
+      <div class="topbar">
+        <div class="topbar-left">
+          <div class="logo-wrap">
+            <div class="logo-box" aria-hidden="true"></div>
+            <span class="logo-name">TurbineH</span>
+          </div>
+          <div class="global-search">
+            <span>SH-1 · Search customers, tax ID, contacts, invoices…</span>
+            <span class="kbd">/</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="shell-btn primary">+ New ▾</span>
+          <span class="shell-btn">SH-3 · Jobs <span class="count-dot">1 job</span></span>
+          <span class="shell-btn">SH-2 · 🔔 <span class="count-dot alert">3</span></span>
+          <span class="user-chip">
+            <span class="avatar-circle">CR</span>
+            <span>C. Ruiz</span>
+            <span class="role-tag">SA</span>
+            <span>▾</span>
+          </span>
+        </div>
+      </div>
+      <div class="app-body">
+        <aside class="sidebar">
+          <div><div class="nav-group-label">Overview</div><div class="nav-item"><span>Daily workspace</span></div></div><div><div class="nav-group-label">Customers</div><div class="nav-item"><span>Directory</span></div><div class="nav-item"><span>Import CSV</span></div></div><div><div class="nav-group-label">Invoicing</div><div class="nav-item"><span>Invoices</span></div></div><div><div class="nav-group-label">Collections</div><div class="nav-item"><span>Reconciliation</span></div><div class="nav-item"><span>Issues</span><span class="count-dot">4</span></div></div><div><div class="nav-group-label">Governance</div><div class="nav-item"><span>Approvals</span><span class="count-dot">3</span></div><div class="nav-item"><span>Finance</span></div></div><div><div class="nav-group-label">Administration</div><div class="nav-item"><span>Staff & access</span></div><div class="nav-item active"><span>Configuration</span></div><div class="nav-item"><span>Audit & health</span></div><div class="nav-item"><span>Backup & recovery</span></div></div>
+        </aside>
+        <main class="main">
+          
+          <div class="breadcrumb-row">
+            <span>Administration › Configuration & templates</span>
+            <span class="help-link">? Help · Manual §UI-16</span>
+          </div>
+          
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Configuration &amp; templates <span class="chip chip-blue">● Versioned policies</span></h1>
+      <p class="page-subtitle">Changes apply prospectively from effective date; already issued invoices remain untouched (FR13.1.4).</p>
+    </div>
+    <span class="wire-note">P3: Automation policies link to UI-17 — NO "Run now" button</span>
+  </div>
+
+  <div class="grid-side-main">
+    <!-- Region 1: Sections Nav -->
+    <div class="card-alt">
+      <div class="region-bar"><span class="callout">1</span><span class="region-label">SECTIONS</span></div>
+      <div class="checklist">
+        <div class="check-row"><span>Billing (series, taxes, bands, thresholds, issuer)</span></div>
+        <div class="check-row"><span>Communication &amp; templates (.b)</span></div>
+        <div class="check-row"><span>Working-day calendar</span></div>
+        <div class="check-row"><span>Access (domain, 5 tries / 15 m lockout)</span></div>
+        <div class="check-row" style="background:#ffffff; border-color:var(--ink); font-weight:700;"><span>▸ Automation policies</span></div>
+      </div>
+    </div>
+
+    <!-- Right: Automation Policies + Version Gate + .b Template Editor -->
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <div class="card">
+        <div class="card-title">
+          <span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">2</span> Automation policies (schedule &amp; state — NO manual trigger)</span>
+          <span class="inset-tag">UC-06 · UC-08 · UC-21</span>
+        </div>
+        <div class="table-wrap">
+          <table class="wf-table">
+            <thead><tr><th>JobType</th><th>Schedule (current → proposed)</th><th>PolicyStatus</th><th>Observability</th></tr></thead>
+            <tbody>
+              <tr><td>Monthly invoicing (UC-06)</td><td class="mono">1st of month 06:00 → 1st 06:00</td><td><span class="chip chip-green">● Active</span></td><td><span class="btn btn-sm">Last run → UI-17</span></td></tr>
+              <tr><td>Payment reminders (UC-08)</td><td class="mono">Day 3 · Due · Every 2–3d</td><td><span class="chip chip-green">● Active</span></td><td><span class="btn btn-sm">Queue → UI-17</span></td></tr>
+              <tr><td>Payment query (UC-07)</td><td class="mono">Every 60 min → <strong>Every 30 min</strong></td><td><span class="chip chip-green">● Active</span></td><td><span class="btn btn-sm">Health → UI-17</span></td></tr>
+              <tr><td>Automated backups (UC-21)</td><td class="mono">Daily 02:00 UTC (RPO ≤ 24 h)</td><td><span class="chip chip-green">● Active</span></td><td><span class="btn btn-sm">History → UI-18</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- .a Policy Change Gate -->
+        <div class="card-alt">
+          <div class="card-title"><span style="display:inline-flex;align-items:center;gap:5px;"><span class="callout">3</span><span class="callout">4</span><span class="callout">5</span> UI-16.a · Policy change gate</span><span class="inset-tag">Version v4</span></div>
+          <div class="banner banner-info" style="margin-bottom:7px;">
+            <span><strong>Validation ✓ · Effect preview:</strong> applies from <strong>01/01/2027</strong> · already issued invoices remain unchanged.</span>
+          </div>
+          <div class="form-grid" style="margin-bottom:7px;">
+            <div class="field"><span class="label">Effective date <span class="req">*</span></span><div class="input mono">01/01/2027</div></div>
+            <div class="field"><span class="label">Change reason <span class="req">*</span></span><div class="input">Faster Stripe settlement check</div></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="muted" style="font-size:11px;"><span class="callout" style="width:16px;height:16px;font-size:9.5px;">6</span> History: v3 (01/11) · v2 (01/09)</span>
+            <span class="btn btn-primary btn-sm">Save version v4</span>
+          </div>
+        </div>
+
+        <!-- .b Template Editor -->
+        <div class="card">
+          <div class="card-title"><span>UI-16.b · Template editor (ES / EN)</span><span class="inset-tag">EDIT_TEMPLATES</span></div>
+          <div class="tabs" style="margin-bottom:6px;"><span class="tab active">Español (ES)</span><span class="tab">English (EN)</span></div>
+          <div class="btn-row" style="margin-bottom:6px;">
+            <span class="token-chip">{company}</span><span class="token-chip">{invoice_number}</span>
+            <span class="token-chip">{amount}</span><span class="token-chip">{due_date}</span>
+            <span class="token-chip">{responsible}</span><span class="token-chip">{support_email}</span>
+            <span class="token-chip">{support_phone}</span>
+          </div>
+          <div class="textarea" style="min-height:40px; margin-bottom:6px;">Estimado {company}, adjuntamos factura {invoice_number} ({amount}), vencimiento {due_date}…</div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="btn btn-sm">✉ Send test to myself</span>
+            <span class="btn btn-primary btn-sm">Save template v4</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+        </main>
+      </div>
+    </div>
+    
+  <section class="insets-section">
+    <div class="insets-header">
+      <div class="region-bar" style="margin:0;"><span class="region-label">STATE INSETS · VALIDATION &amp; CONVENTION APPROVAL (UC-13 EXTENSIONS)</span></div>
+    </div>
+    <div class="insets-grid">
+      <div class="inset-box">
+        <div class="inset-title"><span>Missing template variable warning</span><span class="inset-tag">UI-16.b · N5</span></div>
+        <div class="banner banner-amber"><span>⚠ Template is missing recommended token <code>{due_date}</code>. Preview reminder schedule before saving.</span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Invalid config rejected (4a–4d)</span><span class="inset-tag">UC-13 4a–4d</span></div>
+        <div class="banner banner-red"><span>✕ Overlapping revenue band or invalid tax rate rejected; previous version stays Active.</span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Unapproved convention (4e–4g)</span><span class="inset-tag">UC-13 4e–4g</span></div>
+        <div class="banner banner-amber"><span>⚠ Policy saved as <strong>Inactive</strong> until proration / numbering convention is formally approved.</span></div>
+      </div>
+    </div>
+  </section>
+  </div>
+</body>
+</html>

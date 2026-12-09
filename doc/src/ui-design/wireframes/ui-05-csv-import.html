@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UI-05 · Customer CSV import wizard (.a upload · .b map · .c gate → separate capture · .d result) — TurbineH Wireframe</title>
+  <link rel="stylesheet" href="wireframe.css" />
+</head>
+<body>
+  <div class="artboard">
+    <header class="screen-strip">
+      <div class="screen-strip-left">
+        <span class="screen-id">UI-05</span>
+        <span class="screen-title">Customer CSV import wizard (.a upload · .b map · .c gate → separate capture · .d result)</span>
+        <span class="role-pill">Roles: AD · SA (IMPORT_CUSTOMERS)</span>
+      </div>
+      <div class="trace-pills">
+        <span class="uc-pill">UC-02</span>
+        <span class="fr-pill">FR1.4.1</span><span class="fr-pill">FR1.4.2</span><span class="fr-pill">FR1.4.3</span><span class="fr-pill">FR1.4.4</span><span class="fr-pill">FR1.8</span><span class="fr-pill">FR14</span>
+      </div>
+    </header>
+    
+    <div class="app-window">
+      <div class="topbar">
+        <div class="topbar-left">
+          <div class="logo-wrap">
+            <div class="logo-box" aria-hidden="true"></div>
+            <span class="logo-name">TurbineH</span>
+          </div>
+          <div class="global-search">
+            <span>SH-1 · Search customers, tax ID, contacts, invoices…</span>
+            <span class="kbd">/</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="shell-btn primary">+ New ▾</span>
+          <span class="shell-btn">SH-3 · Jobs <span class="count-dot">1 job</span></span>
+          <span class="shell-btn">SH-2 · 🔔 <span class="count-dot alert">3</span></span>
+          <span class="user-chip">
+            <span class="avatar-circle">MG</span>
+            <span>M. García</span>
+            <span class="role-tag">AD</span>
+            <span>▾</span>
+          </span>
+        </div>
+      </div>
+      <div class="app-body">
+        <aside class="sidebar">
+          <div><div class="nav-group-label">Overview</div><div class="nav-item"><span>Daily workspace</span></div></div><div><div class="nav-group-label">Customers</div><div class="nav-item"><span>Directory</span></div><div class="nav-item active"><span>Import CSV</span></div></div><div><div class="nav-group-label">Invoicing</div><div class="nav-item"><span>Invoices</span></div></div><div><div class="nav-group-label">Collections</div><div class="nav-item"><span>Reconciliation</span></div><div class="nav-item"><span>Issues</span><span class="count-dot">4</span></div></div><div><div class="nav-group-label">Governance</div><div class="nav-item"><span>Approvals</span><span class="count-dot">3</span></div><div class="nav-item"><span>Finance</span></div></div><div><div class="nav-group-label">Administration</div><div class="nav-item"><span>Staff & access</span></div></div>
+        </aside>
+        <main class="main">
+          
+          <div class="breadcrumb-row">
+            <span>Customers › Import CSV</span>
+            <span class="help-link">? Help · Manual §UI-05</span>
+          </div>
+          
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Import customers from CSV</h1>
+      <p class="page-subtitle">Structured 4-step import with validation preview before any record is created or updated. Back is available at every step.</p>
+    </div>
+    <div class="stepper">
+      <span class="step done">✓ 1. Upload (.a)</span><span class="step-arrow">→</span>
+      <span class="step current">2. Map columns (.b)</span><span class="step-arrow">→</span>
+      <span class="step">3. Preview &amp; validate (.c)</span><span class="step-arrow">→</span>
+      <span class="step">4. Result (.d)</span>
+    </div>
+  </div>
+
+  <div class="grid-3">
+    <!-- Step .a -->
+    <div class="card">
+      <div class="card-title"><span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">1</span> UI-05.a · Upload file</span><span class="inset-tag">FR1.4.1</span></div>
+      <div style="border:2px dashed var(--border-strong); border-radius:6px; padding:18px 12px; text-align:center; background:var(--surface-alt); margin-bottom:10px;">
+        <div style="font-weight:700;">Drop .csv file here or Browse</div>
+        <div class="muted" style="font-size:11px;">UTF-8 CSV · max 25 MB · &gt;1,000 rows run via SH-3</div>
+        <div style="margin-top:8px;"><span class="chip chip-green">✓ q4-customers-eu.csv (194 rows)</span></div>
+      </div>
+      <span class="btn btn-sm" style="width:100%;">↓ Download CSV template</span>
+    </div>
+
+    <!-- Step .b -->
+    <div class="card">
+      <div class="card-title"><span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">2</span> UI-05.b · Map columns</span><span class="inset-tag">FR1.4.2</span></div>
+      <div class="table-wrap" style="margin-bottom:8px;">
+        <table class="wf-table">
+          <thead><tr><th>CSV Column</th><th>TurbineH Field</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">company_legal</td><td>Legal name <span class="req">*</span> ✓</td></tr>
+            <tr><td class="mono">vat_number</td><td>Tax ID <span class="req">*</span> ✓</td></tr>
+            <tr><td class="mono">billing_mail</td><td>Billing email <span class="req">*</span> ✓</td></tr>
+            <tr class="row-err"><td class="mono">— unmapped —</td><td><strong>Tax address <span class="req">*</span></strong> (blocks Next)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="btn-row" style="justify-content:space-between;">
+        <span class="btn btn-sm">← Back</span>
+        <span class="btn btn-sm btn-disabled">Next: Preview (.c) →</span>
+      </div>
+    </div>
+
+    <!-- Step .d -->
+    <div class="card">
+      <div class="card-title"><span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">3</span> UI-05.d · Import result</span><span class="inset-tag">FR1.4.4</span></div>
+      <div class="checklist" style="margin-bottom:9px;">
+        <div class="check-row"><span>Created</span><span class="chip chip-green">✓ 168</span></div>
+        <div class="check-row"><span>Updated (explicit diff approved)</span><span class="chip chip-blue">● 14</span></div>
+        <div class="check-row"><span>Rejected (validation errors)</span><span class="chip chip-red">✕ 9</span></div>
+        <div class="check-row"><span>Unprocessed (duplicate tax IDs)</span><span class="chip chip-amber">⚠ 3</span></div>
+      </div>
+      <div class="btn-row">
+        <span class="btn btn-sm">↓ Download rejected rows CSV</span>
+        <span class="btn btn-sm btn-primary">Go to Directory</span>
+      </div>
+    </div>
+  </div>
+        </main>
+      </div>
+    </div>
+    
+  <section class="insets-section">
+    <div class="insets-header">
+      <div class="region-bar" style="margin:0;"><span class="region-label">STATE INSETS · ASYNC SCALE &amp; PARSE ERRORS (STEP .c DRAWN IN FULL ON UI-05.c)</span></div>
+    </div>
+    <div class="insets-grid">
+      <div class="inset-box">
+        <div class="inset-title"><span>&gt; 1,000 rows background job</span><span class="inset-tag">FR14 · SH-3</span></div>
+        <div class="banner banner-info"><span>⏳ File has 2,450 rows — queued in <strong>SH-3 Jobs tray</strong>. You'll receive a UI-01 notification when validation completes.</span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Unreadable / malformed file</span><span class="inset-tag">UC-02 3a</span></div>
+        <div class="banner banner-red"><span>✕ Could not read CSV (invalid encoding or missing header row). Download template and re-upload.</span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Step .c Preview &amp; Validate Gate</span><span class="inset-tag">See UI-05.c</span></div>
+        <div>Dedicated full-page wireframe capture showing row-level Valid / Error / Duplicate tax ID states and changed-field diff before commit.</div>
+      </div>
+    </div>
+  </section>
+  </div>
+</body>
+</html>
