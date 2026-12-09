@@ -269,7 +269,7 @@ check(diagramAssociations.some(a => a.left === 'User' && a.right === 'Customer' 
 check(classes.get('AlertCondition')?.kind === 'enum', 'AlertCondition must be a closed enumeration.');
 
 // Views: View Map + Overview + modular views; every declared type has a valid home view tag.
-const header = source.match(/set \$VIEW below to:\s*(?:\n'\s*)?(.+)/);
+const header = source.match(/set \$VIEW below to:[ \t]*(?:\n'[ \t]*)?(.+)/);
 const views = header ? header[1].split('|').map(view => view.trim()).filter(Boolean) : [];
 const modularViews = views.filter(v => v !== 'all');
 check(views.includes('all'), 'The complete overview ("all") must be listed in the file header.');
