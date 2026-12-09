@@ -40,14 +40,14 @@ This project models and designs an **independent, internal responsive web applic
 
 - `doc/` — Final deliverables in PDF format, organized by view:
   - `doc/architectural-view/` — `architecture.pdf`, `component-diagram.pdf`.
-  - `doc/structure-diagrams/` — `domain-model.pdf`, `class-diagram.pdf` (seven views), `class-diagram-traceability.pdf`.
+  - `doc/structure-diagrams/` — `domain-model.pdf`, `class-diagram.pdf` (View Map, complete Overview and seven modular views V1–V7), `class-diagram-traceability.pdf` (Reading Guide and Traceability).
   - `doc/behavioral-diagrams/` — `use-case-diagram.pdf`, `use-case-specification.pdf`, `sequence-diagrams.pdf` (four scenarios).
   - `doc/data-design/` — `er-diagram.pdf`.
   - `doc/requirements/` — `requirements.pdf`.
   - `doc/scrum-reports/` — `scrum-report.pdf`, `scrum-report-delivery-2.pdf`.
 - `doc/src/` — Editable source files, mirroring the same view folders:
   - `doc/src/architectural-view/` — `architecture.md` (pattern, rationale, Scheduler and layers) and `component-diagram.pu`.
-  - `doc/src/structure-diagrams/` — `domain-model.pu`, `class-diagram.pu` (one source, seven views) and `class-diagram-traceability.md`.
+  - `doc/src/structure-diagrams/` — `domain-model.pu`, `class-diagram-view-map.pu`, `class-diagram.pu` (one source, Overview + V1–V7 modular views) and `class-diagram-traceability.md` (Reading Guide and Traceability).
   - `doc/src/behavioral-diagrams/` — `use-case-diagram.pu`, [`use-cases/`](doc/src/behavioral-diagrams/use-cases/README.md) (Cockburn contracts UC-01 to UC-22 with index and traceability; `use-case-specification.md` redirects to this index), and `sequence-*.pu`.
   - `doc/src/data-design/` — `er-diagram.pu`.
   - `doc/src/requirements/` — `requirements.md` (Business, User, Functional with sub-requirements and MoSCoW priorities, Non-Functional Requirements, contradictions and out-of-scope items).
@@ -64,17 +64,21 @@ This project models and designs an **independent, internal responsive web applic
 
 ## 4. Submission 3: User Interface Design, Design Patterns, and Documentation (delivery date: December 15, 2026)
 
-Status as of 03/12/2026. Work begins by addressing the Submission 2 evaluation feedback (#78–#84) alongside the Submission 3 deliverables and Scrum tracking (#85–#91).
+Status as of 09/12/2026. Work addresses the Submission 2 evaluation feedback (#78–#84) alongside the Submission 3 mandatory deliverables and Scrum tracking (#85–#91, #94–#97).
 
 | Work Item | Issue | Status |
 | :--- | :--- | :--- |
-| Reorganize repository folders by architectural and diagram views | #78 | In Review |
+| Reorganize repository folders by architectural and diagram views | #78 | Done (PR #93) |
 | Fix physical ER diagram constraints (`invoice_number` uniqueness) | #79 | Open |
 | UML class diagram: remove invalid stereotypes, fix enums, and redesign `AnnotationTarget` | #80 | Open |
-| UML class diagram: complete core classes, fix bidirectional associations, and document views | #81 | Open |
+| UML class diagram: complete core classes, fix bidirectional associations, and document views | #81 | In Review |
 | Architecture & component diagram: split God components, fix interfaces, client/server boundary, and intra-layer links | #82 | Open |
 | UML sequence diagrams: add missing activation boxes and review UML notation | #83 | Open |
 | Manual cross-diagram consistency audit (ERD, Class, Component, Sequence) | #84 | Open |
+| UI: graphical user interface wireframes traced to use cases (UC-01 to UC-22) | #94 | Open |
+| UI: navigation modeling diagram (screens, transitions, and guard conditions) | #95 | Open |
+| Design Patterns: integrate >=4 GoF patterns into UML class diagram and document rationale | #96 | Open |
+| Documentation: create User Manual for TurbineH (`.pdf`) | #97 | Open |
 | Update README for Submission 3 | #85 | Done (PR #92) |
 | Scrum Report – Submission 3 | #86 | Open |
 | Export Submission 3 artifacts to PDF in `doc/` | #87 | Open |

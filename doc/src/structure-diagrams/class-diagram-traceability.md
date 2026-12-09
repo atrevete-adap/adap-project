@@ -1,37 +1,131 @@
-# Class Diagram Traceability
+# Class Diagram — Reading Guide and Traceability
 
-Companion to [class-diagram.pu](class-diagram.pu) (#45). The matrix shows which classes and operations carry the main success scenario of each [use case contract](../behavioral-diagrams/use-cases/README.md). It describes a design; no application has been implemented or tested. `node scripts/validate-class-diagram.cjs` checks that every operation cited below exists with the same name in the diagram.
+Companion to [class-diagram.pu](class-diagram.pu) and [class-diagram-view-map.pu](class-diagram-view-map.pu) (`#45`, `#81`). This guide explains how the UML class diagram is organized into readable views, how those views interconnect, why associations are unidirectional by default (with only four justified bidirectional links), and how the 22 [use case contracts](../behavioral-diagrams/use-cases/README.md) trace to operations in the model.
 
-## 1. Reading the diagram
+> **Verification:** `node scripts/validate-class-diagram.cjs` checks declared types, domain-model parity, unidirectional/bidirectional rules, non-empty classes, view images and use-case operation traceability. `python3 scripts/check-design-consistency.py` checks cross-diagram consistency with the domain model, component diagram and sequence diagrams.
 
-- **Base.** The 15 concepts of [domain-model.pu](domain-model.pu) keep their names, attributes and association multiplicities. The domain model is not changed by this diagram.
-- **Layers.** Names follow the architecture in [architecture.md](../architectural-view/architecture.md) (#43, merged in PR #64): controllers coordinate and check permissions, entities hold the business rules, and the domain declares ports that infrastructure adapters implement.
-- **`ctx: ExecutionContext`.** The caller's identity on every protected operation: a user, an API client or the system identity used by `Scheduler`. Automatic jobs therefore pass through the same controllers and checks as people.
-- **Views.** All classes are defined once in `class-diagram.pu`. The `$VIEW` line at the top selects `all`, `core`, `customers`, `invoicing`, `governance`, `application` or `types`; no view redefines a class. Controller-to-port dependencies appear only in the `application` and `core` views.
-- **Colours.** Yellow: main entities (the domain model concepts plus `Reconciliation`). White: supporting entities and domain contracts. Blue: controllers. Green: ports. Grey: value objects and infrastructure.
+---
 
-| View | Image | Content |
-| --- | --- | --- |
-| `core` | [class-diagram-core.png](../img/class-diagram-core.png) | Summary for review and presentation: the main invoicing flow with members hidden. Labels on the dashed dependencies name the real operations. Start here. |
-| `all` | [class-diagram.png](../img/class-diagram.png) | Every class and relationship except the controller-to-port dependencies. Very large: open it at full size. |
-| `customers` | [class-diagram-customers.png](../img/class-diagram-customers.png) | Customers, subscriptions, annual reviews, cancellation. |
-| `invoicing` | [class-diagram-invoicing.png](../img/class-diagram-invoicing.png) | Invoices, delivery, payments, reconciliations, reminders, issues. |
-| `governance` | [class-diagram-governance.png](../img/class-diagram-governance.png) | Users, approvals, audit, policies, automation, reports, backups. |
-| `application` | [class-diagram-application.png](../img/class-diagram-application.png) | Controllers, Scheduler, ports, adapters and their dependencies. |
-| `types` | [class-diagram-types.png](../img/class-diagram-types.png) | Value objects and enumerations. |
+## 1. How to Read the Diagram
 
-## 2. Main scenario traceability
+- **Single source of truth.** Every class, interface and enumeration is defined **once** in [class-diagram.pu](class-diagram.pu). The `$VIEW` variable at the top selects `all` (Overview) or one of the 7 modular views (`customers`, `invoicing`, `collections`, `access`, `operations`, `application`, `ports`). Nothing is redefined across views.
+- **Nine self-contained pages in `doc/structure-diagrams/class-diagram.pdf`:** Page 1 is the **View Map**, Page 2 is the **Complete Overview (`all`)**, and Pages 3–9 are the **7 modular views (V1–V7)**. Every page carries a title, a caption stating its responsibility and cross-view anchors, and a notation legend so it can be read on its own.
+- **Home view vs. anchor rule.** Every class has **one home view**, where it is drawn with **all its attributes and operations** (and again in full in the Overview). When a class from another view appears as a cross-view connection (**anchor**), its **attributes stay visible** while its methods are omitted (`hide <Anchor> methods`) to keep pages readable; the page caption names each anchor and its home view (e.g., *`Invoice -> V2 Invoicing`*). **No class box is ever empty**, and **interfaces always show their full operation contract**.
+- **Base domain model preserved.** All 15 business concepts from [domain-model.pu](domain-model.pu) keep their names, attributes and association multiplicities (with `Invoice`–`Payment` refined through `Reconciliation`). While the domain model is conceptual and undirected with verb labels, this technical class diagram refines it with **navigability arrows** and **role names** (following Session 2.0).
+- **Layers and `ExecutionContext`.** Layer boundaries follow [architecture.md](../architectural-view/architecture.md). Every protected controller operation receives `ctx: ExecutionContext`, identifying a staff user, an API client or the system identity used by `Scheduler`.
+
+### Notation Quick Reference
+
+| Notation | Meaning |
+| --- | --- |
+| `A --> B` | **Unidirectional association** (default, Rule R1): `A` holds a reference to `B` named by the target role (e.g., `responsible`, `customer`). |
+| `A *--> B` | **Composition** (Rule R2): strong whole-to-part lifecycle ownership (`A` owns and manages `B`; parts never point back). |
+| `A -- B` | **Bidirectional association** (Rule R3): restricted exclusively to **B1–B4**, each carrying an explicit `note on link` rationale. |
+| `A ..> B` | **Dependency** (Rule R4): transient usage during an operation without storing a permanent reference (e.g., `CustomerImport ..> Customer`, controller → port). |
+| `A ..\|> B` | **Interface realisation**: class `A` implements interface `B`. |
+| **Colours** | Yellow: main domain entities. White: supporting entities and contracts. Blue: application controllers. Green: domain ports. Grey: value objects/DTOs and infrastructure adapters. |
+
+---
+
+## 2. View Map and Interconnections
+
+![Class Diagram View Map](../img/class-diagram-view-map.png)
+
+### 2.1 View Responsibilities (Pages 1–9)
+
+| Page | View (`$VIEW`) | Image | Core question / responsibility | Home classes & contracts (shown in full) | Cross-view anchors (attributes only; interfaces in full) |
+| --- | --- | --- | --- | --- | --- |
+| **1** | View Map | [class-diagram-view-map.png](../img/class-diagram-view-map.png) | How are the 7 views organized and connected? | Package-level architecture map (no empty class boxes) | — |
+| **2** | Overview (`all`) | [class-diagram.png](../img/class-diagram.png) | Is the complete system design consistent as one model? | All 150 types grouped into packages named `V1`–`V7`, including all controller-to-port dependencies | — |
+| **3 (V1)** | `customers` | [class-diagram-customers.png](../img/class-diagram-customers.png) | What has each customer contracted? | `Customer`, `Contact`, `CustomerContact`, `CustomerImport`, `Subscription`, `SubscriptionPause`, `CommercialException`, `RateTier`, `AnnualReview`, `Cancellation`, `CustomerData`, `SubscriptionTerms` + related enums | `User` (V4), `Concept` (V2) |
+| **4 (V2)** | `invoicing` | [class-diagram-invoicing.png](../img/class-diagram-invoicing.png) | How is a legally compliant invoice drafted, issued and corrected? | `Invoice`, `InvoiceLine`, `Concept`, `Tax`, `InvoiceSeries`, `IssuedSnapshot`, `InvoiceDocument`, `AccountingPeriod`, `InvoiceProposal`, `Money` + related enums | `Customer` (V1), `Subscription` (V1), `AutomationRun` (V5) |
+| **5 (V3)** | `collections` | [class-diagram-collections.png](../img/class-diagram-collections.png) | How does an invoice reach the customer, get paid and handle issues? | `DeliveryAttempt`, `MessageTemplate`, `Reminder`, `Payment`, `Reconciliation`, `BillingIssue`, `AnnotationTarget`, `Comment`, `Attachment`, `DownloadLink`, `DebtSnapshot` + related enums | `Invoice` (V2), `Customer` (V1), `Contact` (V1), `User` (V4), `AutomationRun` (V5) |
+| **6 (V4)** | `access` | [class-diagram-access.png](../img/class-diagram-access.png) | Who may access what, and who decides sensitive approvals? | `User`, `Session`, `Delegation`, `ApiClient`, `ApprovalSubject`, `ApprovalRequest`, `ProposalSnapshot`, `WorkTask`, `Notification`, `AlertRule`, `SavedView`, `NotificationPreference`, `SearchFilters`, `WorkItem` + related enums | `Customer` (V1), `CommercialException` (V1), `AnnualReview` (V1), `Invoice` (V2) |
+| **7 (V5)** | `operations` | [class-diagram-operations.png](../img/class-diagram-operations.png) | What runs automatically, and what is audited, reported and backed up? | `BillingPolicy`, `AutomationRun`, `AutomationItem`, `AuditEntry`, `ReportOutput`, `SummarySchedule`, `Backup`, `RecoveryExecution`, `ReportFilters`, `FinancialIndicators`, `HealthSummary` + related enums | `User` (V4), `ApiClient` (V4), `AccountingPeriod` (V2) |
+| **8 (V6)** | `application` | [class-diagram-application.png](../img/class-diagram-application.png) | Who coordinates each use case and calls the domain ports? | 8 controllers, `Scheduler`, `ExecutionContext`, `SystemTimer`, `ValidationResult`, `Preview` | All 7 service ports & 14 repositories (V7) |
+| **9 (V7)** | `ports` | [class-diagram-ports.png](../img/class-diagram-ports.png) | How is the outside world plugged in via dependency inversion? | 7 service ports, 14 repositories, 9 infrastructure adapters, 6 boundary DTOs (`TransactionEvidence`, `DeliveryEvidence`, `DispatchReceipt`, `OutboundMessage`, `DocumentContent`, `DocumentRef`) | — |
+
+### 2.2 Cross-View Interconnection Matrix
+
+Four **hub classes** carry almost every domain link between views: **`Customer` (V1)**, **`Invoice` (V2)**, **`User` (V4)** and **`AutomationRun` (V5)**. Rows represent the view holding the reference; columns represent the anchor's home view.
+
+| From ↓ / To → | V1 Customers | V2 Invoicing | V4 Access | V5 Operations |
+| --- | --- | --- | --- | --- |
+| **V1 Customers** | — | `Concept` | `User` (`responsible`, `runBy`) | — |
+| **V2 Invoicing** | `Customer`, `Subscription` | — | — | `AutomationRun` (`generatedBy`) |
+| **V3 Collections** | `Customer`, `Contact` | `Invoice` (`deliveries`, `allocations` [B2], `invoice`) | `User` (`owner`, `author`, `mentioned`, `uploadedBy`, `allocatedBy`, `reversedBy`) | `AutomationRun` (`sentBy`) |
+| **V4 Access** | `Customer`, `CommercialException`, `AnnualReview` | `Invoice` (`approvals` [B4]) | — | — |
+| **V5 Operations** | — | `AccountingPeriod` | `User`, `ApiClient` | — |
+
+- **V6 → V7:** Application controllers depend on V7 ports and repositories through 35 `..>` dependencies.
+- **V7 internal:** Concrete infrastructure adapters (`*Adapter`, `PersistenceAdapter`) realise every service port and all 14 repositories via `..|>`.
+- **Layering rule:** Domain classes (V1–V5) never depend on the Application layer (V6); this is enforced automatically by `validate-class-diagram.cjs`.
+
+---
+
+## 3. Navigability Rules and Bidirectional Rationale
+
+Out of **68 associations** in the class diagram, **64 are unidirectional** (56 plain `-->` and 8 compositions `*-->`) and **only 4 are bidirectional (`--`)**.
+
+### 3.1 Navigability Rules (R1–R4)
+
+- **R1 — Unidirectional by default.** The arrow starts at the class whose operations need the target reference in memory. Reverse lookups (especially unbounded collections such as *"all invoices of a customer"*) are resolved by repository queries rather than keeping bidirectional lists in memory — e.g., `Customer.calculateObligations` receives invoices fetched by `InvoiceRepository.findOutstanding`.
+- **R1b — Records point to their creator/origin.** Operational records point once to whoever created or triggered them (`requestedBy`, `generatedBy`, `author`, `sentBy`, `reversedBy`); the producer never holds a growing list of historical records.
+- **R2 — Composition (`*-->`) points whole → part only.** Used in 8 ownership relationships (`Invoice *--> InvoiceLine`, `Invoice *--> IssuedSnapshot`, `Invoice *--> InvoiceDocument`, `Subscription *--> SubscriptionPause`, `Subscription *--> CommercialException`, `User *--> Session`, `ApprovalRequest *--> ProposalSnapshot`, `AutomationRun *--> AutomationItem`). Parts never hold a back-reference.
+- **R3 — Bidirectional (`--`) only under strict justification.** Permitted only when (a) real operations on **both** ends need the link in memory, and (b) a single controlled operation maintains consistency so the two ends cannot drift apart. Every bidirectional link carries a `note on link` directly on the diagram and is enforced by an allowlist in `validate-class-diagram.cjs`.
+- **R4 — Association vs. dependency.** Stored references use solid associations (`-->`); transient creation/usage without storing a reference uses dashed dependencies (`..>`). Example: `CustomerImport ..> Customer` because an import creates customers without keeping references to them (matching the ER diagram, which has no foreign key between `customer_imports` and `customers`).
+
+> **Note on OOP navigability vs. SQL foreign keys:** An arrow like `Invoice --> InvoiceLine` reflects in-memory object traversal (`Invoice.recalculateTotal` iterates its lines). In a relational database, foreign keys must sit on the "many" table (`invoice_lines.invoice_id`), so SQL FK direction and OOP navigability intentionally differ where appropriate.
+
+### 3.2 The Four Justified Bidirectional Associations (B1–B4)
+
+| ID | View | Association | Rationale (both directions + invariant control) |
+| --- | --- | --- | --- |
+| **B1** | V2 | `Invoice "0..1 original" -- "0..* corrections" Invoice` | The original sums its issued corrections in `Invoice.adjustedTotal`, while each corrective invoice must reference its original's number in `IssuedSnapshot`. Both ends are the same class and only `Invoice.linkCorrection` writes the link. |
+| **B2** | V3 | `Invoice "1 invoice" -- "0..* allocations" Reconciliation` | `Invoice.allocatedAmount` and `Invoice.outstandingBalance` sum active allocations; `CollectionsController.reverseReconciliation` starts from a `Reconciliation` and must refresh its owning `Invoice` (`Invoice.refreshPaymentStatus`). |
+| **B3** | V3 | `Reconciliation "0..* allocations" -- "1 payment" Payment` | `Payment.unallocatedAmount` sums its allocations, and `Reconciliation.reverse` frees allocated amount on its `Payment`. Only `Payment.allocateTo` creates the link and only `Reconciliation.reverse` deactivates it. |
+| **B4** | V4 | `ApprovalRequest "0..* approvals" -- "0..1 invoice" Invoice` | `Invoice.hasCurrentApproval` guards issuance without external lookup; `ApprovalController.decide` enters from an `ApprovalRequest` and must reach the `Invoice` whose `ProposalSnapshot` it froze. |
+
+**Why `Invoice --> DeliveryAttempt` is unidirectional (not B5):** `Invoice.isNotified` reads its delivery attempts in memory. When an external email/WhatsApp provider sends a webhook report identifying only `providerMessageRef`, `InvoiceRepository.findByDeliveryProviderRef` joins `delivery_attempts.invoice_id` in the database and returns the owning `Invoice` directly; `Invoice.findDeliveryAttempt` locates the attempt to record the verified evidence, and on bounce `Invoice --> Customer --> User` reaches the responsible staff member without needing a reverse pointer from `DeliveryAttempt` to `Invoice`.
+
+---
+
+## 4. Design Decisions
+
+These decisions document both core architectural constraints and open client questions resolved for the design (`#51`, `#81`). Points marked *to validate* will be confirmed with TurbineH or its accounting firm before implementation.
+
+| # | Topic | Decision | Rationale / Source |
+| --- | --- | --- | --- |
+| 1 | Corrective invoices (signed difference vs. replacement) | **Signed difference**, always linked to the original invoice. A correction is never corrected: any further adjustment is a new correction of the same original. | Keeps one flat chain per original so `Invoice.adjustedTotal` and `Invoice.outstandingBalance` stay unambiguous (`FR2.8`, `FR2.8.2`, `FR2.3.4`). Fiscal format *to validate* with the accounting firm. |
+| 2 | Draft, issuance and sending separation | `InvoicingController.prepareDraft`/`InvoicingController.saveDraft`, `InvoicingController.issueInvoice` and `InvoicingController.sendInvoice` are distinct stages. Only `Invoice.issue` assigns a definitive number and freezes `IssuedSnapshot`. Retries and resends (`InvoicingController.resumeDocumentStage`, `InvoicingController.resendInvoice`) never re-issue; each resend adds a new `DeliveryAttempt`. | Prevents numbering gaps or altered fiscal documents (`UC-05`, `UC-19`, `UC-20`, `FR2.4.1`, `FR2.4.2`, `FR2.7.5`). |
+| 3 | Excess payment handling | **Visible on the invoice** via `Invoice.excessAmount` and recorded as a discrepancy. Never netted automatically across invoices and never creates a refund. Reassignment uses `CollectionsController.reverseReconciliation` + `CollectionsController.allocateManually`; cash refunds follow `UC-15` ext. 8a. | `FR3.1.2`, `FR3.1.3`, `FR3.1.4`, Out of Scope. |
+| 4 | Amounts and immutable records | `Money` pairs `Decimal` with an explicit `CurrencyCode` and never converts currencies. `IssuedSnapshot`, `InvoiceDocument`, `ProposalSnapshot` and `AuditEntry` are read-only; each carries its own verification/matching behaviour (`IssuedSnapshot.verifyTotals`, `InvoiceDocument.verifies`, `ProposalSnapshot.matches`). Pure data-carrier value objects (`Preview`, `ValidationResult`, `DebtSnapshot`, DTOs) intentionally hold no entity lifecycle methods. | `FR2.11`, `FR2.6`, `BR-06`, Session 2.0 (anti-anemic rule applies to entities with lifecycle rules, not immutable DTOs). |
+| 5 | Payments and reconciliations | `Reconciliation` refines the domain model's many-to-many `Invoice`–`Payment` link, recording allocated amount, immutable evidence, `allocatedBy`, `reversedBy` and reversal reason. Paid status derives solely from active allocations. | `UC-07`, `FR3.1`. |
+| 6 | Approvals and stale proposals | `ApprovalRequest` owns a read-only `ProposalSnapshot`, tracks optional `substitute` for `ApprovalRequest.reassign`, and `ApprovalRequest.isProposalCurrent` delegates to `ProposalSnapshot.matches` to reject decisions on modified proposals. `ApprovalRequest.canBeDecidedBy` enforces thresholds and separation of duties. | `UC-17`, `FR11`, `FR11.1`. |
+| 7 | Cancellation and debt separation | `Cancellation` has no association with `Invoice`. `Subscription.stopBillingFrom` stops future recurring billing while open invoices remain in collection. | `UC-10`, `FR4.1`, decision `C4`. |
+| 8 | Audit, policies and backups | `AuditRepository` exposes only `AuditRepository.append` and `AuditRepository.search` (append-only). `BillingPolicy` is versioned and read by `Scheduler` via `BillingPolicy.dueJobs`. `Backup` and `RecoveryExecution` are separate; restoration runs only through explicit `AuditBackupController.confirmRestore`. | `UC-13`, `UC-14`, `UC-21`, `UC-22`, `FR9.1.1`, `FR13.3`. |
+| 9 | Comments and scoped attachments | `Comment` and `Attachment` each point one-way to one `AnnotationTarget` (`Customer`, `Invoice` or `BillingIssue`), enforcing scope via `AnnotationTarget.scopeCustomer` and `AnnotationTarget.scopeInvoice`. `BillingIssue.open` enforces that an issue's invoice belongs to its customer. `CommunicationService` never accepts `Comment` or `Attachment`. *(See `#80` for stereotype/interface review.)* | `FR12`, `FR12.1`, `FR12.2`, `UC-16`. |
+| 10 | Delivery evidence (one-way ownership) | No controller operation accepts a caller-supplied `DeliveryStatus`. `InvoicingController.receiveDeliveryReport` verifies origin via `CommunicationService.verifyDeliveryReport`, loads the owning `Invoice` via `InvoiceRepository.findByDeliveryProviderRef`, selects the attempt via `Invoice.findDeliveryAttempt`, checks `DeliveryAttempt.matches`, and records verified evidence via `DeliveryAttempt.recordObservedResult`. Each adapter verifies provider authenticity internally (shared secret for simulated providers). | `UC-20` steps 6–8, `FR2.7.3`, `FR2.7.4`, `FR14.4`, `NFR-07`. |
+| 11 | Could requirements retained (`FR7.2`, `FR12.2`) | Alert rules (`AlertRule`, `AlertCondition`) and attachments (`Attachment`, `DownloadLink`) remain in the design because their use-case extensions exist (`UC-09` 1c, `UC-16` 4d–4g); nothing in the core depends on them. `OUTSTANDING_BALANCE_ABOVE` is evaluated per customer and currency via `AlertRule.matchesCustomer`; `INVOICE_OVERDUE_DAYS` and `SENDING_FAILED_TIMES` run per invoice via `AlertRule.matches`. | Keeps design and contracts consistent (`#51` decisions 3 & 4). |
+| 12 | Default attachment policy limits | Configurable in `BillingPolicy`; initial defaults (*to validate* with TurbineH): formats `PDF, PNG, JPG, XLSX, CSV, DOCX`, max `10 MB`, download links valid `15 minutes`. | `FR12.2` (`#51` decision 7). |
+| 13 | Invoice status after partial vs. full correction | When outstanding balance reaches 0 after a correction, status becomes `RECTIFIED`. When an amount remains due (e.g., 1000 original, -200 correction, 0 paid → 800 due), the original keeps its active collection status (`SENT` or `OVERDUE`) so reminders continue. Balances always come from balance operations, never from status alone. | `FR2.3`, `FR3.2` (`#51` decision 5). |
+
+---
+
+## 5. Use Case Traceability, Balances and Coverage
+
+### 5.1 Main Scenario Traceability (UC-01 to UC-22)
 
 | Use case | Controller operations | Domain and port operations |
 | --- | --- | --- |
 | UC-01 | `AccessController.login` | `UserRepository.findByEmail`, `BillingPolicy.isAuthorisedDomain`, `User.canLogin`, `User.verifyPassword`, `PasswordHasher.matches`, `User.openSession`, `ReportingOperationsController.loadWorkQueue` |
 | UC-02 | `CustomerSubscriptionController.searchCustomers`, `CustomerSubscriptionController.previewCustomerChange`, `CustomerSubscriptionController.saveCustomer`, `CustomerSubscriptionController.getCustomerTimeline` | `CustomerRepository.search`, `Customer.validateData`, `CustomerRepository.findByTaxId`, `Customer.applyChange`, `CustomerRepository.save`, `AuditEntry.record`, `AuditRepository.append` |
 | UC-03 | `AccessController.previewAssignment`, `AccessController.confirmAssignment` | `ExecutionContext.authorize`, `User.canAccess`, `Customer.assignResponsible`, `WorkTask.reassignTo`, `AuditEntry.record`, `AuditRepository.append` |
-| UC-04 | `CustomerSubscriptionController.previewSubscription`, `CustomerSubscriptionController.confirmSubscription` | `Customer.validateForInvoicing`, `Subscription.validateActivation`, `Subscription.previewProration`, `Subscription.activate`, `SubscriptionRepository.save` |
+| UC-04 | `CustomerSubscriptionController.previewSubscription`, `CustomerSubscriptionController.confirmSubscription` | `Customer.validateForInvoicing`, `Subscription.validateActivation`, `Subscription.previewProration`, `Subscription.activate`, `SubscriptionPause.end`, `SubscriptionRepository.save` |
 | UC-05 | `InvoicingController.offerDraftDefaults`, `InvoicingController.prepareDraft`, `InvoicingController.previewDraft`, `InvoicingController.saveDraft` | `Invoice.createDraft`, `Invoice.addLine`, `Invoice.validateForIssuance`, `Invoice.recalculateTotal`, `Invoice.calculateDueDate`, `Invoice.isCurrentDraft`, `Invoice.deviationWarning`, `InvoiceRepository.save` |
 | UC-06 | `Scheduler.onTick`, `InvoicingController.generateMonthlyInvoices`, `InvoicingController.prepareDraft`, `InvoicingController.issueInvoice` | `BillingPolicy.dueJobs`, `AutomationRun.open`, `SubscriptionRepository.findBillable`, `Subscription.isBillableIn`, `InvoiceRepository.findForSubscriptionPeriod`, `Subscription.buildRecurringProposal`, `AutomationRun.recordItem`, `Notification.create`, `AutomationRun.finish` |
 | UC-07 | `Scheduler.onTick`, `CollectionsController.synchronizePayments`, `CollectionsController.receivePaymentNotification`, `CollectionsController.reconcileAutomatically` | `PaymentGateway.queryTransactions`, `PaymentGateway.verifyNotification`, `Payment.fromEvidence`, `PaymentRepository.isEventProcessed`, `PaymentRepository.findByProviderTransaction`, `InvoiceRepository.findOpenByReference`, `Payment.matchesExactly`, `Payment.allocateTo`, `Invoice.outstandingBalance`, `Invoice.refreshPaymentStatus`, `Notification.create` |
-| UC-08 | `Scheduler.onTick`, `CollectionsController.runReminders` | `InvoiceRepository.findDueForFollowUp`, `Reminder.isDue`, `Invoice.outstandingBalance`, `Invoice.eligibleRecipients`, `ConfigurationRepository.currentTemplate`, `Reminder.prepareMessage`, `DeliveryAttempt.queue`, `CommunicationService.send`, `DeliveryAttempt.recordDispatch`, `Reminder.scheduleNext`, `Notification.create`, `AutomationRun.finish` |
+| UC-08 | `Scheduler.onTick`, `CollectionsController.runReminders` | `InvoiceRepository.findDueForFollowUp`, `Reminder.isDue`, `Invoice.outstandingBalance`, `Invoice.eligibleRecipients`, `ConfigurationRepository.currentTemplate`, `Reminder.prepareMessage`, `Reminder.recordDispatch`, `DeliveryAttempt.queue`, `CommunicationService.send`, `DeliveryAttempt.recordDispatch`, `Reminder.scheduleNext`, `Notification.create`, `AutomationRun.finish` |
 | UC-09 | `ReportingOperationsController.loadWorkQueue`, `ReportingOperationsController.searchWork`, `ReportingOperationsController.openWorkItem`, `ReportingOperationsController.markNotification` | `WorkRepository.findWorkFor`, `WorkRepository.searchWork`, `ExecutionContext.authorize`, `User.canAccess`, `Notification.markRead`, `Notification.markHandled`, `WorkRepository.saveNotification` |
 | UC-10 | `CustomerSubscriptionController.requestCancellation`, `ReportingOperationsController.queryObligations`, `CustomerSubscriptionController.confirmCancellation` | `ExecutionContext.authorize`, `WorkRepository.saveTask`, `InvoiceRepository.findOutstanding`, `Customer.calculateObligations`, `Cancellation.confirm`, `Subscription.stopBillingFrom`, `AuditRepository.append` |
 | UC-11 | `ReportingOperationsController.queryObligationsViaApi` | `UserRepository.findApiClient`, `ApiClient.authenticate`, `ApiClient.allows`, `ApiClient.withinCallLimit`, `CustomerRepository.findByReference`, `InvoiceRepository.findOutstanding`, `Customer.calculateObligations`, `AuditEntry.record`, `AuditRepository.append` |
@@ -39,107 +133,52 @@ Companion to [class-diagram.pu](class-diagram.pu) (#45). The matrix shows which 
 | UC-13 | `ConfigurationController.getPolicy`, `ConfigurationController.previewPolicyChange`, `ConfigurationController.confirmPolicyChange` | `ConfigurationRepository.currentPolicy`, `BillingPolicy.validate`, `BillingPolicy.activate`, `ConfigurationRepository.savePolicy`, `AuditRepository.append` |
 | UC-14 | `AuditBackupController.searchAudit`, `AuditBackupController.openAuditEntry`, `AuditBackupController.getAutomationHealth` | `AuditRepository.search`, `AutomationRunRepository.latestByJob`, `BackupRepository.latestValid` |
 | UC-15 | `InvoicingController.previewCorrection`, `InvoicingController.correctInvoice`, `InvoicingController.prepareDraft`, `InvoicingController.issueInvoice` | `Invoice.createCorrection`, `AccountingPeriod.allowsFinancialChange`, `Invoice.linkCorrection`, `Invoice.adjustedTotal`, `Invoice.allocatedAmount`, `Invoice.outstandingBalance`, `Invoice.excessAmount`, `Customer.calculateObligations` |
-| UC-16 | `CollectionsController.openIssue`, `CollectionsController.addComment`, `CollectionsController.resolveIssue` | `IssueRepository.save`, `Notification.create`, `Comment.create`, `IssueRepository.saveComment`, `BillingIssue.close`, `Invoice.resumeFollowUp` |
-| UC-17 | `ApprovalController.listPending`, `ApprovalController.openRequest`, `ApprovalController.decide` | `ApprovalRepository.findPendingFor`, `BillingPolicy.requiredApproverRole`, `ApprovalRequest.canBeDecidedBy`, `ApprovalRequest.isProposalCurrent`, `ApprovalSubject.currentProposal`, `ApprovalRequest.approve`, `ApprovalRepository.save`, `Notification.create` |
+| UC-16 | `CollectionsController.openIssue`, `CollectionsController.addComment`, `CollectionsController.resolveIssue` | `BillingIssue.open`, `BillingIssue.startProgress`, `IssueRepository.save`, `Notification.create`, `Comment.create`, `IssueRepository.saveComment`, `BillingIssue.close`, `Invoice.resumeFollowUp` |
+| UC-17 | `ApprovalController.listPending`, `ApprovalController.openRequest`, `ApprovalController.decide` | `ApprovalRepository.findPendingFor`, `BillingPolicy.requiredApproverRole`, `ApprovalRequest.canBeDecidedBy`, `ApprovalRequest.isProposalCurrent`, `ProposalSnapshot.matches`, `ApprovalSubject.currentProposal`, `ApprovalRequest.approve`, `ApprovalRepository.save`, `Notification.create` |
 | UC-18 | `ReportingOperationsController.previewPeriodClose`, `ReportingOperationsController.closePeriod` | `AccountingPeriod.blockingExceptions`, `AccountingPeriod.close`, `AccountingPeriodRepository.save`, `AuditRepository.append`, `AccountingPeriod.allowsFinancialChange` |
-| UC-19 | `InvoicingController.previewIssuance`, `InvoicingController.issueInvoice`, `InvoicingController.sendInvoice` | `Customer.validateForInvoicing`, `Invoice.validateForIssuance`, `Invoice.isCurrentDraft`, `Invoice.isIssued`, `Invoice.requiresApproval`, `Invoice.hasCurrentApproval`, `AccountingPeriodRepository.findCovering`, `AccountingPeriod.allowsFinancialChange`, `ConfigurationRepository.activeSeries`, `InvoiceSeries.nextNumber`, `Invoice.issue`, `PdfRenderer.renderInvoice`, `DocumentStorage.store`, `Invoice.attachOriginalDocument`, `InvoiceRepository.save` |
-| UC-20 | `InvoicingController.sendInvoice`, `InvoicingController.receiveDeliveryReport` | `ExecutionContext.authorize`, `DocumentStorage.exists`, `Invoice.eligibleRecipients`, `Contact.canReceive`, `ConfigurationRepository.currentTemplate`, `MessageTemplate.render`, `DeliveryAttempt.queue`, `CommunicationService.send`, `DeliveryAttempt.recordDispatch`, `CommunicationService.verifyDeliveryReport`, `InvoiceRepository.findAttemptByProviderRef`, `DeliveryAttempt.matches`, `DeliveryAttempt.recordObservedResult`, `Invoice.isNotified` |
+| UC-19 | `InvoicingController.previewIssuance`, `InvoicingController.issueInvoice`, `InvoicingController.sendInvoice` | `Customer.validateForInvoicing`, `Invoice.validateForIssuance`, `Invoice.isCurrentDraft`, `Invoice.isIssued`, `Invoice.requiresApproval`, `Invoice.hasCurrentApproval`, `AccountingPeriodRepository.findCovering`, `AccountingPeriod.allowsFinancialChange`, `ConfigurationRepository.activeSeries`, `InvoiceSeries.nextNumber`, `Invoice.issue`, `IssuedSnapshot.verifyTotals`, `PdfRenderer.renderInvoice`, `DocumentStorage.store`, `InvoiceDocument.verifies`, `Invoice.attachOriginalDocument`, `InvoiceRepository.save` |
+| UC-20 | `InvoicingController.sendInvoice`, `InvoicingController.receiveDeliveryReport` | `ExecutionContext.authorize`, `DocumentStorage.exists`, `Invoice.eligibleRecipients`, `Contact.canReceive`, `ConfigurationRepository.currentTemplate`, `MessageTemplate.render`, `DeliveryAttempt.queue`, `CommunicationService.send`, `DeliveryAttempt.recordDispatch`, `CommunicationService.verifyDeliveryReport`, `InvoiceRepository.findByDeliveryProviderRef`, `Invoice.findDeliveryAttempt`, `DeliveryAttempt.matches`, `DeliveryAttempt.recordObservedResult`, `Invoice.isNotified` |
 | UC-21 | `Scheduler.onTick`, `AuditBackupController.createBackup` | `BillingPolicy.dueJobs`, `BackupEngine.createArchive`, `BackupEngine.verifyArchive`, `Backup.recordValidation`, `BackupRepository.save`, `AutomationRun.finish` |
-| UC-22 | `AuditBackupController.previewRestore`, `AuditBackupController.confirmRestore`, `Scheduler.resumeInterruptedJobs` | `Backup.isRestorable`, `BackupEngine.restoreArchive`, `RecoveryExecution.recordValidation`, `RecoveryExecution.complete`, `BackupRepository.saveRecovery`, `AutomationRunRepository.findInterrupted`, `AutomationRun.missingItems` |
+| UC-22 | `AuditBackupController.previewRestore`, `AuditBackupController.confirmRestore`, `Scheduler.resumeInterruptedJobs` | `Backup.isRestorable`, `BackupEngine.restoreArchive`, `RecoveryExecution.recordValidation`, `RecoveryExecution.complete`, `BackupRepository.saveRecovery`, `AutomationRunRepository.findInterrupted`, `AutomationRun.missingItems`, `AutomationItem.needsRetry` |
 
-## 3. Design decisions to review
-
-| Topic | Decision | Source |
-| --- | --- | --- |
-| Draft, issuance, sending | `prepareDraft`/`saveDraft`, `issueInvoice` and `sendInvoice` are separate operations. `Invoice.issue` is the only operation that assigns a number. | UC-05, UC-19, UC-20, FR2.4.1 |
-| Recovery and resends | `resumeDocumentStage` and `resendInvoice` never call `Invoice.issue`. Each resend is a new `DeliveryAttempt` on the same invoice. | UC-19, UC-20, FR2.4.2, FR2.7.5 |
-| Amounts | `Money` pairs `Decimal` with an explicit currency. `IssuedSnapshot` and `InvoiceDocument` are read-only. No operation converts between currencies. | FR2.11, FR2.6, BR-06, Out of Scope |
-| Payments | `Reconciliation` is one allocation between one `Payment` and one `Invoice`, with the allocated amount, evidence and reversal data. It refines the domain model's direct many-to-many link. | UC-07, FR3.1 |
-| Approvals | `ApprovalRequest` holds a read-only `ProposalSnapshot`, and `isProposalCurrent` rejects a decision on a changed proposal. `canBeDecidedBy` covers threshold role and separation of duties. | UC-17, FR11, FR11.1 |
-| Cancellation | `Cancellation` has no association with `Invoice`. `Subscription.stopBillingFrom` affects future billing only. | UC-10, FR4.1, C4 |
-| Audit | `AuditRepository` has `append` and `search` only, so editing is not expressible. | UC-14, FR9.1.1 |
-| Policies | `BillingPolicy` is versioned and is read by `Scheduler` through `dueJobs`. Issued invoices keep their snapshots when a policy changes. | UC-13, FR13.3 |
-| Backup and recovery | `Backup` and `RecoveryExecution` are separate. Only `confirmRestore` restores, and it is never scheduled. | UC-21, UC-22 |
-| Comments and attachments | `Comment` and `Attachment` each have exactly one `AnnotationTarget`: a `Customer`, an `Invoice` or a `BillingIssue`. The multiplicity `1` rules out an element with no target or with two, so no issue has to be opened to comment on a customer or invoice. `scopeCustomer` and `scopeInvoice` give the scope that permissions follow. `openIssue` rejects an invoice of another customer. `User.isAdministrator` limits restricted notes; `Comment.notifiableMentions` limits mention notifications to users who can see the comment. `CommunicationService` accepts neither type. | FR12, FR12.1, FR12.2, UC-16 4a-4g, use case README |
-| Delivery evidence | No operation accepts a status from a caller. `receiveDeliveryReport` takes only the channel and the raw report; as with `receivePaymentNotification`, the caller is a provider and not a user, so it has no `ctx` and its authority comes from `CommunicationService.verifyDeliveryReport`. `findAttemptByProviderRef` and `DeliveryAttempt.matches` tie the evidence to the attempt that was sent. An unverified or unmatched report changes nothing, and `processedEventIds` ignores repeats. `refreshDeliveryStatus` needs a `ctx` and obtains its evidence from `queryStatus`. | UC-20 steps 6-8, 7b, 7c, FR2.7.3, FR2.7.4, FR6.2.5, FR14.4 |
-
-## 4. Corrections and balances
-
-FR2.8.2 and UC-15 require balances to reflect both documents and verified allocations. The responsibilities are:
+### 5.2 Corrections and Balances (`FR2.8.2`, `UC-15`)
 
 | Operation | Responsibility |
 | --- | --- |
-| `Invoice.createCorrection` | Builds a new corrective draft linked to the original. It changes neither the original nor any payment. |
-| `Invoice.linkCorrection` | Runs once the correction is issued. From then on it counts in the original's balance; a draft or rejected correction never counts. |
-| `Invoice.adjustedTotal` | On an original: its total plus its issued corrections. |
-| `Invoice.allocatedAmount` | Active `Reconciliation` amounts across the original and its corrections. Reversed allocations do not count. |
-| `Invoice.outstandingBalance` | `max(adjustedTotal - allocatedAmount, 0)` on an original. A corrective document returns 0, so the correction is not counted twice. |
-| `Invoice.excessAmount` | `max(allocatedAmount - adjustedTotal, 0)`. It only reports a difference; it creates no payment, refund or allocation. |
-| `Customer.calculateObligations` | Adds `outstandingBalance` per currency across issued invoices. It holds no balance rule of its own and never converts. |
+| `Invoice.createCorrection` | Builds a corrective draft linked to the original without changing the original or any payment. |
+| `Invoice.linkCorrection` | Runs upon issuance; only issued corrections count toward `Invoice.adjustedTotal`. |
+| `Invoice.adjustedTotal` | On an original: its total plus its issued signed-difference corrections. |
+| `Invoice.allocatedAmount` | Active `Reconciliation` amounts across the original and its corrections (reversed allocations excluded). |
+| `Invoice.outstandingBalance` | `max(adjustedTotal - allocatedAmount, 0)` on an original; a corrective invoice returns `0` so nothing is double-counted. |
+| `Invoice.excessAmount` | `max(allocatedAmount - adjustedTotal, 0)` (reported as excess; never creates a payment or refund). |
+| `Customer.calculateObligations` | Sums `Invoice.outstandingBalance` per currency across issued invoices without converting currencies. |
 
-The examples below use the signed-difference convention (decision 1 in section 9). All are in EUR unless stated.
+Examples using the signed-difference convention (in EUR unless noted):
 
 | Case | Original | Issued correction | Active allocations | Outstanding | Excess |
 | --- | --- | --- | --- | --- | --- |
-| Reduction, nothing paid | 1000 | -200 | 0 | 800 (not 1000 + 800) | 0 |
+| Reduction, nothing paid | 1000 | -200 | 0 | 800 | 0 |
 | Reduction, part paid | 1000 | -200 | 300 | 500 | 0 |
 | Reduction after full payment | 1000 | -200 | 1000 | 0 | 200 |
-| Same case, the 1000 allocation reversed | 1000 | -200 | 0 | 800 | 0 |
+| Same case, 1000 allocation reversed | 1000 | -200 | 0 | 800 | 0 |
 | Increase after full payment | 1000 | +150 | 1000 | 150 | 0 |
 
-**Excess.** In the third case the 200 stays visible as excess. No refund or payment results from the correction; a cash refund follows the separately authorised workflow of UC-15 extension 8a.
+### 5.3 Coverage of Reviewed Supporting Functions
 
-**Currencies.** A customer with the first case above and an unpaid 500 USD invoice has `outstandingByCurrency` = [800 EUR, 500 USD]. The amounts are never added. A correction uses the currency of its original, because `Money` does not add across currencies and each invoice has one currency (FR2.11).
-
-## 5. Coverage of the functions reviewed
-
-"Covered" means that the design represents the function. Nothing here has been implemented. Sub-requirements share the priority of their parent.
-
-| Requirement | Priority | Status | Representation |
+| Requirement | Priority | Status | Design Representation |
 | --- | --- | --- | --- |
-| FR8.3.3 Named views | Must | Covered | `ReportingOperationsController.saveNamedView`, `User.saveView`, `SavedView`, `SearchFilters`. Reopening a view goes through `ReportingOperationsController.searchWork`, which applies current scope. |
-| FR8.3.4 Favourites and recents | Must | Covered | `ReportingOperationsController.setFavourite`, `ReportingOperationsController.listQuickAccess`, `User.setFavourite`, `User.recordOpened`, and the `recentCustomers` attribute of `User`, limited to 10. `listQuickAccess` rechecks scope (UC-09 2b). |
-| FR7.1.2 Notification preferences | Should | Covered | `ReportingOperationsController.setNotificationPreference`, `User.setNotificationPreference`, `User.channelFor`, `ReportingOperationsController.sendDailyDigests`. `Notification` is stored for every event, so in-app events are retained (UC-09 1b). |
-| FR7.2 Alert rules | Could | Covered | `AlertRule`, `AlertCondition`, `ReportingOperationsController.saveAlertRule`, `ReportingOperationsController.evaluateAlertRules`, `AlertRule.matches` (per invoice) and `AlertRule.matchesCustomer` (balance per customer, decision 4). UC-09 1c keeps this function in the contracts, so it is represented; the team decided to keep it in the design (decision 3 in section 9). |
-| FR12.1 Comments | Should | Covered | See section 3. |
-| FR12.2 Attachments | Could | Covered | `CollectionsController.addAttachment`, `Attachment.checkLimits`, `Attachment.createDownloadLink`, `DownloadLink.isValid`, `CollectionsController.openAttachmentLink`. UC-16 4d-4g keep this function in the contracts; kept in the design by decision 3 in section 9. |
+| `FR8.3.3` Named views | Must | Covered | `ReportingOperationsController.saveNamedView`, `User.saveView`, `SavedView`, `SearchFilters`. Reopening goes through `ReportingOperationsController.searchWork`. |
+| `FR8.3.4` Favourites and recents | Must | Covered | `ReportingOperationsController.setFavourite`, `ReportingOperationsController.listQuickAccess`, `User.setFavourite`, `User.recordOpened`, and the `User --> Customer` associations (`favourites` and `0..10 recent`). |
+| `FR7.1.2` Notification preferences | Should | Covered | `ReportingOperationsController.setNotificationPreference`, `User.setNotificationPreference`, `User.channelFor`, `ReportingOperationsController.sendDailyDigests`. |
+| `FR7.2` Alert rules | Could | Covered | `AlertRule`, `AlertCondition`, `ReportingOperationsController.saveAlertRule`, `ReportingOperationsController.evaluateAlertRules`, `AlertRule.matches`, `AlertRule.matchesCustomer`. |
+| `FR12.1` Comments | Should | Covered | `CollectionsController.addComment`, `Comment.create`, `Comment.isVisibleTo`, `Comment.notifiableMentions`. |
+| `FR12.2` Attachments | Could | Covered | `CollectionsController.addAttachment`, `Attachment.checkLimits`, `Attachment.createDownloadLink`, `DownloadLink.isValid`, `CollectionsController.openAttachmentLink`. |
 
-## 6. Coordination with the architecture and component diagram
+---
 
-The architecture ([architecture.md](../architectural-view/architecture.md), PR #64) and the component diagram ([component-diagram.pu](../architectural-view/component-diagram.pu), PR #67) are merged and use the same names as this diagram:
+## 6. Scope Limits
 
-1. **Names used as published:** `PaymentGateway`, `CommunicationService`, `DocumentStorage`, `PdfRenderer`, `InvoiceRepository` and `Scheduler`. The grouped application components become `AccessController`, `CustomerSubscriptionController`, `InvoicingController`, `CollectionsController`, `ApprovalController`, `ReportingOperationsController`, `ConfigurationController` and `AuditBackupController`.
-2. **`PaymentGateway` naming.** The contracts state that TurbineH does not operate a payment gateway. The port is kept with its published name but only queries and verifies transactions. The team may prefer to rename it in #64.
-3. **Ports added here and adopted by the component diagram (#67):** `PasswordHasher` (UC-01), `AnnualRevenueProvider` (FR5.3 simulated source) and `BackupEngine` (UC-21, UC-22), because creating and restoring a data backup needs more than storing a file.
-4. **Repositories.** #64 asks for repositories per aggregate without naming them, apart from `InvoiceRepository`. The other repository names are proposed here and are implemented by the `Persistence` component of #64.
-5. **Adapters.** Each infrastructure component of the component diagram has an adapter class: `PaymentProviderAdapter`, `EmailAdapter`, `WhatsAppAdapter`, `DocumentStorageAdapter`, `PdfGeneratorAdapter`, `BackupAdapter`, `PasswordHasherAdapter`, `AnnualRevenueAdapter` and `PersistenceAdapter` (all repositories), plus `SystemTimer`.
-
-## 7. Handoff to the sequence diagram (#47)
-
-The description of #47 still places the whole flow in UC-05. The contracts now split it, so the sequence should follow these stages. Lifelines follow the merged component diagram (#46, PR #67): controllers call the repositories and the ports.
-
-| Stage | Entry operation | Main collaborators |
-| --- | --- | --- |
-| Preparation (UC-05) | `InvoicingController.prepareDraft`, `InvoicingController.saveDraft` | `Invoice.createDraft`, `Invoice.recalculateTotal`, `Invoice.calculateDueDate`, `InvoiceRepository.save`. No number is assigned. |
-| Issuance (UC-19) | `InvoicingController.issueInvoice` | `Invoice.validateForIssuance`, `Invoice.hasCurrentApproval`, `AccountingPeriod.allowsFinancialChange`, `InvoiceSeries.nextNumber`, `Invoice.issue`, `PdfRenderer.renderInvoice`, `DocumentStorage.store`, `Invoice.attachOriginalDocument` |
-| Sending (UC-20) | `InvoicingController.sendInvoice` | `Invoice.eligibleRecipients`, `MessageTemplate.render`, `DeliveryAttempt.queue`, `CommunicationService.send`, `InvoicingController.receiveDeliveryReport`, `CommunicationService.verifyDeliveryReport`, `DeliveryAttempt.recordObservedResult` |
-
-## 8. Limits
-
-- Operations cover the main scenarios and the main branches of the extensions.
-- Roles are the `Role` enumeration plus `Capability` values rather than a class hierarchy, because the contracts require a specific capability check even for a Super Administrator.
-- The diagram does not define tables, keys or column types; those belong to the ER diagram (#44).
-
-## 9. Design decisions
-
-The client baseline does not settle these points, so the team decided them for the design (#51). They are design decisions, not client statements; the ER diagram (#44) and the sequence diagrams (#47 to #50) follow them. Points marked *to validate* are confirmed with TurbineH or its accounting firm before an implementation.
-
-| # | Question | Decision | Why |
-| --- | --- | --- | --- |
-| 1 | Does a corrective document hold a signed difference or the full replacement total? Can a correction itself be corrected? | **Signed difference**, always linked to the original invoice. A correction is never corrected: a further change is a new correction of the same original (constraint on the `corrected by` association; the ER diagram carries the same rule). | Keeps one chain per original, so `Invoice.adjustedTotal` and the balances of section 4 stay simple (FR2.8, FR2.8.2) and the original is never modified (FR2.3.4). Spanish invoicing allows corrections by difference or by substitution; the fiscal format is *to validate* with the accounting firm. |
-| 2 | Where does excess appear, and can it be applied to another invoice? | **Visible on the invoice** through `Invoice.excessAmount` and recorded as a discrepancy. It is not netted against other invoices, not moved and not refunded automatically. To use it elsewhere, a user reverses the reconciliation with a reason and reconciles the transaction manually (UC-07). A cash refund follows UC-15 extension 8a. | FR3.1.3 records over- and under-payments as discrepancies, FR3.1.2 forbids silent choices between invoices, and FR3.1.4 already allows reversal. |
-| 3 | Are the Could functions FR7.2 (alert rules) and FR12.2 (attachments) part of the design? | **Yes, kept in the design** with priority Could. They are built last and nothing in the core depends on them. | Their use case extensions already exist (UC-09 1c, UC-16 4d to 4g), so removing them would make the design inconsistent with the contracts. |
-| 4 | Is "outstanding balance above X" (FR7.2) measured per invoice or per customer, and is the closed set only the three examples? | **`OUTSTANDING_BALANCE_ABOVE` is per customer and per currency**, evaluated with `AlertRule.matchesCustomer(customer, debt, now)` on the `DebtSnapshot` that `Customer.calculateObligations` already computes; the rule's `currency` selects the amount, so nothing is converted. The other two conditions (`INVOICE_OVERDUE_DAYS`, `SENDING_FAILED_TIMES`) stay per invoice with `AlertRule.matches(invoice, now)`. The closed set is the three conditions of FR7.2 (`AlertCondition`). | The client's example is a customer who accumulates more than X euros outstanding; FR7.2's shorter wording lost the word "customer". A single invoice above X is already visible when it is issued, so the useful alert is debt that builds up across invoices. |
-| 5 | Which status does an invoice show after a correction? | **Nothing left to collect: `RECTIFIED`.** **An amount still to collect** (for example 1000, -200, nothing paid: 800 outstanding): the original **keeps its collection status** (`SENT` or `OVERDUE`), so reminders and follow-up continue. Amounts always come from the balance operations, never from the status. | FR2.3 lists "rectified" as a lifecycle state; an invoice with debt pending must keep being chased (FR3.2). |
-| 6 | How does each provider or its simulation prove the origin of a delivery report? | **Each adapter verifies it** with the provider's own mechanism (for example a signed callback). The simulated providers use a shared secret configured per environment. The design fixes only the port `CommunicationService.verifyDeliveryReport`. | It is an infrastructure detail (architecture.md, NFR-07): replacing a simulation with a real provider changes only the adapter. |
-| 7 | What are the attachment formats, maximum size and download link lifetime? | **Configurable in `BillingPolicy`**, with these initial values: PDF, PNG, JPG, XLSX, CSV and DOCX; 10 MB per file; download links valid for 15 minutes. | FR12.2 lists orders, quotations, receipts, screenshots and accounting documents, which these formats cover. The values are team defaults, *to validate* with TurbineH. |
+- Operations cover the main scenarios and the primary branches of the extensions in `UC-01`–`UC-22`; no application code has been implemented or executed yet.
+- Roles use `Role` plus explicit `Capability` checks rather than user subclasses because the contracts require per-operation capability checks even for a Super Administrator.
+- Database tables, SQL column types, indexes and physical keys belong to the Physical ER Diagram ([er-diagram.pu](../data-design/er-diagram.pu)), not this UML class diagram.
+- Removal of stereotypes (`<<entity>>`, `<<port>>`), enumeration cleanup and `AnnotationTarget` redesign are tracked in `#80`; GoF design pattern integration (e.g., `State`, `Adapter`, `Observer`, `Template Method`/`Strategy`) is tracked in `#96`.

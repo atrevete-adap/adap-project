@@ -1,13 +1,15 @@
 @startuml class-diagram
-' TurbineH - Internal Invoicing & Payment Tracking System (Submission 2, task #45)
-' UML class diagram. Starts from the approved domain model (domain-model.pu, 15
-' concepts) and adds types, operations and the supporting classes needed to run
-' the 22 use case contracts. Layer names follow architecture.md (#43) and the component diagram (#46).
-' This is a design model, not the SQL schema of #44: no keys or column types.
+' TurbineH - Internal Invoicing & Payment Tracking System (Submission 2/3, #45 & #81)
+' UML class diagram. Refines the approved domain model (domain-model.pu, 15 concepts)
+' with types, operations, navigability and supporting classes needed for UC-01..UC-22.
+' Layer names follow architecture.md (#43) and component-diagram.pu (#46).
+' This is a design model, not the SQL schema of er-diagram.pu: no keys or SQL types.
 '
-' SINGLE DEFINITION. Every class is defined once in this file. To render a view,
-' set $VIEW below to: all | core | customers | invoicing | governance | application | types
-' Traceability and review notes: class-diagram-traceability.md
+' SINGLE DEFINITION. Every class, interface and enum is defined once in its home view
+' package below (the first $tag on each header is its home view; extra $tags mark
+' cross-view anchors). To render a view, set $VIEW below to:
+'   all | customers | invoicing | collections | access | operations | application | ports
+' Reading guide, view map and traceability: class-diagram-traceability.md
 
 !$VIEW = "all"
 
@@ -16,8 +18,8 @@ hide circle
 hide empty members
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
-skinparam nodesep 45
-skinparam ranksep 60
+skinparam nodesep 40
+skinparam ranksep 55
 skinparam shadowing false
 
 skinparam class {
@@ -43,10 +45,1088 @@ skinparam arrow {
 }
 
 ' ============================================================================
-' APPLICATION LAYER: controllers coordinate; they hold no business rules
+' VIEW HEADERS, CAPTIONS AND ANCHOR PRESENTATION
 ' ============================================================================
-!if ($VIEW == "all" || $VIEW == "core")
-package "Application" {
+!if ($VIEW == "all")
+title Complete Class Diagram Overview - TurbineH Invoicing & Collections System
+caption Complete overview grouped by the 7 modular views (V1-V7). See class-diagram-view-map.pu for cross-view navigation.
+!elseif ($VIEW == "customers")
+title V1 - Customers and Subscriptions
+caption Responsibility: Customer onboarding, contacts, subscriptions, commercial exceptions, annual reviews and cancellations.\nAnchors (attributes only; full definition in home view): User -> V4 Access, Concept -> V2 Invoicing.
+hide User methods
+hide Concept methods
+!elseif ($VIEW == "invoicing")
+title V2 - Invoicing and Fiscal Records
+caption Responsibility: Invoice drafts, issuance, immutable fiscal snapshots, numbering series, corrections and accounting periods.\nAnchors (attributes only; full definition in home view): Customer & Subscription -> V1 Customers, AutomationRun -> V5 Operations.
+hide Customer methods
+hide Subscription methods
+hide AutomationRun methods
+!elseif ($VIEW == "collections")
+title V3 - Delivery, Payments and Issue Follow-Up
+caption Responsibility: Invoice delivery attempts, reminders, payment reconciliation, billing issues, comments and scoped attachments.\nAnchors (attributes only; full definition in home view): Invoice -> V2 Invoicing, Customer & Contact -> V1 Customers, User -> V4 Access, AutomationRun -> V5 Operations.
+hide Invoice methods
+hide Customer methods
+hide Contact methods
+hide User methods
+hide AutomationRun methods
+!elseif ($VIEW == "access")
+title V4 - Access Control, Approvals and Workspace
+caption Responsibility: Staff authentication, roles/delegations, sensitive financial approvals, daily work queue, notifications and alert rules.\nAnchors (attributes only; full definition in home view): Customer, CommercialException & AnnualReview -> V1 Customers, Invoice -> V2 Invoicing.
+hide Customer methods
+hide CommercialException methods
+hide AnnualReview methods
+hide Invoice methods
+!elseif ($VIEW == "operations")
+title V5 - Policies, Automation, Audit and Backups
+caption Responsibility: Versioned billing policies, scheduled automation runs, immutable audit trail, financial reporting and backup/recovery.\nAnchors (attributes only; full definition in home view): User & ApiClient -> V4 Access, AccountingPeriod -> V2 Invoicing.
+hide User methods
+hide ApiClient methods
+hide AccountingPeriod methods
+!elseif ($VIEW == "application")
+title V6 - Application Layer and Coordination
+caption Responsibility: Use-case controllers, execution context, internal Scheduler, SystemTimer and required domain ports.\nAnchors: Domain ports & repositories -> V7 Ports and Adapters (interfaces always show their full contract).
+!elseif ($VIEW == "ports")
+title V7 - Domain Ports and Infrastructure Adapters
+caption Responsibility: Dependency-inversion boundary — domain interfaces (ports), boundary DTOs and concrete infrastructure adapters.
+!endif
+
+' ============================================================================
+' V1: CUSTOMERS AND SUBSCRIPTIONS
+' ============================================================================
+!if ($VIEW == "all")
+package "V1: Customers and Subscriptions" {
+!endif
+    class Customer <<entity>> $customers $invoicing $collections $access #FFF3C9 {
+        - tradingName: String
+        - legalName: String
+        - taxId: String
+        - taxAddress: String
+        - country: CountryCode
+        - workingCurrency: CurrencyCode
+        - status: CustomerStatus
+        - businessArea: String [0..1]
+        - tags: Set<String>
+        - version: Integer
+        + validateForInvoicing(): ValidationResult
+        + validateData(data: CustomerData): ValidationResult
+        + applyChange(data: CustomerData, expectedVersion: Integer): void
+        + changeStatus(status: CustomerStatus): void
+        + deactivate(): void
+        + reactivate(): void
+        + assignResponsible(user: User): void
+        + billingContacts(): List<Contact>
+        + calculateObligations(invoices: List<Invoice>, now: DateTime): DebtSnapshot
+        + scopeCustomer(): Customer
+        + scopeInvoice(): Invoice [0..1]
+    }
+
+    class Contact <<entity>> $customers $collections #FFF3C9 {
+        - name: String
+        - email: String
+        - phone: String [0..1]
+        - whatsAppConsent: Boolean
+        - preferredLanguage: LanguageCode
+        - active: Boolean
+        + canReceive(channel: Channel): Boolean
+        + deactivate(): void
+    }
+
+    class CustomerContact <<entity>> $customers {
+        - role: ContactRole
+        + isBillingRecipient(): Boolean
+    }
+
+    class CustomerImport <<entity>> $customers {
+        - fileName: String
+        - importedAt: DateTime
+        - createdRows: Integer
+        - updatedRows: Integer
+        - rejectedRows: Integer
+        - rowOutcomes: List<String>
+        + previewRows(file: DocumentContent, columnMapping: String): void
+        + applyValidRows(): List<Customer>
+    }
+
+    class Subscription <<entity>> $customers $invoicing #FFF3C9 {
+        - startDate: Date
+        - billingStartDate: Date
+        - status: SubscriptionStatus
+        - agreedRate: Money
+        - paymentTermDays: Integer
+        - prorationRequested: Boolean
+        + validateActivation(customer: Customer): ValidationResult
+        + previewProration(policy: BillingPolicy): Money
+        + activate(effectiveDate: Date): void
+        + pause(reason: String, startDate: Date, reactivationDate: Date [0..1]): SubscriptionPause
+        + reactivate(date: Date): void
+        + isBillableIn(period: YearMonth): Boolean
+        + buildRecurringProposal(period: YearMonth): InvoiceProposal
+        + buildProratedProposal(policy: BillingPolicy): InvoiceProposal
+        + applyApprovedRate(rate: Money, effectiveDate: Date): void
+        + stopBillingFrom(effectiveDate: Date): void
+    }
+
+    class SubscriptionPause <<entity>> $customers {
+        - reason: String
+        - startDate: Date
+        - reactivationDate: Date [0..1]
+        + covers(date: Date): Boolean
+        + end(date: Date): void
+    }
+
+    class CommercialException <<entity>> $customers $access {
+        - type: ExceptionType
+        - value: Decimal
+        - startDate: Date
+        - endDate: Date
+        - status: ExceptionStatus
+        - proposalVersion: Integer
+        + isActiveOn(date: Date): Boolean
+        + activate(approval: ApprovalRequest): void
+        + currentProposal(): ProposalSnapshot
+    }
+
+    class RateTier <<entity>> $customers #FFF3C9 {
+        - minAnnualRevenue: Money
+        - maxAnnualRevenue: Money
+        - monthlyPrice: Money
+        + covers(annualRevenue: Money): Boolean
+    }
+
+    class AnnualReview <<entity>> $customers $access #FFF3C9 {
+        - year: Integer
+        - annualRevenue: Money [0..1]
+        - revenueSource: RevenueSource [0..1]
+        - revenueDate: Date [0..1]
+        - status: ReviewStatus
+        - effectiveDate: Date [0..1]
+        - previousPrice: Money
+        - newPrice: Money [0..1]
+        - proposalVersion: Integer
+        + recordRevenue(annualRevenue: Money, source: RevenueSource, sourceDate: Date): void
+        + proposeTier(tiers: List<RateTier>): RateTier
+        + applyDecision(approval: ApprovalRequest): void
+        + correctEvidence(annualRevenue: Money, reason: String): void
+        + currentProposal(): ProposalSnapshot
+    }
+
+    class Cancellation <<entity>> $customers #FFF3C9 {
+        - requestDate: Date
+        - effectiveDate: Date
+        - reason: String
+        - origin: CancellationOrigin
+        - status: CancellationStatus
+        + confirm(effectiveDate: Date): void
+        + reject(reason: String): void
+    }
+
+    class CustomerData <<value>> $customers {
+        - tradingName: String
+        - legalName: String
+        - taxId: String
+        - taxAddress: String
+        - country: CountryCode
+        - workingCurrency: CurrencyCode
+        - contacts: List<Contact>
+    }
+
+    class SubscriptionTerms <<value>> $customers {
+        - startDate: Date
+        - agreedRate: Money
+        - concepts: List<Concept>
+        - paymentTermDays: Integer
+        - prorationRequested: Boolean
+    }
+
+    enum CustomerStatus $customers {
+        PENDING_ACTIVATION
+        ACTIVE
+        PAUSED
+        CANCELLATION_REQUESTED
+        INACTIVE
+        ADMINISTRATIVELY_BLOCKED
+    }
+
+    enum ContactRole $customers {
+        PURCHASING
+        BILLING_ADMINISTRATION
+        COLLECTIONS
+    }
+
+    enum SubscriptionStatus $customers {
+        PENDING_ACTIVATION
+        ACTIVE
+        PAUSED
+        CANCELLED
+    }
+
+    enum ExceptionType $customers {
+        TIME_LIMITED_DISCOUNT
+        FREE_PERIOD
+        EXTRA_SERVICE
+    }
+
+    enum ExceptionStatus $customers {
+        PROPOSED
+        APPROVED
+        REJECTED
+        EXPIRED
+    }
+
+    enum RevenueSource $customers {
+        MANUAL_ENTRY
+        SIMULATED_SOURCE
+    }
+
+    enum ReviewStatus $customers {
+        PENDING_DATA
+        PROPOSED
+        APPROVED
+        REJECTED
+        ACTIVE
+    }
+
+    enum CancellationOrigin $customers {
+        INTERNAL
+        EXTERNAL_API
+    }
+
+    enum CancellationStatus $customers {
+        PENDING
+        CONFIRMED
+        REJECTED
+    }
+
+!if ($VIEW == "all")
+}
+!endif
+
+' ============================================================================
+' V2: INVOICING AND FISCAL RECORDS
+' ============================================================================
+!if ($VIEW == "all")
+package "V2: Invoicing and Fiscal Records" {
+!endif
+    class Invoice <<entity>> $invoicing $collections $access #FFF3C9 {
+        - type: InvoiceType
+        - number: String [0..1]
+        - status: InvoiceStatus
+        - dueDate: Date
+        - total: Money
+        - currency: CurrencyCode
+        - issueDate: Date [0..1]
+        - billingPeriod: YearMonth [0..1]
+        - documentStage: DocumentStage
+        - draftVersion: Integer
+        - followUpPaused: Boolean
+        - followUpReason: String [0..1]
+        - reviewDate: Date [0..1]
+        + {static} createDraft(proposal: InvoiceProposal): Invoice
+        + addLine(line: InvoiceLine): void
+        + removeLine(line: InvoiceLine): void
+        + applyDraftEdit(proposal: InvoiceProposal, expectedVersion: Integer): void
+        + recalculateTotal(): Money
+        + calculateDueDate(paymentTermDays: Integer): Date
+        + validateForIssuance(): ValidationResult
+        + deviationWarning(policy: BillingPolicy, recent: List<Invoice>): String [0..1]
+        + isCurrentDraft(draftVersion: Integer): Boolean
+        + isIssued(): Boolean
+        + requiresApproval(policy: BillingPolicy): Boolean
+        + hasCurrentApproval(): Boolean
+        + currentProposal(): ProposalSnapshot
+        + issue(series: InvoiceSeries, issuedAt: DateTime): IssuedSnapshot
+        + attachOriginalDocument(document: InvoiceDocument): void
+        + eligibleRecipients(channel: Channel): List<Contact>
+        + findDeliveryAttempt(providerMessageRef: String): DeliveryAttempt [0..1]
+        + isNotified(): Boolean
+        + createCorrection(reason: String, proposal: InvoiceProposal): Invoice
+        + linkCorrection(correction: Invoice): void
+        + isCorrective(): Boolean
+        + adjustedTotal(): Money
+        + allocatedAmount(): Money
+        + outstandingBalance(): Money
+        + excessAmount(): Money
+        + refreshPaymentStatus(now: DateTime): void
+        + pauseFollowUp(reason: String, reviewDate: Date): void
+        + resumeFollowUp(): void
+        + markUncollectible(reason: String, approval: ApprovalRequest): void
+        + scopeCustomer(): Customer
+        + scopeInvoice(): Invoice [0..1]
+    }
+
+    class InvoiceLine <<entity>> $invoicing #FFF3C9 {
+        - description: String
+        - quantity: Decimal
+        - unitPrice: Money
+        - discount: Decimal [0..1]
+        + taxableBase(): Money
+        + taxAmount(): Money
+    }
+
+    class Concept <<entity>> $invoicing $customers #FFF3C9 {
+        - name: String
+        - defaultPrice: Money
+        - active: Boolean
+        + toLine(quantity: Decimal): InvoiceLine
+    }
+
+    class Tax <<entity>> $invoicing {
+        - name: String
+        - rate: Decimal
+        - active: Boolean
+        + applyTo(base: Money): Money
+    }
+
+    class InvoiceSeries <<entity>> $invoicing {
+        - code: String
+        - lastNumber: Integer
+        - active: Boolean
+        + nextNumber(): String
+    }
+
+    class IssuedSnapshot <<value>> $invoicing {
+        - issuerTaxData: String {readOnly}
+        - customerTaxData: String {readOnly}
+        - lineData: String {readOnly}
+        - taxableBase: Money {readOnly}
+        - taxAmount: Money {readOnly}
+        - total: Money {readOnly}
+        - issuedAt: DateTime {readOnly}
+        - correctedInvoiceNumber: String [0..1] {readOnly}
+        + verifyTotals(): Boolean
+    }
+
+    class InvoiceDocument <<entity>> $invoicing {
+        - documentRef: DocumentRef {readOnly}
+        - generatedAt: DateTime {readOnly}
+        - fileName: String {readOnly}
+        + verifies(content: DocumentContent): Boolean
+    }
+
+    class AccountingPeriod <<entity>> $invoicing $operations {
+        - startDate: Date
+        - endDate: Date
+        - kind: PeriodKind
+        - status: PeriodStatus
+        - reason: String [0..1]
+        + close(reason: String): void
+        + reopen(reason: String): void
+        + allowsFinancialChange(hasExceptionalAuthority: Boolean): Boolean
+        + blockingExceptions(): List<String>
+    }
+
+    class InvoiceProposal <<value>> $invoicing {
+        - customer: Customer
+        - subscription: Subscription [0..1]
+        - type: InvoiceType
+        - currency: CurrencyCode
+        - lines: List<InvoiceLine>
+        - paymentTermDays: Integer
+        - billingPeriod: YearMonth [0..1]
+        - origin: Invoice [0..1]
+    }
+
+    class Money <<value>> $invoicing {
+        - amount: Decimal
+        - currency: CurrencyCode
+        + add(other: Money): Money
+        + subtract(other: Money): Money
+        + isZero(): Boolean
+    }
+
+    enum InvoiceType $invoicing {
+        ONE_OFF
+        RECURRING
+        CORRECTIVE
+    }
+
+    enum InvoiceStatus $invoicing {
+        DRAFT
+        PENDING_APPROVAL
+        ISSUED
+        SENT
+        OVERDUE
+        PAID
+        WITH_DISCREPANCY
+        DISPUTED
+        UNCOLLECTIBLE
+        RECTIFIED
+    }
+
+    enum DocumentStage $invoicing {
+        NOT_STARTED
+        PDF_PENDING
+        PRESERVATION_PENDING
+        PRESERVED
+    }
+
+    enum PeriodKind $invoicing {
+        WEEK
+        MONTH
+        QUARTER
+        YEAR
+    }
+
+    enum PeriodStatus $invoicing {
+        OPEN
+        CLOSED
+        REOPENED
+    }
+
+!if ($VIEW == "all")
+}
+!endif
+
+' ============================================================================
+' V3: DELIVERY, PAYMENTS AND FOLLOW-UP
+' ============================================================================
+!if ($VIEW == "all")
+package "V3: Delivery, Payments and Follow-Up" {
+!endif
+    class DeliveryAttempt <<entity>> $collections {
+        - channel: Channel
+        - requestedAt: DateTime
+        - status: DeliveryStatus
+        - idempotencyKey: String
+        - templateVersion: Integer
+        - providerMessageRef: String [0..1]
+        - failureReason: String [0..1]
+        - processedEventIds: Set<String>
+        + {static} queue(channel: Channel, recipients: List<Contact>, template: MessageTemplate): DeliveryAttempt
+        + recordDispatch(receipt: DispatchReceipt): void
+        + matches(evidence: DeliveryEvidence): Boolean
+        + recordObservedResult(evidence: DeliveryEvidence): void
+    }
+
+    class MessageTemplate <<entity>> $collections {
+        - type: TemplateType
+        - language: LanguageCode
+        - version: Integer
+        - subject: String
+        - body: String
+        - effectiveFrom: Date
+        + missingVariables(): List<String>
+        + render(variables: Map<String, String>): OutboundMessage
+    }
+
+    class Reminder <<entity>> $collections #FFF3C9 {
+        - type: ReminderType
+        - sentAt: DateTime [0..1]
+        - scheduledDate: Date
+        - occurrenceKey: String
+        - status: ReminderStatus
+        + isDue(now: DateTime): Boolean
+        + moveToWorkingDay(policy: BillingPolicy): void
+        + prepareMessage(template: MessageTemplate): OutboundMessage
+        + recordDispatch(receipt: DispatchReceipt): void
+        + scheduleNext(policy: BillingPolicy): Reminder [0..1]
+        + suppress(reason: String): void
+    }
+
+    class Payment <<entity>> $collections #FFF3C9 {
+        - amount: Money
+        - date: Date
+        - reference: String
+        - source: PaymentSource
+        - providerTransactionId: String
+        - processedEventIds: Set<String>
+        - description: String [0..1]
+        - evidence: String {readOnly}
+        - status: PaymentStatus
+        - discrepancy: Money [0..1]
+        + {static} fromEvidence(evidence: TransactionEvidence): Payment
+        + matchesExactly(invoice: Invoice): Boolean
+        + allocateTo(invoice: Invoice, amount: Money, automatic: Boolean, reason: String [0..1], allocatedBy: User [0..1]): Reconciliation
+        + unallocatedAmount(): Money
+        + recordDiscrepancy(difference: Money): void
+    }
+
+    class Reconciliation <<entity>> $collections #FFF3C9 {
+        - allocatedAmount: Money
+        - reconciledAt: DateTime
+        - automatic: Boolean
+        - evidence: String {readOnly}
+        - reason: String [0..1]
+        - reversed: Boolean
+        - reversalReason: String [0..1]
+        - reversedAt: DateTime [0..1]
+        + reverse(reason: String, reversedBy: User): void
+        + isActive(): Boolean
+    }
+
+    class BillingIssue <<entity>> $collections #FFF3C9 {
+        - type: IssueType
+        - status: IssueStatus
+        - description: String
+        - priority: Priority
+        - resolution: String [0..1]
+        - closedAt: DateTime [0..1]
+        + {static} open(customer: Customer, invoice: Invoice [0..1], type: IssueType, description: String, priority: Priority, owner: User): BillingIssue
+        + startProgress(): void
+        + close(resolution: String): void
+        + scopeCustomer(): Customer
+        + scopeInvoice(): Invoice [0..1]
+    }
+
+    interface AnnotationTarget $collections {
+        + scopeCustomer(): Customer
+        + scopeInvoice(): Invoice [0..1]
+    }
+
+    class Comment <<entity>> $collections {
+        - text: String
+        - restricted: Boolean
+        - createdAt: DateTime
+        + {static} create(target: AnnotationTarget, author: User, text: String, restricted: Boolean, mentioned: List<User>): Comment
+        + isVisibleTo(user: User): Boolean
+        + notifiableMentions(): List<User>
+    }
+
+    class Attachment <<entity>> $collections {
+        - documentType: String
+        - description: String
+        - documentRef: DocumentRef
+        - uploadedAt: DateTime
+        + {static} checkLimits(file: DocumentContent, policy: BillingPolicy): ValidationResult
+        + {static} create(target: AnnotationTarget, uploadedBy: User, documentType: String, description: String, documentRef: DocumentRef): Attachment
+        + createDownloadLink(now: DateTime, policy: BillingPolicy): DownloadLink
+    }
+
+    class DownloadLink <<value>> $collections {
+        - token: String
+        - documentRef: DocumentRef
+        - expiresAt: DateTime
+        + isValid(now: DateTime): Boolean
+    }
+
+    class DebtSnapshot <<value>> $collections {
+        - hasObligations: Boolean
+        - outstandingByCurrency: List<Money>
+        - overdueByCurrency: List<Money>
+        - openInvoices: Integer
+        - snapshotAt: DateTime
+    }
+
+    enum DeliveryStatus $collections {
+        QUEUED
+        SENT
+        DELIVERED
+        FAILED
+        RETRIED
+    }
+
+    enum Channel $collections {
+        EMAIL
+        WHATSAPP
+    }
+
+    enum TemplateType $collections {
+        INVOICE_EMAIL
+        REMINDER
+        OTHER_CUSTOMER_MESSAGE
+    }
+
+    enum PaymentSource $collections {
+        PROVIDER_NOTIFICATION
+        PROVIDER_QUERY
+    }
+
+    enum PaymentStatus $collections {
+        PENDING_REVIEW
+        PARTIALLY_ALLOCATED
+        ALLOCATED
+        WITH_DISCREPANCY
+    }
+
+    enum ReminderType $collections {
+        DAY_THREE
+        DUE_DATE
+        OVERDUE
+    }
+
+    enum ReminderStatus $collections {
+        SCHEDULED
+        DISPATCHED
+        SUPPRESSED
+        FAILED
+    }
+
+    enum IssueType $collections {
+        INCORRECT_TAX_ID
+        DISPUTED_AMOUNT
+        EMAIL_NOT_RECEIVED
+        PAYMENT_NOT_LOCATED
+        OTHER
+    }
+
+    enum IssueStatus $collections {
+        OPEN
+        IN_PROGRESS
+        CLOSED
+    }
+
+    enum Priority $collections {
+        LOW
+        MEDIUM
+        HIGH
+    }
+
+!if ($VIEW == "all")
+}
+!endif
+
+' ============================================================================
+' V4: ACCESS CONTROL, APPROVALS AND WORKSPACE
+' ============================================================================
+!if ($VIEW == "all")
+package "V4: Access Control, Approvals and Workspace" {
+!endif
+    class User <<entity>> $access $customers $collections $operations #FFF3C9 {
+        - corporateEmail: String
+        - role: Role
+        - capabilities: Set<Capability>
+        - passwordHash: String
+        - active: Boolean
+        - verified: Boolean
+        - failedAttempts: Integer
+        - lockedUntil: DateTime [0..1]
+        - savedViews: List<SavedView>
+        - notificationPreferences: List<NotificationPreference>
+        + saveView(view: SavedView): void
+        + setFavourite(customer: Customer, favourite: Boolean): void
+        + recordOpened(customer: Customer): void
+        + setNotificationPreference(eventType: NotificationEvent, channel: NotificationChannel): void
+        + channelFor(eventType: NotificationEvent): NotificationChannel
+        + isAdministrator(): Boolean
+        + canLogin(now: DateTime): Boolean
+        + verifyPassword(password: String, hasher: PasswordHasher): Boolean
+        + registerFailedAttempt(policy: BillingPolicy): void
+        + openSession(now: DateTime): Session
+        + hasCapability(capability: Capability): Boolean
+        + canAccess(customer: Customer): Boolean
+        + changeRole(role: Role): void
+        + deactivate(): void
+    }
+
+    class Session <<entity>> $access {
+        - startedAt: DateTime
+        - lastActivityAt: DateTime
+        - invalidated: Boolean
+        + isValid(now: DateTime, policy: BillingPolicy): Boolean
+        + invalidate(): void
+    }
+
+    class Delegation <<entity>> $access {
+        - startDate: Date
+        - endDate: Date
+        + isActiveOn(date: Date): Boolean
+    }
+
+    class ApiClient <<entity>> $access $operations {
+        - name: String
+        - credentialHash: String
+        - scopes: Set<String>
+        - callsPerMinute: Integer
+        - active: Boolean
+        + authenticate(credential: String, hasher: PasswordHasher): Boolean
+        + allows(scope: String): Boolean
+        + withinCallLimit(now: DateTime): Boolean
+    }
+
+    interface ApprovalSubject $access {
+        + currentProposal(): ProposalSnapshot
+    }
+
+    class ApprovalRequest <<entity>> $access #FFF3C9 {
+        - type: ApprovalType
+        - status: ApprovalStatus
+        - reason: String
+        - decisionComment: String [0..1]
+        - decidedAt: DateTime [0..1]
+        + isProposalCurrent(subject: ApprovalSubject, proposalVersion: Integer): Boolean
+        + canBeDecidedBy(approver: User, policy: BillingPolicy): Boolean
+        + approve(approver: User, comment: String): void
+        + reject(approver: User, comment: String): void
+        + reassign(substitute: User, reason: String): void
+    }
+
+    class ProposalSnapshot <<value>> $access {
+        - version: Integer {readOnly}
+        - operation: String {readOnly}
+        - values: String {readOnly}
+        - financialImpact: Money [0..1] {readOnly}
+        - capturedAt: DateTime {readOnly}
+        + matches(current: ProposalSnapshot): Boolean
+    }
+
+    class WorkTask <<entity>> $access {
+        - type: TaskType
+        - dueDate: Date [0..1]
+        - status: TaskStatus
+        - description: String
+        + reassignTo(user: User): void
+        + complete(): void
+    }
+
+    class Notification <<entity>> $access {
+        - eventType: NotificationEvent
+        - priority: Priority
+        - read: Boolean
+        - handled: Boolean
+        - createdAt: DateTime
+        + {static} create(recipient: User, eventType: NotificationEvent, priority: Priority): Notification
+        + markRead(): void
+        + markHandled(): void
+    }
+
+    class AlertRule <<entity>> $access {
+        - condition: AlertCondition
+        - threshold: Decimal
+        - currency: CurrencyCode [0..1]
+        - active: Boolean
+        + validate(): ValidationResult
+        + matches(invoice: Invoice, now: DateTime): Boolean
+        + matchesCustomer(customer: Customer, debt: DebtSnapshot, now: DateTime): Boolean
+    }
+
+    class SavedView <<value>> $access {
+        - name: String
+        - query: String
+        - filters: SearchFilters
+    }
+
+    class NotificationPreference <<value>> $access {
+        - eventType: NotificationEvent
+        - channel: NotificationChannel
+    }
+
+    class SearchFilters <<value>> $access {
+        - location: String [0..1]
+        - businessArea: String [0..1]
+        - tags: Set<String>
+        - status: InvoiceStatus [0..1]
+        - type: InvoiceType [0..1]
+        - from: Date [0..1]
+        - to: Date [0..1]
+    }
+
+    class WorkItem <<value>> $access {
+        - kind: WorkItemKind
+        - reference: String
+        - summary: String
+        - dueDate: Date [0..1]
+    }
+
+    enum Role $access {
+        OPERATIONAL_USER
+        ADMINISTRATOR
+        SUPER_ADMINISTRATOR
+    }
+
+    enum Capability $access {
+        MANAGE_CUSTOMERS
+        IMPORT_CUSTOMERS
+        ASSIGN_CUSTOMERS
+        MANAGE_ACCOUNTS
+        MANAGE_SUBSCRIPTIONS
+        DECIDE_ANNUAL_REVIEWS
+        CANCEL_SUBSCRIPTIONS
+        CREATE_INVOICES
+        ISSUE_INVOICES
+        SEND_INVOICES
+        CORRECT_INVOICES
+        RECONCILE_PAYMENTS
+        REVERSE_RECONCILIATIONS
+        MANAGE_ISSUES
+        PAUSE_FOLLOW_UP
+        DECIDE_APPROVALS
+        VIEW_FINANCIAL_REPORTS
+        CLOSE_PERIODS
+        REOPEN_PERIODS
+        CONFIGURE_SYSTEM
+        EDIT_TEMPLATES
+        INSPECT_AUDIT
+        CREATE_BACKUPS
+        RESTORE_BACKUPS
+    }
+
+    enum ApprovalType $access {
+        MANUAL_AMOUNT_CHANGE
+        EXTRAORDINARY_DISCOUNT
+        UNUSUAL_DUE_DATE
+        HIGH_AMOUNT_ONE_OFF
+        CORRECTIVE_INVOICE
+        WRITE_OFF
+        PRICE_RANGE_CHANGE
+        COMMERCIAL_EXCEPTION
+    }
+
+    enum ApprovalStatus $access {
+        PENDING
+        APPROVED
+        REJECTED
+    }
+
+    enum TaskType $access {
+        CANCELLATION_FOLLOW_UP
+        ANNUAL_REVIEW
+        PAUSE_REVIEW
+        OTHER
+    }
+
+    enum TaskStatus $access {
+        PENDING
+        DONE
+    }
+
+    enum NotificationEvent $access {
+        INVOICE_PAID
+        FOLLOW_UP_SENT
+        INVOICE_OVERDUE
+        DELIVERY_BOUNCED
+        DISPUTE_OPENED
+        ANNUAL_REVIEW_PENDING
+        APPROVAL_REJECTED
+        MENTION
+        PAUSE_EXPIRING
+        AUTOMATION_FAILURE
+        ALERT_RULE_MATCHED
+    }
+
+    enum NotificationChannel $access {
+        IN_APP
+        EMAIL
+        DAILY_DIGEST
+    }
+
+    enum AlertCondition $access {
+        INVOICE_OVERDUE_DAYS
+        OUTSTANDING_BALANCE_ABOVE
+        SENDING_FAILED_TIMES
+    }
+
+    enum WorkItemKind $access {
+        INVOICE_DUE
+        INVOICE_OVERDUE
+        RECONCILIATION
+        DELIVERY_PROBLEM
+        APPROVAL
+        ANNUAL_REVIEW
+        BILLING_ISSUE
+        INVOICE_DRAFT
+        ASSIGNED_TASK
+    }
+
+!if ($VIEW == "all")
+}
+!endif
+
+' ============================================================================
+' V5: POLICIES, AUTOMATION, AUDIT AND BACKUPS
+' ============================================================================
+!if ($VIEW == "all")
+package "V5: Policies, Automation, Audit and Backups" {
+!endif
+    class BillingPolicy <<entity>> $operations {
+        - version: Integer
+        - effectiveFrom: Date
+        - changeReason: String
+        - status: PolicyStatus
+        - defaultPaymentDays: Integer
+        - reminderDaysAfterIssue: Integer
+        - overdueReminderIntervalDays: Integer
+        - authorisedEmailDomain: String
+        - maxFailedLogins: Integer
+        - loginLockMinutes: Integer
+        - issuerTaxData: String
+        - holidays: Set<Date>
+        - selfApprovalThreshold: Money
+        - superAdminApprovalThreshold: Money
+        - oneOffApprovalThreshold: Money
+        - deviationWarningPercent: Decimal
+        - attachmentMaxMegabytes: Integer
+        - attachmentFormats: Set<String>
+        - downloadLinkMinutes: Integer
+        - backgroundThreshold: Integer
+        - backupIntervalHours: Integer
+        + isAuthorisedDomain(email: String): Boolean
+        + validate(): ValidationResult
+        + activate(effectiveFrom: Date, reason: String): void
+        + requiredApproverRole(type: ApprovalType, amount: Money): Role
+        + nextWorkingDay(date: Date): Date
+        + dueJobs(now: DateTime): List<JobType>
+    }
+
+    class AutomationRun <<entity>> $operations $invoicing $collections #FFF3C9 {
+        - job: JobType
+        - startedAt: DateTime
+        - itemsProcessed: Integer
+        - failures: Integer
+        - finishedAt: DateTime [0..1]
+        - status: RunStatus
+        + {static} open(job: JobType, now: DateTime): AutomationRun
+        + recordItem(reference: String, stage: String, outcome: ItemOutcome, reason: String [0..1]): void
+        + missingItems(): List<AutomationItem>
+        + finish(now: DateTime): void
+    }
+
+    class AutomationItem <<entity>> $operations {
+        - reference: String
+        - stage: String
+        - outcome: ItemOutcome
+        - reason: String [0..1]
+        + needsRetry(): Boolean
+    }
+
+    class AuditEntry <<entity>> $operations {
+        - action: String {readOnly}
+        - target: String {readOnly}
+        - occurredAt: DateTime {readOnly}
+        - actorLabel: String {readOnly}
+        - outcome: String {readOnly}
+        + {static} record(actorLabel: String, action: String, target: String, outcome: String): AuditEntry
+    }
+
+    class ReportOutput <<entity>> $operations {
+        - type: ReportType
+        - filters: ReportFilters
+        - generatedAt: DateTime
+        - version: Integer [0..1]
+        - status: ReportStatus
+        - documentRef: DocumentRef [0..1]
+        - retainedUntil: Date
+        + markFailed(stage: String): void
+        + isDownloadable(now: DateTime): Boolean
+    }
+
+    class SummarySchedule <<entity>> $operations {
+        - frequency: SummaryFrequency
+        - nextOccurrence: DateTime
+        - active: Boolean
+        + authorisedRecipients(): List<User>
+        + isDue(now: DateTime): Boolean
+    }
+
+    class Backup <<entity>> $operations {
+        - createdAt: DateTime
+        - scope: String
+        - status: BackupStatus
+        - archiveRef: DocumentRef [0..1]
+        - failedStage: String [0..1]
+        + recordValidation(valid: Boolean): void
+        + isRestorable(): Boolean
+    }
+
+    class RecoveryExecution <<entity>> $operations {
+        - target: String
+        - confirmedAt: DateTime
+        - finishedAt: DateTime [0..1]
+        - status: RecoveryStatus
+        - failedStage: String [0..1]
+        + recordValidation(stage: String, passed: Boolean): void
+        + complete(now: DateTime): void
+        + withinRecoveryTarget(): Boolean
+    }
+
+    class ReportFilters <<value>> $operations {
+        - periodKind: PeriodKind
+        - from: Date
+        - to: Date
+        - customer: Customer [0..1]
+        - manager: User [0..1]
+        - country: CountryCode [0..1]
+        - sector: String [0..1]
+        - status: InvoiceStatus [0..1]
+        - type: InvoiceType [0..1]
+        - currency: CurrencyCode [0..1]
+    }
+
+    class FinancialIndicators <<value>> $operations {
+        - invoiced: List<Money>
+        - collected: List<Money>
+        - outstanding: List<Money>
+        - overdue: List<Money>
+        - averageCollectionDays: Decimal
+        - expectedRecurringRevenue: List<Money>
+        - nextMonthForecast: List<Money>
+    }
+
+    class HealthSummary <<value>> $operations {
+        - lastRecurringGeneration: DateTime [0..1]
+        - pendingDispatches: Integer
+        - recentIntegrationFailures: List<String>
+        - lastSuccessfulBackup: DateTime [0..1]
+    }
+
+    enum PolicyStatus $operations {
+        INACTIVE
+        ACTIVE
+    }
+
+    enum JobType $operations {
+        MONTHLY_INVOICING
+        PAYMENT_REMINDERS
+        PAYMENT_QUERY
+        BACKUP
+        ANNUAL_REVIEW_TASKS
+        FINANCIAL_SUMMARY
+        DAILY_DIGEST
+        ALERT_EVALUATION
+    }
+
+    enum RunStatus $operations {
+        PENDING
+        PROCESSING
+        COMPLETED
+        COMPLETED_WITH_ERRORS
+    }
+
+    enum ItemOutcome $operations {
+        CREATED
+        SKIPPED
+        FAILED
+    }
+
+    enum ReportType $operations {
+        CSV_EXPORT
+        PDF_REPORT
+        ACCOUNTING_PACKAGE
+    }
+
+    enum ReportStatus $operations {
+        PROCESSING
+        COMPLETED
+        FAILED
+        EXPIRED
+    }
+
+    enum SummaryFrequency $operations {
+        WEEKLY
+        MONTHLY
+    }
+
+    enum BackupStatus $operations {
+        IN_PROGRESS
+        VALID
+        INVALID
+        FAILED
+    }
+
+    enum RecoveryStatus $operations {
+        IN_PROGRESS
+        INCOMPLETE
+        COMPLETED
+    }
+
+!if ($VIEW == "all")
+}
+!endif
+
+' ============================================================================
+' V6: APPLICATION LAYER
+' ============================================================================
+!if ($VIEW == "all")
+package "V6: Application Layer" {
 !endif
     class AccessController <<control>> $application {
         ' UC-01, UC-03
@@ -61,7 +1141,7 @@ package "Application" {
         + delegateCustomers(ctx: ExecutionContext, from: User, to: User, startDate: Date, endDate: Date): Delegation
     }
 
-    class CustomerSubscriptionController <<control>> $core $application {
+    class CustomerSubscriptionController <<control>> $application {
         ' UC-02, UC-04, UC-10
         + searchCustomers(ctx: ExecutionContext, query: String): List<Customer>
         + previewCustomerChange(ctx: ExecutionContext, customer: Customer, data: CustomerData): Preview
@@ -81,7 +1161,7 @@ package "Application" {
         + confirmCancellation(ctx: ExecutionContext, cancellation: Cancellation, effectiveDate: Date): Cancellation
     }
 
-    class InvoicingController <<control>> $core $application {
+    class InvoicingController <<control>> $application {
         ' UC-05 preparation
         + offerDraftDefaults(ctx: ExecutionContext, customer: Customer, type: InvoiceType): InvoiceProposal
         + prepareDraft(ctx: ExecutionContext, proposal: InvoiceProposal): Invoice
@@ -104,7 +1184,7 @@ package "Application" {
         + correctInvoice(ctx: ExecutionContext, original: Invoice, reason: String, proposal: InvoiceProposal): Invoice
     }
 
-    class CollectionsController <<control>> $core $application {
+    class CollectionsController <<control>> $application {
         ' UC-07
         + synchronizePayments(ctx: ExecutionContext): AutomationRun
         + receivePaymentNotification(rawEvent: String): Payment
@@ -123,7 +1203,7 @@ package "Application" {
         + resolveIssue(ctx: ExecutionContext, issue: BillingIssue, resolution: String): BillingIssue
     }
 
-    class ApprovalController <<control>> $core $application {
+    class ApprovalController <<control>> $application {
         ' UC-17
         + requestApproval(ctx: ExecutionContext, type: ApprovalType, subject: ApprovalSubject): ApprovalRequest
         + listPending(ctx: ExecutionContext): List<ApprovalRequest>
@@ -184,7 +1264,7 @@ package "Application" {
         + confirmRestore(ctx: ExecutionContext, backup: Backup, target: String): RecoveryExecution
     }
 
-    class Scheduler <<control>> $core $application {
+    class Scheduler <<control>> $application {
         + onTick(now: DateTime): void
         + resumeInterruptedJobs(now: DateTime): void
         - systemContext(job: JobType): ExecutionContext
@@ -197,664 +1277,121 @@ package "Application" {
         + authorize(capability: Capability, customer: Customer [0..1]): void
         + isSystem(): Boolean
     }
-!if ($VIEW == "all" || $VIEW == "core")
+
+    class SystemTimer <<infrastructure>> $application {
+        - tickSeconds: Integer
+        + start(): void
+        + stop(): void
+    }
+
+    class ValidationResult <<value>> $application {
+        - valid: Boolean
+        - messages: List<String>
+    }
+
+    class Preview <<value>> $application {
+        - summary: String
+        - warnings: List<String>
+        - financialImpact: Money [0..1]
+        - version: Integer
+    }
+
+!if ($VIEW == "all")
 }
 !endif
 
 ' ============================================================================
-' DOMAIN LAYER: customers and subscriptions
+' V7: PORTS AND ADAPTERS
 ' ============================================================================
 !if ($VIEW == "all")
-package "Domain: customers and subscriptions" {
-!elseif ($VIEW == "core")
-package "Domain entities" {
+package "V7: Ports and Adapters" {
 !endif
-    class Customer <<entity>> $core $customers $invoicing #FFF3C9 {
-        - tradingName: String
-        - legalName: String
-        - taxId: String
-        - taxAddress: String
-        - country: CountryCode
-        - workingCurrency: CurrencyCode
-        - status: CustomerStatus
-        - businessArea: String [0..1]
-        - tags: Set<String>
-        - version: Integer
-        + validateForInvoicing(): ValidationResult
-        + validateData(data: CustomerData): ValidationResult
-        + applyChange(data: CustomerData, expectedVersion: Integer): void
-        + changeStatus(status: CustomerStatus): void
-        + deactivate(): void
-        + reactivate(): void
-        + assignResponsible(user: User): void
-        + billingContacts(): List<Contact>
-        + calculateObligations(invoices: List<Invoice>, now: DateTime): DebtSnapshot
-        + scopeCustomer(): Customer
-        + scopeInvoice(): Invoice [0..1]
-    }
-
-    class Contact <<entity>> $core $customers $invoicing #FFF3C9 {
-        - name: String
-        - email: String
-        - phone: String [0..1]
-        - whatsAppConsent: Boolean
-        - preferredLanguage: LanguageCode
-        - active: Boolean
-        + canReceive(channel: Channel): Boolean
-        + deactivate(): void
-    }
-
-    class CustomerContact <<entity>> $customers {
-        - role: ContactRole
-        + isBillingRecipient(): Boolean
-    }
-
-    class CustomerImport <<entity>> $customers {
-        - fileName: String
-        - importedAt: DateTime
-        - createdRows: Integer
-        - updatedRows: Integer
-        - rejectedRows: Integer
-        - rowOutcomes: List<String>
-        + previewRows(file: DocumentContent, columnMapping: String): void
-        + applyValidRows(): List<Customer>
-    }
-
-    class Subscription <<entity>> $core $customers #FFF3C9 {
-        - startDate: Date
-        - billingStartDate: Date
-        - status: SubscriptionStatus
-        - agreedRate: Money
-        - paymentTermDays: Integer
-        - prorationRequested: Boolean
-        + validateActivation(customer: Customer): ValidationResult
-        + previewProration(policy: BillingPolicy): Money
-        + activate(effectiveDate: Date): void
-        + pause(reason: String, startDate: Date, reactivationDate: Date [0..1]): SubscriptionPause
-        + reactivate(date: Date): void
-        + isBillableIn(period: YearMonth): Boolean
-        + buildRecurringProposal(period: YearMonth): InvoiceProposal
-        + buildProratedProposal(policy: BillingPolicy): InvoiceProposal
-        + applyApprovedRate(rate: Money, effectiveDate: Date): void
-        + stopBillingFrom(effectiveDate: Date): void
-    }
-
-    class SubscriptionPause <<entity>> $customers {
-        - reason: String
-        - startDate: Date
-        - reactivationDate: Date [0..1]
-        + covers(date: Date): Boolean
-    }
-
-    class CommercialException <<entity>> $customers $governance {
-        - type: ExceptionType
-        - value: Decimal
-        - startDate: Date
-        - endDate: Date
-        - status: ExceptionStatus
-        - proposalVersion: Integer
-        + isActiveOn(date: Date): Boolean
-        + activate(approval: ApprovalRequest): void
-        + currentProposal(): ProposalSnapshot
-    }
-
-    class RateTier <<entity>> $customers #FFF3C9 {
-        - minAnnualRevenue: Money
-        - maxAnnualRevenue: Money
-        - monthlyPrice: Money
-        + covers(annualRevenue: Money): Boolean
-    }
-
-    class AnnualReview <<entity>> $core $customers $governance #FFF3C9 {
-        - year: Integer
-        - annualRevenue: Money [0..1]
-        - revenueSource: RevenueSource [0..1]
-        - revenueDate: Date [0..1]
-        - status: ReviewStatus
-        - effectiveDate: Date [0..1]
-        - previousPrice: Money
-        - newPrice: Money [0..1]
-        - proposalVersion: Integer
-        + recordRevenue(annualRevenue: Money, source: RevenueSource, sourceDate: Date): void
-        + proposeTier(tiers: List<RateTier>): RateTier
-        + applyDecision(approval: ApprovalRequest): void
-        + correctEvidence(annualRevenue: Money, reason: String): void
-        + currentProposal(): ProposalSnapshot
-    }
-
-    class Cancellation <<entity>> $core $customers #FFF3C9 {
-        - requestDate: Date
-        - effectiveDate: Date
-        - reason: String
-        - origin: CancellationOrigin
-        - status: CancellationStatus
-        + confirm(effectiveDate: Date): void
-        + reject(reason: String): void
-    }
-!if ($VIEW == "all" || $VIEW == "core")
-}
-!endif
-
-' ============================================================================
-' DOMAIN LAYER: invoicing and collection
-' ============================================================================
-!if ($VIEW == "all")
-package "Domain: invoicing and collection" {
-!elseif ($VIEW == "core")
-package "Domain entities" {
-!endif
-    class Invoice <<entity>> $core $customers $invoicing $governance #FFF3C9 {
-        - type: InvoiceType
-        - number: String [0..1]
-        - status: InvoiceStatus
-        - dueDate: Date
-        - total: Money
-        - currency: CurrencyCode
-        - issueDate: Date [0..1]
-        - billingPeriod: YearMonth [0..1]
-        - documentStage: DocumentStage
-        - draftVersion: Integer
-        - followUpPaused: Boolean
-        - followUpReason: String [0..1]
-        - reviewDate: Date [0..1]
-        + {static} createDraft(proposal: InvoiceProposal): Invoice
-        + addLine(line: InvoiceLine): void
-        + removeLine(line: InvoiceLine): void
-        + applyDraftEdit(proposal: InvoiceProposal, expectedVersion: Integer): void
-        + recalculateTotal(): Money
-        + calculateDueDate(paymentTermDays: Integer): Date
-        + validateForIssuance(): ValidationResult
-        + deviationWarning(policy: BillingPolicy, recent: List<Invoice>): String [0..1]
-        + isCurrentDraft(draftVersion: Integer): Boolean
-        + isIssued(): Boolean
-        + requiresApproval(policy: BillingPolicy): Boolean
-        + hasCurrentApproval(): Boolean
-        + currentProposal(): ProposalSnapshot
-        + issue(series: InvoiceSeries, issuedAt: DateTime): IssuedSnapshot
-        + attachOriginalDocument(document: InvoiceDocument): void
-        + eligibleRecipients(channel: Channel): List<Contact>
-        + isNotified(): Boolean
-        + createCorrection(reason: String, proposal: InvoiceProposal): Invoice
-        + linkCorrection(correction: Invoice): void
-        + isCorrective(): Boolean
-        + adjustedTotal(): Money
-        + allocatedAmount(): Money
-        + outstandingBalance(): Money
-        + excessAmount(): Money
-        + refreshPaymentStatus(now: DateTime): void
-        + pauseFollowUp(reason: String, reviewDate: Date): void
-        + resumeFollowUp(): void
-        + markUncollectible(reason: String, approval: ApprovalRequest): void
-        + scopeCustomer(): Customer
-        + scopeInvoice(): Invoice [0..1]
-    }
-
-    class InvoiceLine <<entity>> $core $invoicing #FFF3C9 {
-        - description: String
-        - quantity: Decimal
-        - unitPrice: Money
-        - discount: Decimal [0..1]
-        + taxableBase(): Money
-        + taxAmount(): Money
-    }
-
-    class IssuedSnapshot <<value>> $core $invoicing {
-        - issuerTaxData: String {readOnly}
-        - customerTaxData: String {readOnly}
-        - lineData: String {readOnly}
-        - taxableBase: Money {readOnly}
-        - taxAmount: Money {readOnly}
-        - total: Money {readOnly}
-        - issuedAt: DateTime {readOnly}
-    }
-
-    class InvoiceDocument <<entity>> $invoicing {
-        - documentRef: DocumentRef {readOnly}
-        - generatedAt: DateTime {readOnly}
-        - fileName: String {readOnly}
-    }
-
-    class InvoiceSeries <<entity>> $invoicing {
-        - code: String
-        - lastNumber: Integer
-        - active: Boolean
-        + nextNumber(): String
-    }
-
-    class Concept <<entity>> $invoicing $customers #FFF3C9 {
-        - name: String
-        - defaultPrice: Money
-        - active: Boolean
-        + toLine(quantity: Decimal): InvoiceLine
-    }
-
-    class Tax <<entity>> $invoicing {
-        - name: String
-        - rate: Decimal
-        - active: Boolean
-        + applyTo(base: Money): Money
-    }
-
-    class DeliveryAttempt <<entity>> $core $invoicing {
-        - channel: Channel
-        - requestedAt: DateTime
-        - status: DeliveryStatus
-        - idempotencyKey: String
-        - templateVersion: Integer
-        - providerMessageRef: String [0..1]
-        - failureReason: String [0..1]
-        - processedEventIds: Set<String>
-        + {static} queue(channel: Channel, recipients: List<Contact>, template: MessageTemplate): DeliveryAttempt
-        + recordDispatch(receipt: DispatchReceipt): void
-        + matches(evidence: DeliveryEvidence): Boolean
-        + recordObservedResult(evidence: DeliveryEvidence): void
-    }
-
-    class MessageTemplate <<entity>> $invoicing $governance {
-        - type: TemplateType
-        - language: LanguageCode
-        - version: Integer
-        - subject: String
-        - body: String
-        - effectiveFrom: Date
-        + missingVariables(): List<String>
-        + render(variables: Map<String, String>): OutboundMessage
-    }
-
-    class Payment <<entity>> $core $invoicing #FFF3C9 {
-        - amount: Money
-        - date: Date
-        - reference: String
-        - source: PaymentSource
-        - providerTransactionId: String
-        - processedEventIds: Set<String>
-        - description: String [0..1]
-        - evidence: String {readOnly}
-        - status: PaymentStatus
-        - discrepancy: Money [0..1]
-        + {static} fromEvidence(evidence: TransactionEvidence): Payment
-        + matchesExactly(invoice: Invoice): Boolean
-        + allocateTo(invoice: Invoice, amount: Money, automatic: Boolean, reason: String [0..1], allocatedBy: User [0..1]): Reconciliation
-        + unallocatedAmount(): Money
-        + recordDiscrepancy(difference: Money): void
-    }
-
-    class Reconciliation <<entity>> $core $invoicing #FFF3C9 {
-        - allocatedAmount: Money
-        - reconciledAt: DateTime
-        - automatic: Boolean
-        - evidence: String {readOnly}
-        - reason: String [0..1]
-        - reversed: Boolean
-        - reversalReason: String [0..1]
-        - reversedAt: DateTime [0..1]
-        + reverse(reason: String, reversedBy: User): void
-        + isActive(): Boolean
-    }
-
-    class Reminder <<entity>> $core $invoicing #FFF3C9 {
-        - type: ReminderType
-        - sentAt: DateTime [0..1]
-        - scheduledDate: Date
-        - occurrenceKey: String
-        - status: ReminderStatus
-        + isDue(now: DateTime): Boolean
-        + moveToWorkingDay(policy: BillingPolicy): void
-        + prepareMessage(template: MessageTemplate): OutboundMessage
-        + scheduleNext(policy: BillingPolicy): Reminder [0..1]
-        + suppress(reason: String): void
-    }
-
-    class BillingIssue <<entity>> $core $invoicing #FFF3C9 {
-        - type: IssueType
-        - status: IssueStatus
-        - description: String
-        - priority: Priority
-        - resolution: String [0..1]
-        - closedAt: DateTime [0..1]
-        + close(resolution: String): void
-        + scopeCustomer(): Customer
-        + scopeInvoice(): Invoice [0..1]
-    }
-
-    interface AnnotationTarget $core $invoicing {
-        + scopeCustomer(): Customer
-        + scopeInvoice(): Invoice [0..1]
-    }
-
-    class Comment <<entity>> $core $invoicing $governance {
-        - text: String
-        - restricted: Boolean
-        - createdAt: DateTime
-        + {static} create(target: AnnotationTarget, author: User, text: String, restricted: Boolean, mentioned: List<User>): Comment
-        + isVisibleTo(user: User): Boolean
-        + notifiableMentions(): List<User>
-    }
-
-    class Attachment <<entity>> $core $invoicing $governance {
-        - documentType: String
-        - description: String
-        - documentRef: DocumentRef
-        - uploadedAt: DateTime
-        + {static} checkLimits(file: DocumentContent, policy: BillingPolicy): ValidationResult
-        + {static} create(target: AnnotationTarget, uploadedBy: User, documentType: String, description: String, documentRef: DocumentRef): Attachment
-        + createDownloadLink(now: DateTime, policy: BillingPolicy): DownloadLink
-    }
-
-    class AccountingPeriod <<entity>> $invoicing $governance {
-        - startDate: Date
-        - endDate: Date
-        - kind: PeriodKind
-        - status: PeriodStatus
-        - reason: String [0..1]
-        + close(reason: String): void
-        + reopen(reason: String): void
-        + allowsFinancialChange(hasExceptionalAuthority: Boolean): Boolean
-        + blockingExceptions(): List<String>
-    }
-!if ($VIEW == "all" || $VIEW == "core")
-}
-!endif
-
-' ============================================================================
-' DOMAIN LAYER: governance and automation
-' ============================================================================
-!if ($VIEW == "all")
-package "Domain: governance and automation" {
-!elseif ($VIEW == "core")
-package "Domain entities" {
-!endif
-    class User <<entity>> $core $customers $governance #FFF3C9 {
-        - corporateEmail: String
-        - role: Role
-        - capabilities: Set<Capability>
-        - passwordHash: String
-        - active: Boolean
-        - verified: Boolean
-        - failedAttempts: Integer
-        - lockedUntil: DateTime [0..1]
-        - savedViews: List<SavedView>
-        - favouriteCustomers: Set<Customer>
-        - recentCustomers: List<Customer> [0..10]
-        - notificationPreferences: List<NotificationPreference>
-        + saveView(view: SavedView): void
-        + setFavourite(customer: Customer, favourite: Boolean): void
-        + recordOpened(customer: Customer): void
-        + setNotificationPreference(eventType: NotificationEvent, channel: NotificationChannel): void
-        + channelFor(eventType: NotificationEvent): NotificationChannel
-        + isAdministrator(): Boolean
-        + canLogin(now: DateTime): Boolean
-        + verifyPassword(password: String, hasher: PasswordHasher): Boolean
-        + registerFailedAttempt(policy: BillingPolicy): void
-        + openSession(now: DateTime): Session
-        + hasCapability(capability: Capability): Boolean
-        + canAccess(customer: Customer): Boolean
-        + changeRole(role: Role): void
-        + deactivate(): void
-    }
-
-    class Session <<entity>> $governance {
-        - startedAt: DateTime
-        - lastActivityAt: DateTime
-        - invalidated: Boolean
-        + isValid(now: DateTime, policy: BillingPolicy): Boolean
-        + invalidate(): void
-    }
-
-    class Delegation <<entity>> $governance {
-        - startDate: Date
-        - endDate: Date
-        + isActiveOn(date: Date): Boolean
-    }
-
-    class ApiClient <<entity>> $governance {
-        - name: String
-        - credentialHash: String
-        - scopes: Set<String>
-        - callsPerMinute: Integer
-        - active: Boolean
-        + authenticate(credential: String, hasher: PasswordHasher): Boolean
-        + allows(scope: String): Boolean
-        + withinCallLimit(now: DateTime): Boolean
-    }
-
-    interface ApprovalSubject $governance {
-        + currentProposal(): ProposalSnapshot
-    }
-
-    class ApprovalRequest <<entity>> $core $governance #FFF3C9 {
-        - type: ApprovalType
-        - status: ApprovalStatus
-        - reason: String
-        - decisionComment: String [0..1]
-        - decidedAt: DateTime [0..1]
-        + isProposalCurrent(subject: ApprovalSubject, proposalVersion: Integer): Boolean
-        + canBeDecidedBy(approver: User, policy: BillingPolicy): Boolean
-        + approve(approver: User, comment: String): void
-        + reject(approver: User, comment: String): void
-        + reassign(substitute: User, reason: String): void
-    }
-
-    class ProposalSnapshot <<value>> $core $governance {
-        - version: Integer {readOnly}
-        - operation: String {readOnly}
-        - values: String {readOnly}
-        - financialImpact: Money [0..1] {readOnly}
-        - capturedAt: DateTime {readOnly}
-    }
-
-    class WorkTask <<entity>> $governance {
-        - type: TaskType
-        - dueDate: Date [0..1]
-        - status: TaskStatus
-        - description: String
-        + reassignTo(user: User): void
-        + complete(): void
-    }
-
-    class Notification <<entity>> $governance {
-        - eventType: NotificationEvent
-        - priority: Priority
-        - read: Boolean
-        - handled: Boolean
-        - createdAt: DateTime
-        + {static} create(recipient: User, eventType: NotificationEvent, priority: Priority): Notification
-        + markRead(): void
-        + markHandled(): void
-    }
-
-    class AlertRule <<entity>> $governance {
-        - condition: AlertCondition
-        - threshold: Decimal
-        - currency: CurrencyCode [0..1]
-        - active: Boolean
-        + validate(): ValidationResult
-        + matches(invoice: Invoice, now: DateTime): Boolean
-        + matchesCustomer(customer: Customer, debt: DebtSnapshot, now: DateTime): Boolean
-    }
-
-    class AuditEntry <<entity>> $governance {
-        - action: String {readOnly}
-        - target: String {readOnly}
-        - occurredAt: DateTime {readOnly}
-        - actorLabel: String {readOnly}
-        - outcome: String {readOnly}
-        + {static} record(actorLabel: String, action: String, target: String, outcome: String): AuditEntry
-    }
-
-    class BillingPolicy <<entity>> $governance {
-        - version: Integer
-        - effectiveFrom: Date
-        - changeReason: String
-        - status: PolicyStatus
-        - defaultPaymentDays: Integer
-        - reminderDaysAfterIssue: Integer
-        - overdueReminderIntervalDays: Integer
-        - authorisedEmailDomain: String
-        - maxFailedLogins: Integer
-        - loginLockMinutes: Integer
-        - issuerTaxData: String
-        - holidays: Set<Date>
-        - selfApprovalThreshold: Money
-        - superAdminApprovalThreshold: Money
-        - oneOffApprovalThreshold: Money
-        - deviationWarningPercent: Decimal
-        - attachmentMaxMegabytes: Integer
-        - attachmentFormats: Set<String>
-        - downloadLinkMinutes: Integer
-        - backgroundThreshold: Integer
-        - backupIntervalHours: Integer
-        + isAuthorisedDomain(email: String): Boolean
-        + validate(): ValidationResult
-        + activate(effectiveFrom: Date, reason: String): void
-        + requiredApproverRole(type: ApprovalType, amount: Money): Role
-        + nextWorkingDay(date: Date): Date
-        + dueJobs(now: DateTime): List<JobType>
-    }
-
-    class AutomationRun <<entity>> $core $governance #FFF3C9 {
-        - job: JobType
-        - startedAt: DateTime
-        - itemsProcessed: Integer
-        - failures: Integer
-        - finishedAt: DateTime [0..1]
-        - status: RunStatus
-        + {static} open(job: JobType, now: DateTime): AutomationRun
-        + recordItem(reference: String, stage: String, outcome: ItemOutcome, reason: String [0..1]): void
-        + missingItems(): List<AutomationItem>
-        + finish(now: DateTime): void
-    }
-
-    class AutomationItem <<entity>> $governance {
-        - reference: String
-        - stage: String
-        - outcome: ItemOutcome
-        - reason: String [0..1]
-    }
-
-    class ReportOutput <<entity>> $governance {
-        - type: ReportType
-        - filters: ReportFilters
-        - generatedAt: DateTime
-        - version: Integer [0..1]
-        - status: ReportStatus
-        - documentRef: DocumentRef [0..1]
-        - retainedUntil: Date
-        + markFailed(stage: String): void
-        + isDownloadable(now: DateTime): Boolean
-    }
-
-    class SummarySchedule <<entity>> $governance {
-        - frequency: SummaryFrequency
-        - nextOccurrence: DateTime
-        - active: Boolean
-        + authorisedRecipients(): List<User>
-        + isDue(now: DateTime): Boolean
-    }
-
-    class Backup <<entity>> $governance {
-        - createdAt: DateTime
-        - scope: String
-        - status: BackupStatus
-        - archiveRef: DocumentRef [0..1]
-        - failedStage: String [0..1]
-        + recordValidation(valid: Boolean): void
-        + isRestorable(): Boolean
-    }
-
-    class RecoveryExecution <<entity>> $governance {
-        - target: String
-        - confirmedAt: DateTime
-        - finishedAt: DateTime [0..1]
-        - status: RecoveryStatus
-        - failedStage: String [0..1]
-        + recordValidation(stage: String, passed: Boolean): void
-        + complete(now: DateTime): void
-        + withinRecoveryTarget(): Boolean
-    }
-!if ($VIEW == "all" || $VIEW == "core")
-}
-!endif
-
-' ============================================================================
-' DOMAIN LAYER: ports declared by the domain, implemented by infrastructure
-' ============================================================================
-!if ($VIEW == "all" || $VIEW == "core")
-package "Domain: ports" {
-!endif
-    interface PaymentGateway <<port>> $core $application {
+    interface PaymentGateway <<port>> $ports $application {
         + queryTransactions(since: DateTime): List<TransactionEvidence>
         + verifyNotification(rawEvent: String): TransactionEvidence
     }
-    interface CommunicationService <<port>> $core $application {
+
+    interface CommunicationService <<port>> $ports $application {
         + send(message: OutboundMessage, recipients: List<Contact>, channel: Channel): DispatchReceipt
         + verifyDeliveryReport(channel: Channel, rawReport: String): DeliveryEvidence [0..1]
         + queryStatus(channel: Channel, providerMessageRef: String): DeliveryEvidence [0..1]
     }
-    interface DocumentStorage <<port>> $core $application {
+
+    interface DocumentStorage <<port>> $ports $application {
         + store(content: DocumentContent): DocumentRef
         + retrieve(ref: DocumentRef): DocumentContent
         + exists(ref: DocumentRef): Boolean
     }
-    interface PdfRenderer <<port>> $core $application {
+
+    interface PdfRenderer <<port>> $ports $application {
         + renderInvoice(snapshot: IssuedSnapshot, number: String): DocumentContent
         + renderReport(output: ReportOutput): DocumentContent
     }
-    interface PasswordHasher <<port>> $application {
+
+    interface PasswordHasher <<port>> $ports $application {
         + hash(secret: String): String
         + matches(secret: String, hash: String): Boolean
     }
-    interface AnnualRevenueProvider <<port>> $application {
+
+    interface AnnualRevenueProvider <<port>> $ports $application {
         + fetchAnnualRevenue(customer: Customer, year: Integer): Money [0..1]
     }
-    interface BackupEngine <<port>> $application {
+
+    interface BackupEngine <<port>> $ports $application {
         + createArchive(scope: String): DocumentRef
         + verifyArchive(ref: DocumentRef): Boolean
         + restoreArchive(ref: DocumentRef, target: String): void
     }
 
-    interface CustomerRepository <<port>> $application {
+    interface CustomerRepository <<port>> $ports $application {
         + search(query: String, user: User): List<Customer>
         + findByTaxId(taxId: String): List<Customer>
         + findByReference(reference: String): Customer [0..1]
         + save(customer: Customer): Customer
     }
-    interface SubscriptionRepository <<port>> $application {
+
+    interface SubscriptionRepository <<port>> $ports $application {
         + findBillable(period: YearMonth): List<Subscription>
         + findDueForReview(year: Integer): List<Subscription>
         + save(subscription: Subscription): Subscription
     }
-    interface InvoiceRepository <<port>> $core $application {
+
+    interface InvoiceRepository <<port>> $ports $application {
         + findOpenByReference(reference: String): List<Invoice>
         + findForSubscriptionPeriod(subscription: Subscription, period: YearMonth): Invoice [0..1]
         + findOutstanding(customer: Customer): List<Invoice>
         + findDueForFollowUp(now: DateTime): List<Reminder>
-        + findAttemptByProviderRef(providerMessageRef: String): DeliveryAttempt [0..1]
+        + findByDeliveryProviderRef(providerMessageRef: String): Invoice [0..1]
         + findMatching(filters: ReportFilters): List<Invoice>
         + save(invoice: Invoice): Invoice
     }
-    interface PaymentRepository <<port>> $application {
+
+    interface PaymentRepository <<port>> $ports $application {
         + findByProviderTransaction(providerTransactionId: String): Payment [0..1]
         + isEventProcessed(eventId: String): Boolean
         + save(payment: Payment): Payment
     }
-    interface ApprovalRepository <<port>> $application {
+
+    interface ApprovalRepository <<port>> $ports $application {
         + findPendingFor(approver: User): List<ApprovalRequest>
         + save(request: ApprovalRequest): ApprovalRequest
     }
-    interface UserRepository <<port>> $application {
+
+    interface UserRepository <<port>> $ports $application {
         + findByEmail(corporateEmail: String): User [0..1]
         + findApiClient(credential: String): ApiClient [0..1]
         + save(user: User): User
     }
-    interface IssueRepository <<port>> $application {
+
+    interface IssueRepository <<port>> $ports $application {
         + save(issue: BillingIssue): BillingIssue
         + saveComment(comment: Comment): Comment
         + saveAttachment(attachment: Attachment): Attachment
         + findComments(target: AnnotationTarget, viewer: User): List<Comment>
         + findAttachments(target: AnnotationTarget): List<Attachment>
     }
-    interface WorkRepository <<port>> $application {
+
+    interface WorkRepository <<port>> $ports $application {
         + findWorkFor(user: User): List<WorkItem>
         + searchWork(query: String, filters: SearchFilters, user: User): List<WorkItem>
         + saveTask(task: WorkTask): WorkTask
@@ -862,182 +1399,105 @@ package "Domain: ports" {
         + saveAlertRule(rule: AlertRule): AlertRule
         + findActiveAlertRules(): List<AlertRule>
     }
-    interface AuditRepository <<port>> $application {
+
+    interface AuditRepository <<port>> $ports $application {
         + append(entry: AuditEntry): void
         + search(action: String, from: DateTime, to: DateTime): List<AuditEntry>
     }
-    interface ConfigurationRepository <<port>> $application {
+
+    interface ConfigurationRepository <<port>> $ports $application {
         + currentPolicy(): BillingPolicy
         + savePolicy(policy: BillingPolicy): BillingPolicy
         + activeSeries(type: InvoiceType): InvoiceSeries
         + currentTemplate(type: TemplateType, language: LanguageCode): MessageTemplate
         + saveTemplate(template: MessageTemplate): MessageTemplate
     }
-    interface AccountingPeriodRepository <<port>> $application {
+
+    interface AccountingPeriodRepository <<port>> $ports $application {
         + findCovering(date: Date): AccountingPeriod [0..1]
         + save(period: AccountingPeriod): AccountingPeriod
     }
-    interface ReportRepository <<port>> $application {
+
+    interface ReportRepository <<port>> $ports $application {
         + saveOutput(output: ReportOutput): ReportOutput
         + saveSchedule(schedule: SummarySchedule): SummarySchedule
     }
-    interface AutomationRunRepository <<port>> $application {
+
+    interface AutomationRunRepository <<port>> $ports $application {
         + save(run: AutomationRun): AutomationRun
         + findInterrupted(): List<AutomationRun>
         + latestByJob(): List<AutomationRun>
     }
-    interface BackupRepository <<port>> $application {
+
+    interface BackupRepository <<port>> $ports $application {
         + save(backup: Backup): Backup
         + latestValid(): Backup [0..1]
         + saveRecovery(recovery: RecoveryExecution): RecoveryExecution
     }
-!if ($VIEW == "all" || $VIEW == "core")
-}
-!endif
 
-' ============================================================================
-' INFRASTRUCTURE LAYER: adapters named in PR #64 and the timer that starts jobs
-' ============================================================================
-!if ($VIEW == "all")
-package "Infrastructure" {
-!endif
-    class PaymentProviderAdapter <<infrastructure>> $application
-    class EmailAdapter <<infrastructure>> $application
-    class WhatsAppAdapter <<infrastructure>> $application
-    class DocumentStorageAdapter <<infrastructure>> $application
-    class PdfGeneratorAdapter <<infrastructure>> $application
-    class BackupAdapter <<infrastructure>> $application
-    class PasswordHasherAdapter <<infrastructure>> $application
-    class AnnualRevenueAdapter <<infrastructure>> $application
-    class PersistenceAdapter <<infrastructure>> $application
-    class SystemTimer <<infrastructure>> $application {
-        + start(): void
+    class PaymentProviderAdapter <<infrastructure>> $ports {
+        - baseUrl: String
+        - webhookSecret: String
+        + queryTransactions(since: DateTime): List<TransactionEvidence>
+        + verifyNotification(rawEvent: String): TransactionEvidence
     }
-!if ($VIEW == "all")
-}
-!endif
 
-' ============================================================================
-' SUPPORTING VALUE OBJECTS
-' ============================================================================
-!if ($VIEW == "all" || $VIEW == "core")
-package "Value objects" {
-!endif
-    class Money <<value>> $core $types {
-        - amount: Decimal
-        - currency: CurrencyCode
-        + add(other: Money): Money
-        + subtract(other: Money): Money
-        + isZero(): Boolean
+    class EmailAdapter <<infrastructure>> $ports {
+        - smtpHost: String
+        - sender: String
+        - reportSecret: String
+        + send(message: OutboundMessage, recipients: List<Contact>, channel: Channel): DispatchReceipt
+        + verifyDeliveryReport(channel: Channel, rawReport: String): DeliveryEvidence [0..1]
+        + queryStatus(channel: Channel, providerMessageRef: String): DeliveryEvidence [0..1]
     }
-    class ValidationResult <<value>> $types {
-        - valid: Boolean
-        - messages: List<String>
+
+    class WhatsAppAdapter <<infrastructure>> $ports {
+        - apiBaseUrl: String
+        - reportSecret: String
+        + send(message: OutboundMessage, recipients: List<Contact>, channel: Channel): DispatchReceipt
+        + verifyDeliveryReport(channel: Channel, rawReport: String): DeliveryEvidence [0..1]
+        + queryStatus(channel: Channel, providerMessageRef: String): DeliveryEvidence [0..1]
     }
-    class Preview <<value>> $types {
-        - summary: String
-        - warnings: List<String>
-        - financialImpact: Money [0..1]
-        - version: Integer
+
+    class DocumentStorageAdapter <<infrastructure>> $ports {
+        - rootLocation: String
+        + store(content: DocumentContent): DocumentRef
+        + retrieve(ref: DocumentRef): DocumentContent
+        + exists(ref: DocumentRef): Boolean
     }
-    class InvoiceProposal <<value>> $core $types {
-        - customer: Customer
-        - type: InvoiceType
-        - currency: CurrencyCode
-        - lines: List<InvoiceLine>
-        - paymentTermDays: Integer
-        - billingPeriod: YearMonth [0..1]
-        - origin: Invoice [0..1]
+
+    class PdfGeneratorAdapter <<infrastructure>> $ports {
+        - templateLocation: String
+        + renderInvoice(snapshot: IssuedSnapshot, number: String): DocumentContent
+        + renderReport(output: ReportOutput): DocumentContent
     }
-    class CustomerData <<value>> $types {
-        - tradingName: String
-        - legalName: String
-        - taxId: String
-        - taxAddress: String
-        - country: CountryCode
-        - workingCurrency: CurrencyCode
-        - contacts: List<Contact>
+
+    class BackupAdapter <<infrastructure>> $ports {
+        - archiveLocation: String
+        + createArchive(scope: String): DocumentRef
+        + verifyArchive(ref: DocumentRef): Boolean
+        + restoreArchive(ref: DocumentRef, target: String): void
     }
-    class SubscriptionTerms <<value>> $types {
-        - startDate: Date
-        - agreedRate: Money
-        - concepts: List<Concept>
-        - paymentTermDays: Integer
-        - prorationRequested: Boolean
+
+    class PasswordHasherAdapter <<infrastructure>> $ports {
+        - workFactor: Integer
+        + hash(secret: String): String
+        + matches(secret: String, hash: String): Boolean
     }
-    class DebtSnapshot <<value>> $core $types {
-        - hasObligations: Boolean
-        - outstandingByCurrency: List<Money>
-        - overdueByCurrency: List<Money>
-        - openInvoices: Integer
-        - snapshotAt: DateTime
+
+    class AnnualRevenueAdapter <<infrastructure>> $ports {
+        - sourceLocation: String
+        + fetchAnnualRevenue(customer: Customer, year: Integer): Money [0..1]
     }
-    class WorkItem <<value>> $types {
-        - kind: WorkItemKind
-        - reference: String
-        - summary: String
-        - dueDate: Date [0..1]
+
+    class PersistenceAdapter <<infrastructure>> $ports {
+        - connectionUrl: String
+        + openTransaction(): void
+        + commitTransaction(): void
+        + rollbackTransaction(): void
     }
-    class SearchFilters <<value>> $types {
-        - location: String [0..1]
-        - businessArea: String [0..1]
-        - tags: Set<String>
-        - status: InvoiceStatus [0..1]
-        - type: InvoiceType [0..1]
-        - from: Date [0..1]
-        - to: Date [0..1]
-    }
-    class SavedView <<value>> $types {
-        - name: String
-        - query: String
-        - filters: SearchFilters
-    }
-    class NotificationPreference <<value>> $types {
-        - eventType: NotificationEvent
-        - channel: NotificationChannel
-    }
-    class DownloadLink <<value>> $types {
-        - token: String
-        - documentRef: DocumentRef
-        - expiresAt: DateTime
-        + isValid(now: DateTime): Boolean
-    }
-    class DeliveryEvidence <<value>> $core $types {
-        - eventId: String
-        - channel: Channel
-        - providerMessageRef: String
-        - status: DeliveryStatus
-        - observedAt: DateTime
-        - failureReason: String [0..1]
-    }
-    class ReportFilters <<value>> $types {
-        - periodKind: PeriodKind
-        - from: Date
-        - to: Date
-        - customer: Customer [0..1]
-        - manager: User [0..1]
-        - country: CountryCode [0..1]
-        - sector: String [0..1]
-        - status: InvoiceStatus [0..1]
-        - type: InvoiceType [0..1]
-        - currency: CurrencyCode [0..1]
-    }
-    class FinancialIndicators <<value>> $types {
-        - invoiced: List<Money>
-        - collected: List<Money>
-        - outstanding: List<Money>
-        - overdue: List<Money>
-        - averageCollectionDays: Decimal
-        - expectedRecurringRevenue: List<Money>
-        - nextMonthForecast: List<Money>
-    }
-    class HealthSummary <<value>> $types {
-        - lastRecurringGeneration: DateTime [0..1]
-        - pendingDispatches: Integer
-        - recentIntegrationFailures: List<String>
-        - lastSuccessfulBackup: DateTime [0..1]
-    }
-    class TransactionEvidence <<value>> $core $types {
+
+    class TransactionEvidence <<value>> $ports {
         - eventId: String
         - providerTransactionId: String
         - amount: Money
@@ -1045,420 +1505,176 @@ package "Value objects" {
         - reference: String
         - description: String [0..1]
     }
-    class OutboundMessage <<value>> $types {
+
+    class DeliveryEvidence <<value>> $ports {
+        - eventId: String
+        - channel: Channel
+        - providerMessageRef: String
+        - status: DeliveryStatus
+        - observedAt: DateTime
+        - failureReason: String [0..1]
+    }
+
+    class DispatchReceipt <<value>> $ports {
+        - providerMessageRef: String [0..1]
+        - status: DeliveryStatus
+        - failureReason: String [0..1]
+    }
+
+    class OutboundMessage <<value>> $ports {
         - subject: String
         - body: String
         - language: LanguageCode
         - attachment: DocumentRef [0..1]
     }
-    class DispatchReceipt <<value>> $types {
-        - providerMessageRef: String [0..1]
-        - status: DeliveryStatus
-        - failureReason: String [0..1]
-    }
-    class DocumentContent <<value>> $types {
+
+    class DocumentContent <<value>> $ports {
         - fileName: String
         - mediaType: String
         - bytes: Binary
     }
-    class DocumentRef <<value>> $types {
+
+    class DocumentRef <<value>> $ports {
         - location: String
         - checksum: String
     }
-!if ($VIEW == "all" || $VIEW == "core")
-}
-!endif
 
-' ============================================================================
-' ENUMERATIONS: literals come from the requirements and contracts
-' ============================================================================
-!if ($VIEW == "all")
-package "Enumerations" {
-!endif
-    enum Role $types {
-        OPERATIONAL_USER
-        ADMINISTRATOR
-        SUPER_ADMINISTRATOR
-    }
-    enum Capability $types {
-        MANAGE_CUSTOMERS
-        IMPORT_CUSTOMERS
-        ASSIGN_CUSTOMERS
-        MANAGE_ACCOUNTS
-        MANAGE_SUBSCRIPTIONS
-        DECIDE_ANNUAL_REVIEWS
-        CANCEL_SUBSCRIPTIONS
-        CREATE_INVOICES
-        ISSUE_INVOICES
-        SEND_INVOICES
-        CORRECT_INVOICES
-        RECONCILE_PAYMENTS
-        REVERSE_RECONCILIATIONS
-        MANAGE_ISSUES
-        PAUSE_FOLLOW_UP
-        DECIDE_APPROVALS
-        VIEW_FINANCIAL_REPORTS
-        CLOSE_PERIODS
-        REOPEN_PERIODS
-        CONFIGURE_SYSTEM
-        EDIT_TEMPLATES
-        INSPECT_AUDIT
-        CREATE_BACKUPS
-        RESTORE_BACKUPS
-    }
-    enum CustomerStatus $types {
-        PENDING_ACTIVATION
-        ACTIVE
-        PAUSED
-        CANCELLATION_REQUESTED
-        INACTIVE
-        ADMINISTRATIVELY_BLOCKED
-    }
-    enum ContactRole $types {
-        PURCHASING
-        BILLING_ADMINISTRATION
-        COLLECTIONS
-    }
-    enum SubscriptionStatus $types {
-        PENDING_ACTIVATION
-        ACTIVE
-        PAUSED
-        CANCELLED
-    }
-    enum ExceptionType $types {
-        TIME_LIMITED_DISCOUNT
-        FREE_PERIOD
-        EXTRA_SERVICE
-    }
-    enum ExceptionStatus $types {
-        PROPOSED
-        APPROVED
-        REJECTED
-        EXPIRED
-    }
-    enum RevenueSource $types {
-        MANUAL_ENTRY
-        SIMULATED_SOURCE
-    }
-    enum ReviewStatus $types {
-        PENDING_DATA
-        PROPOSED
-        APPROVED
-        REJECTED
-        ACTIVE
-    }
-    enum CancellationOrigin $types {
-        INTERNAL
-        EXTERNAL_API
-    }
-    enum CancellationStatus $types {
-        PENDING
-        CONFIRMED
-        REJECTED
-    }
-    enum InvoiceType $types {
-        ONE_OFF
-        RECURRING
-        CORRECTIVE
-    }
-    enum InvoiceStatus $types {
-        DRAFT
-        PENDING_APPROVAL
-        ISSUED
-        SENT
-        OVERDUE
-        PAID
-        WITH_DISCREPANCY
-        DISPUTED
-        UNCOLLECTIBLE
-        RECTIFIED
-    }
-    enum DocumentStage $types {
-        NOT_STARTED
-        PDF_PENDING
-        PRESERVATION_PENDING
-        PRESERVED
-    }
-    enum DeliveryStatus $types {
-        QUEUED
-        SENT
-        DELIVERED
-        FAILED
-        RETRIED
-    }
-    enum Channel $types {
-        EMAIL
-        WHATSAPP
-    }
-    enum TemplateType $types {
-        INVOICE_EMAIL
-        REMINDER
-        OTHER_CUSTOMER_MESSAGE
-    }
-    enum PaymentSource $types {
-        PROVIDER_NOTIFICATION
-        PROVIDER_QUERY
-    }
-    enum PaymentStatus $types {
-        PENDING_REVIEW
-        PARTIALLY_ALLOCATED
-        ALLOCATED
-        WITH_DISCREPANCY
-    }
-    enum ReminderType $types {
-        DAY_THREE
-        DUE_DATE
-        OVERDUE
-    }
-    enum ReminderStatus $types {
-        SCHEDULED
-        DISPATCHED
-        SUPPRESSED
-        FAILED
-    }
-    enum IssueType $types {
-        INCORRECT_TAX_ID
-        DISPUTED_AMOUNT
-        EMAIL_NOT_RECEIVED
-        PAYMENT_NOT_LOCATED
-        OTHER
-    }
-    enum IssueStatus $types {
-        OPEN
-        IN_PROGRESS
-        CLOSED
-    }
-    enum Priority $types {
-        LOW
-        MEDIUM
-        HIGH
-    }
-    enum PeriodKind $types {
-        WEEK
-        MONTH
-        QUARTER
-        YEAR
-    }
-    enum PeriodStatus $types {
-        OPEN
-        CLOSED
-        REOPENED
-    }
-    enum ApprovalType $types {
-        MANUAL_AMOUNT_CHANGE
-        EXTRAORDINARY_DISCOUNT
-        UNUSUAL_DUE_DATE
-        HIGH_AMOUNT_ONE_OFF
-        CORRECTIVE_INVOICE
-        WRITE_OFF
-        PRICE_RANGE_CHANGE
-        COMMERCIAL_EXCEPTION
-    }
-    enum ApprovalStatus $types {
-        PENDING
-        APPROVED
-        REJECTED
-    }
-    enum TaskType $types {
-        CANCELLATION_FOLLOW_UP
-        ANNUAL_REVIEW
-        PAUSE_REVIEW
-        OTHER
-    }
-    enum TaskStatus $types {
-        PENDING
-        DONE
-    }
-    enum NotificationEvent $types {
-        INVOICE_PAID
-        FOLLOW_UP_SENT
-        INVOICE_OVERDUE
-        DELIVERY_BOUNCED
-        DISPUTE_OPENED
-        ANNUAL_REVIEW_PENDING
-        APPROVAL_REJECTED
-        MENTION
-        PAUSE_EXPIRING
-        AUTOMATION_FAILURE
-        ALERT_RULE_MATCHED
-    }
-    enum NotificationChannel $types {
-        IN_APP
-        EMAIL
-        DAILY_DIGEST
-    }
-    enum AlertCondition $types {
-        INVOICE_OVERDUE_DAYS
-        OUTSTANDING_BALANCE_ABOVE
-        SENDING_FAILED_TIMES
-    }
-    enum PolicyStatus $types {
-        INACTIVE
-        ACTIVE
-    }
-    enum JobType $types {
-        MONTHLY_INVOICING
-        PAYMENT_REMINDERS
-        PAYMENT_QUERY
-        BACKUP
-        ANNUAL_REVIEW_TASKS
-        FINANCIAL_SUMMARY
-        DAILY_DIGEST
-        ALERT_EVALUATION
-    }
-    enum RunStatus $types {
-        PENDING
-        PROCESSING
-        COMPLETED
-        COMPLETED_WITH_ERRORS
-    }
-    enum ItemOutcome $types {
-        CREATED
-        SKIPPED
-        FAILED
-    }
-    enum ReportType $types {
-        CSV_EXPORT
-        PDF_REPORT
-        ACCOUNTING_PACKAGE
-    }
-    enum ReportStatus $types {
-        PROCESSING
-        COMPLETED
-        FAILED
-        EXPIRED
-    }
-    enum SummaryFrequency $types {
-        WEEKLY
-        MONTHLY
-    }
-    enum BackupStatus $types {
-        IN_PROGRESS
-        VALID
-        INVALID
-        FAILED
-    }
-    enum RecoveryStatus $types {
-        IN_PROGRESS
-        INCOMPLETE
-        COMPLETED
-    }
-    enum WorkItemKind $types {
-        INVOICE_DUE
-        INVOICE_OVERDUE
-        RECONCILIATION
-        DELIVERY_PROBLEM
-        APPROVAL
-        ANNUAL_REVIEW
-        BILLING_ISSUE
-        INVOICE_DRAFT
-        ASSIGNED_TASK
-    }
 !if ($VIEW == "all")
 }
 !endif
 
 ' ============================================================================
-' ASSOCIATIONS FROM THE APPROVED DOMAIN MODEL (same multiplicities)
+' ASSOCIATIONS (unidirectional by default; R1-R4; only B1-B4 bidirectional)
+' Each association is grouped under the home view of its owning/tail class.
+' Multiplicities match domain-model.pu for all 15 domain concepts.
 ' ============================================================================
-User "1" -- "0..*" Customer : is responsible for
-Customer "1..*" -- "0..*" Contact : has
-Customer "1" -- "0..*" Subscription : contracts
-Subscription "0..*" -- "1..*" Concept : bills
-Subscription "1" -- "0..*" AnnualReview : reviewed in
-AnnualReview "0..*" -- "1" RateTier : proposes
-Subscription "0..*" -- "0..1" RateTier : priced by
-Subscription "1" -- "0..1" Cancellation : ended by
-Customer "1" -- "0..*" Invoice : is billed with
-Subscription "0..1" -- "0..*" Invoice : generates
-Invoice "1" *-- "1..*" InvoiceLine : contains
-InvoiceLine "0..*" -- "0..1" Concept : based on
-Invoice "0..1" -- "0..*" Invoice : corrected by
-note on link
-  {a corrective invoice has no corrections
-  of its own: a further change corrects
-  the original (decision 1)}
-end note
-Invoice "1" -- "0..*" Reminder : followed up by
-Invoice "0..1" -- "0..*" BillingIssue : about
-User "1" -- "0..*" ApprovalRequest : requests
-ApprovalRequest "0..*" -- "0..1" User : decided by
-ApprovalRequest "0..*" -- "0..1" Invoice : about
-AutomationRun "0..1" -- "0..*" Invoice : generates
-AutomationRun "0..1" -- "0..*" Reminder : sends
 
-' Refines the domain model's Invoice "0..*" -- "0..*" Payment : settled by
-' Reconciliation carries the allocated amount, its evidence and its reversal.
-Invoice "1" -- "0..*" Reconciliation : settled through
-Reconciliation "0..*" -- "1" Payment : allocates
-
-' ============================================================================
-' SUPPORTING ASSOCIATIONS
-' ============================================================================
+' --- V1: Customers and Subscriptions
 !if ($VIEW == "all" || $VIEW == "customers")
+Customer "0..*" --> "1 responsible" User
+Customer "1..*" --> "0..* contacts" Contact
 (Customer, Contact) .. CustomerContact
+CustomerImport "0..*" --> "1 runBy" User
+CustomerImport ..> Customer : applyValidRows
+Subscription "0..*" --> "1 customer" Customer
+Subscription "0..*" --> "1..* concepts" Concept
+Subscription "0..*" --> "0..1 tier" RateTier
+Subscription "1" *--> "0..* pauses" SubscriptionPause
+Subscription "1" *--> "0..* exceptions" CommercialException
+AnnualReview "0..*" --> "1 subscription" Subscription
+AnnualReview "0..*" --> "1 proposedTier" RateTier
+Cancellation "0..1" --> "1 subscription" Subscription
 !endif
-CustomerImport "0..*" -- "1" User : run by
-CustomerImport "0..1" -- "0..*" Customer : creates or updates
-Subscription "1" *-- "0..*" SubscriptionPause : paused by
-Subscription "1" *-- "0..*" CommercialException : adjusted by
 
-Invoice "1" *-- "0..1" IssuedSnapshot : frozen as
-Invoice "1" *-- "0..1" InvoiceDocument : preserved as
-Invoice "0..*" -- "0..1" InvoiceSeries : numbered in
-InvoiceLine "0..*" -- "1" Tax : taxed with
-Concept "0..*" -- "0..1" Tax : default tax
-Invoice "1" -- "0..*" DeliveryAttempt : sent through
-Reminder "0..1" -- "0..*" DeliveryAttempt : dispatched through
-DeliveryAttempt "0..*" -- "1..*" Contact : sent to
-DeliveryAttempt "0..*" -- "0..1" MessageTemplate : uses
-!if ($VIEW != "core")
-Reconciliation "0..*" -- "0..1" User : allocated by
+' --- V2: Invoicing and Fiscal Records
+!if ($VIEW == "all" || $VIEW == "invoicing")
+Invoice "0..*" --> "1 customer" Customer
+Invoice "0..*" --> "0..1 subscription" Subscription
+Invoice "1" *--> "1..* lines" InvoiceLine
+Invoice "0..1 original" -- "0..* corrections" Invoice
+note on link
+  **Bidirectional (B1):** original sums issued corrections in
+  adjustedTotal(); each correction references its original's
+  number. Only linkCorrection() writes the link.
+  {a corrective invoice has no corrections of its own (decision 1)}
+end note
+Invoice "1" *--> "0..1 issuedSnapshot" IssuedSnapshot
+Invoice "1" *--> "0..1 originalDocument" InvoiceDocument
+Invoice "0..*" --> "0..1 series" InvoiceSeries
+Invoice "0..*" --> "0..1 period" AccountingPeriod
+Invoice "0..*" --> "0..1 generatedBy" AutomationRun
+InvoiceLine "0..*" --> "0..1 concept" Concept
+InvoiceLine "0..*" --> "1 tax" Tax
+Concept "0..*" --> "0..1 defaultTax" Tax
 !endif
-Invoice "0..*" -- "0..1" AccountingPeriod : belongs to
-Customer "1" -- "0..*" BillingIssue : concerns
-!if ($VIEW != "core")
-BillingIssue "0..*" -- "1" User : owned by
-!endif
+
+' --- V3: Delivery, Payments and Issue Follow-Up
+!if ($VIEW == "all" || $VIEW == "collections")
+' Delivery attempts are owned through Invoice (one-way; Option 2): incoming
+' provider reports load the owning Invoice via findByDeliveryProviderRef(),
+' locate the attempt and navigate Invoice --> Customer --> User.
+Invoice "1" --> "0..* deliveries" DeliveryAttempt
+DeliveryAttempt "0..*" --> "1..* recipients" Contact
+DeliveryAttempt "0..*" --> "0..1 template" MessageTemplate
+DeliveryAttempt "0..*" --> "0..1 reminder" Reminder
+Reminder "0..*" --> "1 invoice" Invoice
+Reminder "0..*" --> "0..1 sentBy" AutomationRun
+' Refines the domain model's Invoice "0..*" -- "0..*" Payment : settled by
+Invoice "1 invoice" -- "0..* allocations" Reconciliation
+note on link
+  **Bidirectional (B2):** Invoice.allocatedAmount() and
+  outstandingBalance() sum active allocations;
+  reverseReconciliation() starts from Reconciliation
+  and refreshes its Invoice.
+end note
+Reconciliation "0..* allocations" -- "1 payment" Payment
+note on link
+  **Bidirectional (B3):** Payment.unallocatedAmount() sums
+  allocations; Reconciliation.reverse() frees payment amount.
+  Only allocateTo() creates and reverse() deactivates the link.
+end note
+Reconciliation "0..*" --> "0..1 allocatedBy" User
+Reconciliation "0..*" --> "0..1 reversedBy" User
+BillingIssue "0..*" --> "1 customer" Customer
+BillingIssue "0..*" --> "0..1 invoice" Invoice
+BillingIssue "0..*" --> "1 owner" User
 Customer ..|> AnnotationTarget
 Invoice ..|> AnnotationTarget
 BillingIssue ..|> AnnotationTarget
-Comment "0..*" -- "1" AnnotationTarget : written on
-Attachment "0..*" -- "1" AnnotationTarget : attached to
-!if ($VIEW != "core")
-Comment "0..*" -- "1" User : written by
-Comment "0..*" -- "0..*" User : mentions
-Attachment "0..*" -- "1" User : uploaded by
+Comment "0..*" --> "1 target" AnnotationTarget
+Comment "0..*" --> "1 author" User
+Comment "0..*" --> "0..* mentioned" User
+Attachment "0..*" --> "1 target" AnnotationTarget
+Attachment "0..*" --> "1 uploadedBy" User
 !endif
-AlertRule "0..*" -- "1" User : configured by
 
-User "1" *-- "0..*" Session : opens
-User "1" -- "0..*" Delegation : delegates
-Delegation "0..*" -- "1" User : to
-ApprovalRequest "1" *-- "1" ProposalSnapshot : decides exactly
-ApprovalRequest "0..*" -- "0..1" CommercialException : about
-ApprovalRequest "0..*" -- "0..1" AnnualReview : about
+' --- V4: Access Control, Approvals and Workspace
+!if ($VIEW == "all" || $VIEW == "access")
+User "1" *--> "0..* sessions" Session
+User "1" --> "0..* delegations" Delegation
+Delegation "0..*" --> "1 delegate" User
+User "0..*" --> "0..* favourites" Customer
+User "0..*" --> "0..10 recent" Customer
+ApprovalRequest "0..*" --> "1 requester" User
+ApprovalRequest "0..*" --> "0..1 decidedBy" User
+ApprovalRequest "0..*" --> "0..1 substitute" User
+ApprovalRequest "1" *--> "1 snapshot" ProposalSnapshot
+ApprovalRequest "0..* approvals" -- "0..1 invoice" Invoice
+note on link
+  **Bidirectional (B4):** Invoice.hasCurrentApproval() guards
+  issuance; ApprovalController.decide(request) navigates from
+  the request to its Invoice. Exactly one subject {xor}.
+end note
+ApprovalRequest "0..*" --> "0..1 exception" CommercialException
+ApprovalRequest "0..*" --> "0..1 review" AnnualReview
 Invoice ..|> ApprovalSubject
 CommercialException ..|> ApprovalSubject
 AnnualReview ..|> ApprovalSubject
-WorkTask "0..*" -- "1" User : assigned to
-WorkTask "0..*" -- "0..1" Customer : concerns
-User "1" -- "0..*" Notification : receives
-User "0..1" -- "0..*" AuditEntry : performs
-ApiClient "0..1" -- "0..*" AuditEntry : performs
-AutomationRun "1" *-- "0..*" AutomationItem : records
-AutomationRun "0..1" -- "0..*" Backup : creates
-BillingPolicy "1" -- "0..*" AutomationRun : governs
-User "1" -- "0..*" ReportOutput : requests
-ReportOutput "0..*" -- "0..1" AccountingPeriod : packages
-SummarySchedule "0..*" -- "1..*" User : sent to
-Backup "0..*" -- "0..1" User : requested by
-Backup "1" -- "0..*" RecoveryExecution : restored by
-RecoveryExecution "0..*" -- "1" User : confirmed by
+WorkTask "0..*" --> "1 assignee" User
+WorkTask "0..*" --> "0..1 customer" Customer
+Notification "0..*" --> "1 recipient" User
+AlertRule "0..*" --> "1 owner" User
+!endif
+
+' --- V5: Policies, Automation, Audit and Backups
+!if ($VIEW == "all" || $VIEW == "operations")
+AutomationRun "0..*" --> "1 policy" BillingPolicy
+AutomationRun "1" *--> "0..* items" AutomationItem
+AuditEntry "0..*" --> "0..1 actor" User
+AuditEntry "0..*" --> "0..1 apiClient" ApiClient
+ReportOutput "0..*" --> "1 requestedBy" User
+ReportOutput "0..*" --> "0..1 period" AccountingPeriod
+SummarySchedule "0..*" --> "1..* recipients" User
+Backup "0..*" --> "0..1 requestedBy" User
+Backup "0..*" --> "0..1 createdBy" AutomationRun
+RecoveryExecution "0..*" --> "1 backup" Backup
+RecoveryExecution "0..*" --> "1 confirmedBy" User
+!endif
 
 ' ============================================================================
-' INTERFACE REALISATIONS AND KEY DEPENDENCIES
+' INTERFACE REALISATIONS (V7 Ports and Overview)
 ' ============================================================================
+!if ($VIEW == "all" || $VIEW == "ports")
 PaymentProviderAdapter ..|> PaymentGateway
 EmailAdapter ..|> CommunicationService
 WhatsAppAdapter ..|> CommunicationService
@@ -1467,23 +1683,34 @@ PdfGeneratorAdapter ..|> PdfRenderer
 BackupAdapter ..|> BackupEngine
 PasswordHasherAdapter ..|> PasswordHasher
 AnnualRevenueAdapter ..|> AnnualRevenueProvider
-!if ($VIEW == "application")
-note bottom of PersistenceAdapter
-  Implements every *Repository port on the
-  relational database (Persistence component, #46).
-end note
+PersistenceAdapter ..|> CustomerRepository
+PersistenceAdapter ..|> SubscriptionRepository
+PersistenceAdapter ..|> InvoiceRepository
+PersistenceAdapter ..|> PaymentRepository
+PersistenceAdapter ..|> ApprovalRepository
+PersistenceAdapter ..|> UserRepository
+PersistenceAdapter ..|> IssueRepository
+PersistenceAdapter ..|> WorkRepository
+PersistenceAdapter ..|> AuditRepository
+PersistenceAdapter ..|> ConfigurationRepository
+PersistenceAdapter ..|> AccountingPeriodRepository
+PersistenceAdapter ..|> ReportRepository
+PersistenceAdapter ..|> AutomationRunRepository
+PersistenceAdapter ..|> BackupRepository
 !endif
-SystemTimer ..> Scheduler : triggers
-Scheduler ..> InvoicingController : UC-06
-Scheduler ..> CollectionsController : UC-07, UC-08
-Scheduler ..> CustomerSubscriptionController : UC-04 tasks
-Scheduler ..> ReportingOperationsController : UC-09, UC-12
-Scheduler ..> AuditBackupController : UC-21
+
+' ============================================================================
+' APPLICATION COORDINATION AND CONTROLLER-TO-PORT DEPENDENCIES (V6 and Overview)
+' ============================================================================
+!if ($VIEW == "all" || $VIEW == "application")
+SystemTimer ..> Scheduler : onTick
+Scheduler ..> InvoicingController : generateMonthlyInvoices
+Scheduler ..> CollectionsController : synchronizePayments, runReminders
+Scheduler ..> CustomerSubscriptionController : createDueReviews
+Scheduler ..> ReportingOperationsController : sendDailyDigests, evaluateAlertRules, runScheduledSummaries
+Scheduler ..> AuditBackupController : createBackup
 Scheduler ..> ExecutionContext : system identity
 
-' Controller-to-port dependencies are drawn only in the application view, because
-' they would hide the domain associations in the other views.
-!if ($VIEW == "application")
 AccessController ..> UserRepository
 AccessController ..> PasswordHasher
 CustomerSubscriptionController ..> CustomerRepository
@@ -1523,132 +1750,118 @@ AuditBackupController ..> BackupRepository
 AuditBackupController ..> BackupEngine
 !endif
 
+
 ' ============================================================================
-' LAYOUT ONLY: hidden links arrange the classes in columns; they are not relations
+' LAYOUT HINTS (hidden links arrange enums, DTOs and ports neatly; not relations)
 ' ============================================================================
-!if ($VIEW != "core")
+!if ($VIEW == "all" || $VIEW == "customers")
+CustomerData -[hidden]down- SubscriptionTerms
+CustomerStatus -[hidden]down- ContactRole
+ContactRole -[hidden]down- SubscriptionStatus
+SubscriptionStatus -[hidden]down- ExceptionType
+ExceptionType -[hidden]down- ExceptionStatus
+RevenueSource -[hidden]down- ReviewStatus
+ReviewStatus -[hidden]down- CancellationOrigin
+CancellationOrigin -[hidden]down- CancellationStatus
+!endif
+
+!if ($VIEW == "all" || $VIEW == "invoicing")
+InvoiceProposal -[hidden]down- Money
+InvoiceType -[hidden]down- InvoiceStatus
+InvoiceStatus -[hidden]down- DocumentStage
+DocumentStage -[hidden]down- PeriodKind
+PeriodKind -[hidden]down- PeriodStatus
+!endif
+
+!if ($VIEW == "all" || $VIEW == "collections")
+DownloadLink -[hidden]down- DebtSnapshot
+DeliveryStatus -[hidden]down- Channel
+Channel -[hidden]down- TemplateType
+TemplateType -[hidden]down- PaymentSource
+PaymentSource -[hidden]down- PaymentStatus
+ReminderType -[hidden]down- ReminderStatus
+ReminderStatus -[hidden]down- IssueType
+IssueType -[hidden]down- IssueStatus
+IssueStatus -[hidden]down- Priority
+!endif
+
+!if ($VIEW == "all" || $VIEW == "access")
+SavedView -[hidden]down- NotificationPreference
+SearchFilters -[hidden]down- WorkItem
+Role -[hidden]down- Capability
+ApprovalType -[hidden]down- ApprovalStatus
+ApprovalStatus -[hidden]down- TaskType
+TaskType -[hidden]down- TaskStatus
+NotificationEvent -[hidden]down- NotificationChannel
+NotificationChannel -[hidden]down- AlertCondition
+AlertCondition -[hidden]down- WorkItemKind
+!endif
+
+!if ($VIEW == "all" || $VIEW == "operations")
+ReportFilters -[hidden]down- FinancialIndicators
+FinancialIndicators -[hidden]down- HealthSummary
+PolicyStatus -[hidden]down- JobType
+JobType -[hidden]down- RunStatus
+RunStatus -[hidden]down- ItemOutcome
+ReportType -[hidden]down- ReportStatus
+ReportStatus -[hidden]down- SummaryFrequency
+SummaryFrequency -[hidden]down- BackupStatus
+BackupStatus -[hidden]down- RecoveryStatus
+!endif
+
+!if ($VIEW == "all" || $VIEW == "application")
+ValidationResult -[hidden]down- Preview
 AccessController -[hidden]down- ApprovalController
 ApprovalController -[hidden]down- CustomerSubscriptionController
 CustomerSubscriptionController -[hidden]down- CollectionsController
 ConfigurationController -[hidden]down- AuditBackupController
 AuditBackupController -[hidden]down- InvoicingController
 InvoicingController -[hidden]down- ReportingOperationsController
-PaymentGateway -[hidden]down- AnnualRevenueProvider
-AnnualRevenueProvider -[hidden]down- PaymentRepository
-PaymentRepository -[hidden]down- AuditRepository
-AuditRepository -[hidden]down- BackupRepository
-CommunicationService -[hidden]down- BackupEngine
-BackupEngine -[hidden]down- ApprovalRepository
-ApprovalRepository -[hidden]down- ConfigurationRepository
-DocumentStorage -[hidden]down- CustomerRepository
-CustomerRepository -[hidden]down- UserRepository
-UserRepository -[hidden]down- AccountingPeriodRepository
-PdfRenderer -[hidden]down- SubscriptionRepository
-SubscriptionRepository -[hidden]down- IssueRepository
-IssueRepository -[hidden]down- ReportRepository
-PasswordHasher -[hidden]down- InvoiceRepository
-InvoiceRepository -[hidden]down- WorkRepository
-WorkRepository -[hidden]down- AutomationRunRepository
-Money -[hidden]down- CustomerData
-CustomerData -[hidden]down- SearchFilters
-SearchFilters -[hidden]down- DeliveryEvidence
-DeliveryEvidence -[hidden]down- TransactionEvidence
-TransactionEvidence -[hidden]down- DocumentRef
-ValidationResult -[hidden]down- SubscriptionTerms
-SubscriptionTerms -[hidden]down- SavedView
-SavedView -[hidden]down- ReportFilters
-ReportFilters -[hidden]down- OutboundMessage
-Preview -[hidden]down- DebtSnapshot
-DebtSnapshot -[hidden]down- NotificationPreference
-NotificationPreference -[hidden]down- FinancialIndicators
-FinancialIndicators -[hidden]down- DispatchReceipt
-InvoiceProposal -[hidden]down- WorkItem
-WorkItem -[hidden]down- DownloadLink
-DownloadLink -[hidden]down- HealthSummary
-HealthSummary -[hidden]down- DocumentContent
-Role -[hidden]down- ReviewStatus
-ReviewStatus -[hidden]down- TemplateType
-TemplateType -[hidden]down- PeriodKind
-PeriodKind -[hidden]down- AlertCondition
-AlertCondition -[hidden]down- BackupStatus
-Capability -[hidden]down- CancellationOrigin
-CancellationOrigin -[hidden]down- PaymentSource
-PaymentSource -[hidden]down- PeriodStatus
-PeriodStatus -[hidden]down- PolicyStatus
-PolicyStatus -[hidden]down- RecoveryStatus
-CustomerStatus -[hidden]down- CancellationStatus
-CancellationStatus -[hidden]down- PaymentStatus
-PaymentStatus -[hidden]down- ApprovalType
-ApprovalType -[hidden]down- JobType
-JobType -[hidden]down- WorkItemKind
-ContactRole -[hidden]down- InvoiceType
-InvoiceType -[hidden]down- ReminderType
-ReminderType -[hidden]down- ApprovalStatus
-ApprovalStatus -[hidden]down- RunStatus
-SubscriptionStatus -[hidden]down- InvoiceStatus
-InvoiceStatus -[hidden]down- ReminderStatus
-ReminderStatus -[hidden]down- TaskType
-TaskType -[hidden]down- ItemOutcome
-ExceptionType -[hidden]down- DocumentStage
-DocumentStage -[hidden]down- IssueType
-IssueType -[hidden]down- TaskStatus
-TaskStatus -[hidden]down- ReportType
-ExceptionStatus -[hidden]down- DeliveryStatus
-DeliveryStatus -[hidden]down- IssueStatus
-IssueStatus -[hidden]down- NotificationEvent
-NotificationEvent -[hidden]down- ReportStatus
-RevenueSource -[hidden]down- Channel
-Channel -[hidden]down- Priority
-Priority -[hidden]down- NotificationChannel
-NotificationChannel -[hidden]down- SummaryFrequency
 !endif
 
-' Stacks the groups vertically in the complete view.
+!if ($VIEW == "all" || $VIEW == "ports")
+TransactionEvidence -[hidden]down- DeliveryEvidence
+DeliveryEvidence -[hidden]down- DispatchReceipt
+OutboundMessage -[hidden]down- DocumentContent
+DocumentContent -[hidden]down- DocumentRef
+PaymentGateway -[hidden]down- CommunicationService
+CommunicationService -[hidden]down- DocumentStorage
+DocumentStorage -[hidden]down- PdfRenderer
+PasswordHasher -[hidden]down- AnnualRevenueProvider
+AnnualRevenueProvider -[hidden]down- BackupEngine
+CustomerRepository -[hidden]down- SubscriptionRepository
+SubscriptionRepository -[hidden]down- InvoiceRepository
+InvoiceRepository -[hidden]down- PaymentRepository
+PaymentRepository -[hidden]down- ApprovalRepository
+UserRepository -[hidden]down- IssueRepository
+IssueRepository -[hidden]down- WorkRepository
+WorkRepository -[hidden]down- AuditRepository
+AuditRepository -[hidden]down- ConfigurationRepository
+AccountingPeriodRepository -[hidden]down- ReportRepository
+ReportRepository -[hidden]down- AutomationRunRepository
+AutomationRunRepository -[hidden]down- BackupRepository
+!endif
+
 !if ($VIEW == "all")
-MessageTemplate -[hidden]down- AccessController
-ReportingOperationsController -[hidden]down- PaymentGateway
-BackupRepository -[hidden]down- Money
-DocumentRef -[hidden]down- Role
-Scheduler -[hidden]down- PaymentProviderAdapter
+Contact -[hidden]down- WorkTask
+Tax -[hidden]down- BillingPolicy
+BillingIssue -[hidden]down- AccessController
 !endif
 
-' Core view only: each label names real operations, so the members can stay hidden.
-!if ($VIEW == "core")
-hide members
-show Invoice fields
-show AnnualReview fields
-skinparam nodesep 90
-skinparam ranksep 110
-CustomerSubscriptionController ..> Subscription : confirmSubscription, confirmCancellation
-InvoicingController ..> Invoice : prepareDraft, issueInvoice, correctInvoice
-InvoicingController ..> DeliveryAttempt : sendInvoice, receiveDeliveryReport
-CollectionsController ..> Payment : receivePaymentNotification
-CollectionsController ..> Reconciliation : allocateManually, reverseReconciliation
-CollectionsController ..> BillingIssue : openIssue, resolveIssue
-CollectionsController ..> AnnotationTarget : addComment, addAttachment
-ApprovalController ..> ApprovalRequest : decide
-InvoicingController ..> InvoiceRepository : save
-InvoicingController ..> PdfRenderer : renderInvoice
-InvoicingController ..> DocumentStorage : store
-InvoicingController ..> CommunicationService : send, verifyDeliveryReport
-CollectionsController ..> PaymentGateway : queryTransactions, verifyNotification
-Payment -[hidden]down- PaymentGateway
-DeliveryAttempt -[hidden]down- CommunicationService
-Cancellation -[hidden]down- InvoiceRepository
-PaymentGateway -[hidden]down- Money
-CommunicationService -[hidden]down- DeliveryEvidence
-!endif
-
-!if ($VIEW == "all" || $VIEW == "core")
-legend top right
-  |<#FFF3C9> Main entity |
-  |<#FFFFFF> Supporting entity or contract |
-  |<#D9E4F7> Controller |
-  |<#DDF0E0> Port |
-  |<#F0F0F0> Value object |
-  |<#E2E2E2> Infrastructure |
+legend bottom right
+  |= Colour / Notation |= Meaning |
+  |<#FFF3C9>| Main domain entity |
+  |<#FFFFFF>| Supporting entity or interface |
+  |<#D9E4F7>| Application controller |
+  |<#DDF0E0>| Domain port (interface) |
+  |<#F0F0F0>| Value object / DTO |
+  |<#E2E2E2>| Infrastructure adapter |
+  | ""A --> B"" | Unidirectional association (default, R1) |
+  | ""A *--> B"" | Composition, whole to part (R2) |
+  | ""A -- B"" | Bidirectional (B1-B4 only, justified in note, R3) |
+  | ""A ..> B"" | Dependency (transient usage, R4) |
+  | ""A ..&#124;> B"" | Interface realisation |
 endlegend
-!endif
 
 ' ============================================================================
 ' DESIGN NOTES (shown only in the views that contain their class)
@@ -1663,13 +1876,6 @@ note right of Invoice
   Corrections are new linked invoices (UC-15).
 end note
 
-note bottom of Reconciliation
-  **Replaces the simplified Invoice-Payment link.**
-  One allocation of a verified payment to one invoice.
-  Same currency as both. reverse() keeps the original
-  evidence. Paid status derives from active allocations.
-end note
-
 note left of Invoice
   **Balance (FR2.8.2, UC-15).** Original and correction count once:
   outstandingBalance = max(adjustedTotal - allocatedAmount, 0)
@@ -1678,15 +1884,30 @@ note left of Invoice
   active allocations only. A corrective document reports 0 itself.
   Excess is never a payment or a refund. calculateObligations sums
   per currency and never converts. Corrections are signed
-  differences (traceability file, section 9, decision 1).
+  differences (reading guide, section 4, decision 1).
+end note
+
+note top of Money
+  All amounts use Decimal with an explicit currency.
+  Money never converts or adds across currencies.
+end note
+!endif
+
+!if ($VIEW == "all" || $VIEW == "collections")
+note bottom of Reconciliation
+  **Replaces the simplified Invoice-Payment link.**
+  One allocation of a verified payment to one invoice.
+  Same currency as both. reverse() keeps the original
+  evidence. Paid status derives from active allocations.
 end note
 
 note bottom of DeliveryAttempt
   **Only verified evidence changes the result.** A report enters through
-  receiveDeliveryReport: CommunicationService verifies its origin, the
-  provider reference selects the attempt, matches() checks the channel,
-  and an unverified or unmatched report changes nothing. No operation
-  accepts a status from a caller.
+  receiveDeliveryReport: CommunicationService verifies its origin,
+  InvoiceRepository.findByDeliveryProviderRef() loads the owning Invoice,
+  Invoice.findDeliveryAttempt() selects the attempt, matches() checks the
+  channel, and an unverified or unmatched report changes nothing.
+  On bounce, Invoice --> Customer --> User reaches the responsible staff member.
 end note
 
 note top of AnnotationTarget
@@ -1698,7 +1919,7 @@ note top of AnnotationTarget
 end note
 !endif
 
-!if ($VIEW == "all" || $VIEW == "governance")
+!if ($VIEW == "all" || $VIEW == "access")
 note top of ApprovalRequest
   Exactly one of invoice, commercial exception or annual
   review is the subject {xor}. A decision applies only
@@ -1716,16 +1937,15 @@ note bottom of Cancellation
 end note
 !endif
 
-!if ($VIEW == "all" || $VIEW == "application" || $VIEW == "core")
+!if ($VIEW == "all" || $VIEW == "application")
 note top of Scheduler
   Internal application element, never an actor. It holds no
   business rules: it calls the same controllers as users,
   with a system ExecutionContext. Each run is an AutomationRun.
 end note
-
 !endif
 
-!if ($VIEW == "all" || $VIEW == "application")
+!if ($VIEW == "all" || $VIEW == "ports")
 note bottom of PaymentGateway
   Only checks payments. No charge or payment-link
   operation: that is out of scope.
@@ -1736,36 +1956,33 @@ note bottom of AuditRepository
 end note
 !endif
 
-!if ($VIEW == "all" || $VIEW == "types")
-note top of Money
-  All amounts use Decimal with an explicit currency.
-  Money never converts or adds across currencies.
-end note
-!endif
-
 ' ============================================================================
 ' VIEWS: filter the single definition above; nothing is redefined. Packages exist
 ' only in the complete view, so the filtered views show no empty package boxes.
 ' ============================================================================
 !if ($VIEW != "all")
-remove $application
 remove $customers
 remove $invoicing
-remove $governance
-remove $types
+remove $collections
+remove $access
+remove $operations
+remove $application
+remove $ports
 !endif
-!if ($VIEW == "core")
-restore $core
-!elseif ($VIEW == "customers")
+!if ($VIEW == "customers")
 restore $customers
 !elseif ($VIEW == "invoicing")
 restore $invoicing
-!elseif ($VIEW == "governance")
-restore $governance
+!elseif ($VIEW == "collections")
+restore $collections
+!elseif ($VIEW == "access")
+restore $access
+!elseif ($VIEW == "operations")
+restore $operations
 !elseif ($VIEW == "application")
 restore $application
-!elseif ($VIEW == "types")
-restore $types
+!elseif ($VIEW == "ports")
+restore $ports
 !endif
 
 @enduml
