@@ -284,6 +284,7 @@ package "Domain entities" {
         - startDate: Date
         - reactivationDate: Date [0..1]
         + covers(date: Date): Boolean
+        + end(date: Date): void
     }
 
     class CommercialException <<entity>> $customers $governance {
@@ -373,6 +374,7 @@ package "Domain entities" {
         + issue(series: InvoiceSeries, issuedAt: DateTime): IssuedSnapshot
         + attachOriginalDocument(document: InvoiceDocument): void
         + eligibleRecipients(channel: Channel): List<Contact>
+        + findDeliveryAttempt(providerMessageRef: String): DeliveryAttempt [0..1]
         + isNotified(): Boolean
         + createCorrection(reason: String, proposal: InvoiceProposal): Invoice
         + linkCorrection(correction: Invoice): void
@@ -406,12 +408,15 @@ package "Domain entities" {
         - taxAmount: Money {readOnly}
         - total: Money {readOnly}
         - issuedAt: DateTime {readOnly}
+        - correctedInvoiceNumber: String [0..1] {readOnly}
+        + verifyTotals(): Boolean
     }
 
     class InvoiceDocument <<entity>> $invoicing {
         - documentRef: DocumentRef {readOnly}
         - generatedAt: DateTime {readOnly}
         - fileName: String {readOnly}
+        + verifies(content: DocumentContent): Boolean
     }
 
     class InvoiceSeries <<entity>> $invoicing {
@@ -501,6 +506,7 @@ package "Domain entities" {
         + isDue(now: DateTime): Boolean
         + moveToWorkingDay(policy: BillingPolicy): void
         + prepareMessage(template: MessageTemplate): OutboundMessage
+        + recordDispatch(receipt: DispatchReceipt): void
         + scheduleNext(policy: BillingPolicy): Reminder [0..1]
         + suppress(reason: String): void
     }
@@ -512,6 +518,8 @@ package "Domain entities" {
         - priority: Priority
         - resolution: String [0..1]
         - closedAt: DateTime [0..1]
+        + {static} open(customer: Customer, invoice: Invoice [0..1], type: IssueType, description: String, priority: Priority, owner: User): BillingIssue
+        + startProgress(): void
         + close(resolution: String): void
         + scopeCustomer(): Customer
         + scopeInvoice(): Invoice [0..1]
@@ -641,6 +649,7 @@ package "Domain entities" {
         - values: String {readOnly}
         - financialImpact: Money [0..1] {readOnly}
         - capturedAt: DateTime {readOnly}
+        + matches(current: ProposalSnapshot): Boolean
     }
 
     class WorkTask <<entity>> $governance {
@@ -730,6 +739,7 @@ package "Domain entities" {
         - stage: String
         - outcome: ItemOutcome
         - reason: String [0..1]
+        + needsRetry(): Boolean
     }
 
     class ReportOutput <<entity>> $governance {
@@ -829,7 +839,7 @@ package "Domain: ports" {
         + findForSubscriptionPeriod(subscription: Subscription, period: YearMonth): Invoice [0..1]
         + findOutstanding(customer: Customer): List<Invoice>
         + findDueForFollowUp(now: DateTime): List<Reminder>
-        + findAttemptByProviderRef(providerMessageRef: String): DeliveryAttempt [0..1]
+        + findByDeliveryProviderRef(providerMessageRef: String): Invoice [0..1]
         + findMatching(filters: ReportFilters): List<Invoice>
         + save(invoice: Invoice): Invoice
     }
@@ -901,17 +911,63 @@ package "Domain: ports" {
 !if ($VIEW == "all")
 package "Infrastructure" {
 !endif
-    class PaymentProviderAdapter <<infrastructure>> $application
-    class EmailAdapter <<infrastructure>> $application
-    class WhatsAppAdapter <<infrastructure>> $application
-    class DocumentStorageAdapter <<infrastructure>> $application
-    class PdfGeneratorAdapter <<infrastructure>> $application
-    class BackupAdapter <<infrastructure>> $application
-    class PasswordHasherAdapter <<infrastructure>> $application
-    class AnnualRevenueAdapter <<infrastructure>> $application
-    class PersistenceAdapter <<infrastructure>> $application
+    class PaymentProviderAdapter <<infrastructure>> $application {
+        - baseUrl: String
+        - webhookSecret: String
+        + queryTransactions(since: DateTime): List<TransactionEvidence>
+        + verifyNotification(rawEvent: String): TransactionEvidence
+    }
+    class EmailAdapter <<infrastructure>> $application {
+        - smtpHost: String
+        - sender: String
+        - reportSecret: String
+        + send(message: OutboundMessage, recipients: List<Contact>, channel: Channel): DispatchReceipt
+        + verifyDeliveryReport(channel: Channel, rawReport: String): DeliveryEvidence [0..1]
+        + queryStatus(channel: Channel, providerMessageRef: String): DeliveryEvidence [0..1]
+    }
+    class WhatsAppAdapter <<infrastructure>> $application {
+        - apiBaseUrl: String
+        - reportSecret: String
+        + send(message: OutboundMessage, recipients: List<Contact>, channel: Channel): DispatchReceipt
+        + verifyDeliveryReport(channel: Channel, rawReport: String): DeliveryEvidence [0..1]
+        + queryStatus(channel: Channel, providerMessageRef: String): DeliveryEvidence [0..1]
+    }
+    class DocumentStorageAdapter <<infrastructure>> $application {
+        - rootLocation: String
+        + store(content: DocumentContent): DocumentRef
+        + retrieve(ref: DocumentRef): DocumentContent
+        + exists(ref: DocumentRef): Boolean
+    }
+    class PdfGeneratorAdapter <<infrastructure>> $application {
+        - templateLocation: String
+        + renderInvoice(snapshot: IssuedSnapshot, number: String): DocumentContent
+        + renderReport(output: ReportOutput): DocumentContent
+    }
+    class BackupAdapter <<infrastructure>> $application {
+        - archiveLocation: String
+        + createArchive(scope: String): DocumentRef
+        + verifyArchive(ref: DocumentRef): Boolean
+        + restoreArchive(ref: DocumentRef, target: String): void
+    }
+    class PasswordHasherAdapter <<infrastructure>> $application {
+        - workFactor: Integer
+        + hash(secret: String): String
+        + matches(secret: String, hash: String): Boolean
+    }
+    class AnnualRevenueAdapter <<infrastructure>> $application {
+        - sourceLocation: String
+        + fetchAnnualRevenue(customer: Customer, year: Integer): Money [0..1]
+    }
+    class PersistenceAdapter <<infrastructure>> $application {
+        - connectionUrl: String
+        + openTransaction(): void
+        + commitTransaction(): void
+        + rollbackTransaction(): void
+    }
     class SystemTimer <<infrastructure>> $application {
+        - tickSeconds: Integer
         + start(): void
+        + stop(): void
     }
 !if ($VIEW == "all")
 }
@@ -942,6 +998,7 @@ package "Value objects" {
     }
     class InvoiceProposal <<value>> $core $types {
         - customer: Customer
+        - subscription: Subscription [0..1]
         - type: InvoiceType
         - currency: CurrencyCode
         - lines: List<InvoiceLine>
