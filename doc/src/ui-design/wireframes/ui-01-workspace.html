@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UI-01 · Daily workspace & notifications (.a preferences · .b alert rules) — TurbineH Wireframe</title>
+  <link rel="stylesheet" href="wireframe.css" />
+</head>
+<body>
+  <div class="artboard">
+    <header class="screen-strip">
+      <div class="screen-strip-left">
+        <span class="screen-id">UI-01</span>
+        <span class="screen-title">Daily workspace & notifications (.a preferences · .b alert rules)</span>
+        <span class="role-pill">Roles: All staff (OU own scope · AD/SA + Global inbox & Alert rules)</span>
+      </div>
+      <div class="trace-pills">
+        <span class="uc-pill">UC-09</span><span class="uc-pill">UC-01</span><span class="uc-pill">UC-10</span>
+        <span class="fr-pill">FR7</span><span class="fr-pill">FR7.1.1</span><span class="fr-pill">FR7.1.2</span><span class="fr-pill">FR7.2</span><span class="fr-pill">FR8.2</span><span class="fr-pill">FR8.3.4</span><span class="fr-pill">FR4.3</span>
+      </div>
+    </header>
+    
+    <div class="app-window">
+      <div class="topbar">
+        <div class="topbar-left">
+          <div class="logo-wrap">
+            <div class="logo-box" aria-hidden="true"></div>
+            <span class="logo-name">TurbineH</span>
+          </div>
+          <div class="global-search">
+            <span>SH-1 · Search customers, tax ID, contacts, invoices…</span>
+            <span class="kbd">/</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="shell-btn primary">+ New ▾</span>
+          <span class="shell-btn">SH-3 · Jobs <span class="count-dot">1 job</span></span>
+          <span class="shell-btn">SH-2 · 🔔 <span class="count-dot alert">3</span></span>
+          <span class="user-chip">
+            <span class="avatar-circle">MG</span>
+            <span>M. García</span>
+            <span class="role-tag">AD</span>
+            <span>▾</span>
+          </span>
+        </div>
+      </div>
+      <div class="app-body">
+        <aside class="sidebar">
+          <div><div class="nav-group-label">Overview</div><div class="nav-item active"><span>Daily workspace</span></div></div><div><div class="nav-group-label">Customers</div><div class="nav-item"><span>Directory</span></div><div class="nav-item"><span>Import CSV</span></div></div><div><div class="nav-group-label">Invoicing</div><div class="nav-item"><span>Invoices</span></div></div><div><div class="nav-group-label">Collections</div><div class="nav-item"><span>Reconciliation</span></div><div class="nav-item"><span>Issues</span><span class="count-dot">4</span></div></div><div><div class="nav-group-label">Governance</div><div class="nav-item"><span>Approvals</span><span class="count-dot">3</span></div><div class="nav-item"><span>Finance</span></div></div><div><div class="nav-group-label">Administration</div><div class="nav-item"><span>Staff & access</span></div></div><div class="nav-hidden-note"><strong>P4 · Capability view (AD):</strong> AD role hides Configuration (UI-16), Audit (UI-17) & Backup (UI-18). OU also hides Import CSV, Finance & Staff.</div>
+        </aside>
+        <main class="main">
+          
+          <div class="breadcrumb-row">
+            <span>Home › Daily workspace</span>
+            <span class="help-link">? Help · Manual §UI-01</span>
+          </div>
+          
+  <div class="page-header">
+    <div>
+      <div class="region-bar"><span class="callout">1</span><span class="region-label">SHELL + UAT STARTING SCREEN (NFR-01)</span></div>
+      <h1 class="page-title">Daily workspace <span class="chip chip-blue">● Tuesday, 09 Dec 2026</span></h1>
+      <p class="page-subtitle">Prioritized operational queue and internal notifications scoped to your portfolio.</p>
+    </div>
+    <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+      <div style="display:flex; align-items:center; gap:6px;">
+        <span class="callout">2</span>
+        <span class="chip chip-gray">My portfolio · 42 customers</span>
+        <span class="btn btn-sm">⇄ Global inbox (AD)</span>
+      </div>
+      <div class="btn-row">
+        <span class="callout">3</span>
+        <span class="btn btn-primary">+ New customer</span>
+        <span class="btn btn-primary">+ New invoice</span>
+        <span class="btn">↑ Import CSV (AD)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Region 4: Work Queue (7 cards) -->
+  <div>
+    <div class="region-bar">
+      <span class="callout">4</span>
+      <span class="region-label">WORK QUEUE (7 CARDS → DIRECT WORKFLOW ENTRY · UC-09 5a–5f)</span>
+      <span class="wire-note">NFR-01 start screen: +New customer = 2 clicks · +New invoice = 3 clicks</span>
+    </div>
+    <div class="queue-grid">
+      <div class="queue-card"><span class="queue-num">5</span><span class="queue-label">Due soon</span><span class="queue-sub">→ UI-07 / UI-10</span></div>
+      <div class="queue-card urgent"><span class="queue-num">3</span><span class="queue-label">Overdue</span><span class="queue-sub">→ UI-10 / UI-12</span></div>
+      <div class="queue-card warn"><span class="queue-num">4</span><span class="queue-label">To reconcile</span><span class="queue-sub">→ UI-11 (UC-07)</span></div>
+      <div class="queue-card urgent"><span class="queue-num">2</span><span class="queue-label">Delivery problems</span><span class="queue-sub">→ UI-10 / UI-12</span></div>
+      <div class="queue-card warn"><span class="queue-num">3</span><span class="queue-label">Approvals</span><span class="queue-sub">→ UI-13 (UC-17)</span></div>
+      <div class="queue-card"><span class="queue-num">2</span><span class="queue-label">Annual reviews</span><span class="queue-sub">→ UI-06.c (UC-04)</span></div>
+      <div class="queue-card warn"><span class="queue-num">2</span><span class="queue-label">My tasks</span><span class="queue-sub">→ UI-06.d (UC-10)</span></div>
+    </div>
+  </div>
+
+  <!-- Main split: Notifications + Active Queue List | Quick Access -->
+  <div class="grid-main-side">
+    <div class="card">
+      <div class="card-title">
+        <span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">5</span> Notifications &amp; assigned tasks <span class="chip chip-red">● 3 unread</span></span>
+        <div class="btn-row">
+          <span class="btn btn-sm">All</span>
+          <span class="btn btn-sm">Unread</span>
+          <span class="btn btn-sm">⚙ Preferences (.a)</span>
+          <span class="btn btn-sm">⚑ Alert rules (.b)</span>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="wf-table">
+          <thead>
+            <tr><th>Priority</th><th>Event / Item</th><th>Status</th><th>Action</th></tr>
+          </thead>
+          <tbody>
+            <tr class="row-warn">
+              <td><span class="chip chip-red">▲ High</span></td>
+              <td><strong>Cancellation request via API</strong> — Acme Renewables S.L. <span class="muted">awaiting confirmation (UC-10 1a · FR4.3)</span></td>
+              <td><span class="chip chip-amber">● Unread</span></td>
+              <td><span class="btn btn-sm btn-primary">Review → UI-06.d</span></td>
+            </tr>
+            <tr class="row-err">
+              <td><span class="chip chip-red">▲ High</span></td>
+              <td><strong>Delivery bounced</strong> — A-2026-0104 (NordWind GmbH) · billing@nordwind.de rejected</td>
+              <td><span class="chip chip-amber">● Unread</span></td>
+              <td><span class="btn btn-sm">Open → UI-10</span> <span class="btn btn-sm">Mark read</span></td>
+            </tr>
+            <tr>
+              <td><span class="chip chip-amber">● Med</span></td>
+              <td><strong>Overdue &gt; 5 days</strong> — A-2026-0091 (Solaris Iberia) · 2,420.00 EUR</td>
+              <td><span class="chip chip-gray">✓ Read</span> <span class="chip chip-red">! Still overdue</span></td>
+              <td><span class="btn btn-sm">Mark handled</span></td>
+            </tr>
+            <tr>
+              <td><span class="chip chip-gray">▼ Low</span></td>
+              <td><strong>Monthly run 01/12 partial</strong> — 2 recurring invoices skipped (missing tax ID) · UC-06 step 6</td>
+              <td><span class="chip chip-green">✓ Handled</span></td>
+              <td><span class="btn btn-sm">Open customer</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Region 6: Quick Access -->
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <div class="card">
+        <div class="card-title"><span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">6</span> Quick access (N6 / N7)</span><span class="inset-tag">UC-09 2b</span></div>
+        <div style="margin-bottom:8px;">
+          <div class="label" style="margin-bottom:4px;">★ Favourites</div>
+          <div class="checklist">
+            <div class="check-row"><span>★ Acme Renewables S.L.</span><span class="mono muted">B12345678</span></div>
+            <div class="check-row"><span>★ NordWind GmbH</span><span class="mono muted">DE298451209</span></div>
+          </div>
+        </div>
+        <div style="margin-bottom:8px;">
+          <div class="label" style="margin-bottom:4px;">⏱ Recently opened (up to 10)</div>
+          <div class="checklist">
+            <div class="check-row"><span>Invoice A-2026-0108</span><span class="chip chip-blue">Issued</span></div>
+            <div class="check-row"><span>Draft · Solaris Iberia</span><span class="chip chip-gray">Draft</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="label" style="margin-bottom:4px;">▤ Saved views</div>
+          <div class="btn-row">
+            <span class="tag">Overdue &gt; 7d</span>
+            <span class="tag">DE customers</span>
+            <span class="tag">Pending approval</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+        </main>
+      </div>
+    </div>
+    
+  <section class="insets-section">
+    <div class="insets-header">
+      <div class="region-bar" style="margin:0;"><span class="region-label">SUB-VIEWS (.a · .b) &amp; STATE INSETS</span></div>
+    </div>
+    <div class="insets-grid cols-4">
+      <div class="inset-box">
+        <div class="inset-title"><span>UI-01.a · Notification prefs</span><span class="inset-tag">UC-09 1b · FR7.1.2</span></div>
+        <div>Matrix: Event × [☑ In-app] [☑ Email] [☐ Daily digest]</div>
+        <div class="muted">Events: Delivery bounced, Overdue, Approval rejected, Mention, Automation failure…</div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>UI-01.b · Alert rules (AD)</span><span class="inset-tag">UC-09 1c · FR7.2</span></div>
+        <div>Closed condition set only:</div>
+        <div>• Overdue &gt; <strong>N</strong> days · • Balance &gt; <strong>X</strong> · • Send failed <strong>N</strong> times</div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Reading ≠ resolving</span><span class="inset-tag">UC-09 7a · FR7.1.1</span></div>
+        <div class="banner banner-amber"><span>ⓘ Marked read. Invoice A-2026-0091 remains <strong>Overdue</strong> until paid or handled.</span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Scope changed / Empty</span><span class="inset-tag">UC-09 4a·4b</span></div>
+        <div class="banner banner-info"><span>ⓘ You no longer have access to this customer; list refreshed.</span></div>
+        <div class="muted">Empty state: "✓ All caught up — no pending items in your scope."</div>
+      </div>
+    </div>
+  </section>
+  </div>
+</body>
+</html>

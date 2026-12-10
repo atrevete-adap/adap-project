@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UI-00 · Sign in & password recovery (.a request link · .b neutral confirmation · .c set password) — TurbineH Wireframe</title>
+  <link rel="stylesheet" href="wireframe.css" />
+</head>
+<body>
+  <div class="artboard">
+    <header class="screen-strip">
+      <div class="screen-strip-left">
+        <span class="screen-id">UI-00</span>
+        <span class="screen-title">Sign in & password recovery (.a request link · .b neutral confirmation · .c set password)</span>
+        <span class="role-pill">Roles: All internal staff (OU · AD · SA)</span>
+      </div>
+      <div class="trace-pills">
+        <span class="uc-pill">UC-01</span>
+        <span class="fr-pill">FR6.1.1</span><span class="fr-pill">FR6.1.2</span><span class="fr-pill">FR6.1.3</span><span class="fr-pill">FR6.1.4</span><span class="fr-pill">NFR-04</span>
+      </div>
+    </header>
+    
+  <div class="app-window" style="padding: 26px 24px 28px; background: var(--surface-alt);">
+    <div style="display:grid; grid-template-columns: 440px 1fr; gap: 22px; align-items:start;">
+      <!-- Main Sign-In Card -->
+      <div class="card" style="padding: 22px 24px;">
+        <div class="region-bar">
+          <span class="callout">1</span>
+          <span class="region-label">BRAND &amp; ACCESS BOUNDARY</span>
+          <span class="wire-note">No public sign-up / customer link (Out of Scope · FR6.1.1)</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; margin: 10px 0 6px;">
+          <div class="logo-box" style="width:34px;height:34px;"></div>
+          <div>
+            <div style="font-size:18px;font-weight:800;">TurbineH</div>
+            <div class="muted" style="font-size:11.5px;">Internal Invoicing &amp; Payment Tracking · <strong>Internal staff only</strong></div>
+          </div>
+        </div>
+
+        <div class="divider" style="margin:14px 0;"></div>
+
+        <div class="region-bar">
+          <span class="callout">2</span>
+          <span class="region-label">SIGN-IN FORM (N8: 2 FIELDS ONLY)</span>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:10px; margin-top:8px;">
+          <div class="field">
+            <span class="label">Corporate email <span class="req">*</span></span>
+            <div class="input">m.garcia@turbineh.com <span class="mono muted" style="font-size:10px;">autocomplete=username</span></div>
+          </div>
+          <div class="field">
+            <span class="label">Password <span class="req">*</span></span>
+            <div class="input">•••••••••••• <span class="btn btn-sm" style="height:22px;">👁 Show</span></div>
+          </div>
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-top:4px;">
+            <span style="display:inline-flex; align-items:center; gap:5px; text-decoration:underline; font-weight:600;">
+              <span class="callout">3</span> Forgot password?
+            </span>
+            <span class="btn btn-primary" style="padding:7px 20px;">Sign in →</span>
+          </div>
+        </div>
+
+        <div style="margin-top:14px;">
+          <div class="region-bar">
+            <span class="callout">4</span>
+            <span class="region-label">STATUS REGION (aria-live="polite")</span>
+          </div>
+          <div class="banner banner-red">
+            <div>
+              <strong>✕ Sign-in unsuccessful</strong> — Email or password not valid, or this account can't sign in. Check your corporate email or reset your password.
+              <div class="muted" style="font-size:11px;margin-top:2px;">Same generic message for 2a / 3a / 3b / 4a (NFR-04: no account enumeration).</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Password Recovery Sub-Views (.a / .b / .c) -->
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <div class="region-bar">
+          <span class="callout">3</span>
+          <span class="region-label">PASSWORD RECOVERY SUB-VIEWS (UC-01 1a · FR6.1.2)</span>
+        </div>
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-title"><span>UI-00.a · Request reset link</span><span class="inset-tag">UC-01 1a</span></div>
+            <div class="field" style="margin-bottom:8px;">
+              <span class="label">Corporate email <span class="req">*</span></span>
+              <div class="input">m.garcia@turbineh.com</div>
+            </div>
+            <div class="btn-row" style="justify-content:space-between;">
+              <span class="btn btn-sm">← Back to sign in</span>
+              <span class="btn btn-primary btn-sm">Send reset link</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title"><span>UI-00.b · Neutral confirmation</span><span class="inset-tag">NFR-04</span></div>
+            <div class="banner banner-info" style="margin-bottom:8px;">
+              <span><strong>ⓘ Check your inbox.</strong> If an active corporate account exists for this address, we've sent a one-time reset link (expires in 30 min).</span>
+            </div>
+            <span class="btn btn-sm">← Return to sign in</span>
+          </div>
+
+          <div class="card">
+            <div class="card-title"><span>UI-00.c · Set new password</span><span class="inset-tag">FR6.1.2</span></div>
+            <div class="field" style="margin-bottom:6px;">
+              <span class="label">New password <span class="req">*</span></span>
+              <div class="input">••••••••••••••</div>
+            </div>
+            <div class="field" style="margin-bottom:8px;">
+              <span class="label">Confirm password <span class="req">*</span></span>
+              <div class="input">••••••••••••••</div>
+            </div>
+            <span class="btn btn-primary btn-sm" style="width:100%;">Update password &amp; sign in</span>
+          </div>
+        </div>
+
+        <div class="card-alt">
+          <div class="card-title"><span>Shell Guard · SH-4 Session-expiry warning (triggered from any authenticated page)</span><span class="inset-tag">UC-01 6b · FR6.1.3 · WCAG 2.2.1</span></div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+            <div><strong>⏱ Your session expires in 2:00 due to inactivity.</strong> Any unsaved form draft is autosaved every 30 s. Choose to extend your session or sign out safely.</div>
+            <div class="btn-row">
+              <span class="btn btn-sm">Sign out</span>
+              <span class="btn btn-primary btn-sm">Stay signed in</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+    
+  <section class="insets-section">
+    <div class="insets-header">
+      <div class="region-bar" style="margin:0;"><span class="region-label">STATE INSETS · ALTERNATIVE &amp; ERROR STATES</span></div>
+      <span class="muted" style="font-size:11px;">Trade-off: N9 specificity intentionally yields to NFR-04 anti-enumeration, compensated with a constructive recovery link.</span>
+    </div>
+    <div class="insets-grid cols-4">
+      <div class="inset-box">
+        <div class="inset-title"><span>Invalid / Inactive / Non-domain</span><span class="inset-tag">UC-01 2a·3a·3b·4a</span></div>
+        <div class="banner banner-red"><span>✕ Email or password not valid, or this account can't sign in. Check your corporate email or reset your password.</span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Temporary lockout (5 tries / 15 m)</span><span class="inset-tag">FR6.1.4</span></div>
+        <div class="banner banner-amber"><span>⚠ Sign-in temporarily unavailable. Please try again later or reset your password.</span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Session expired / Forced sign-out</span><span class="inset-tag">UC-01 6b·6c</span></div>
+        <div class="banner banner-info"><span>ⓘ Your session expired. Sign in again to resume where you left off.</span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Expired or used reset link (.c)</span><span class="inset-tag">FR6.1.2</span></div>
+        <div class="banner banner-red"><span>✕ This password reset link has expired or was already used. <u>Request a new link</u>.</span></div>
+      </div>
+    </div>
+  </section>
+  </div>
+</body>
+</html>

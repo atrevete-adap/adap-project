@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UI-18 · Backup & recovery (.a manual backup gate · .b 4-step restore wizard → separate capture) — TurbineH Wireframe</title>
+  <link rel="stylesheet" href="wireframe.css" />
+</head>
+<body>
+  <div class="artboard">
+    <header class="screen-strip">
+      <div class="screen-strip-left">
+        <span class="screen-id">UI-18</span>
+        <span class="screen-title">Backup & recovery (.a manual backup gate · .b 4-step restore wizard → separate capture)</span>
+        <span class="role-pill">Roles: SA only (CREATE_BACKUPS · RESTORE_BACKUPS)</span>
+      </div>
+      <div class="trace-pills">
+        <span class="uc-pill">UC-21</span><span class="uc-pill">UC-22</span>
+        <span class="fr-pill">FR9</span><span class="fr-pill">FR9.2</span><span class="fr-pill">NFR-05</span>
+      </div>
+    </header>
+    
+    <div class="app-window">
+      <div class="topbar">
+        <div class="topbar-left">
+          <div class="logo-wrap">
+            <div class="logo-box" aria-hidden="true"></div>
+            <span class="logo-name">TurbineH</span>
+          </div>
+          <div class="global-search">
+            <span>SH-1 · Search customers, tax ID, contacts, invoices…</span>
+            <span class="kbd">/</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="shell-btn primary">+ New ▾</span>
+          <span class="shell-btn">SH-3 · Jobs <span class="count-dot">1 job</span></span>
+          <span class="shell-btn">SH-2 · 🔔 <span class="count-dot alert">3</span></span>
+          <span class="user-chip">
+            <span class="avatar-circle">CR</span>
+            <span>C. Ruiz</span>
+            <span class="role-tag">SA</span>
+            <span>▾</span>
+          </span>
+        </div>
+      </div>
+      <div class="app-body">
+        <aside class="sidebar">
+          <div><div class="nav-group-label">Overview</div><div class="nav-item"><span>Daily workspace</span></div></div><div><div class="nav-group-label">Customers</div><div class="nav-item"><span>Directory</span></div><div class="nav-item"><span>Import CSV</span></div></div><div><div class="nav-group-label">Invoicing</div><div class="nav-item"><span>Invoices</span></div></div><div><div class="nav-group-label">Collections</div><div class="nav-item"><span>Reconciliation</span></div><div class="nav-item"><span>Issues</span><span class="count-dot">4</span></div></div><div><div class="nav-group-label">Governance</div><div class="nav-item"><span>Approvals</span><span class="count-dot">3</span></div><div class="nav-item"><span>Finance</span></div></div><div><div class="nav-group-label">Administration</div><div class="nav-item"><span>Staff & access</span></div><div class="nav-item"><span>Configuration</span></div><div class="nav-item"><span>Audit & health</span></div><div class="nav-item active"><span>Backup & recovery</span></div></div>
+        </aside>
+        <main class="main">
+          
+          <div class="breadcrumb-row">
+            <span>Administration › Backup & recovery</span>
+            <span class="help-link">? Help · Manual §UI-18</span>
+          </div>
+          
+  <div class="page-header">
+    <div>
+      <div class="region-bar"><span class="callout">1</span><span class="region-label">BACKUP STATUS &amp; RPO TARGET (NFR-05: RPO ≤ 24 H · RTO ≤ 4 H)</span></div>
+      <h1 class="page-title">Backup &amp; recovery <span class="chip chip-green">✓ Last valid backup: 8 h ago (RPO ≤ 24 h)</span></h1>
+      <p class="page-subtitle">Daily scheduled backups run at 02:00 UTC. Only UC-21 1a permits an on-demand manual backup by SA. A schedule never authorizes restoration (UC-22).</p>
+    </div>
+    <div class="btn-row">
+      <span class="callout">3</span>
+      <span class="btn btn-primary">+ Create manual backup… (.a)</span>
+    </div>
+  </div>
+
+  <!-- Backup History Table -->
+  <div>
+    <div class="region-bar">
+      <span class="callout">2</span>
+      <span class="region-label">BACKUP INVENTORY (RESTORE ENABLED ONLY ON VALID ROWS · UC-22 2b)</span>
+    </div>
+    <div class="table-wrap">
+      <table class="wf-table">
+        <thead>
+          <tr><th>Backup ID</th><th>Completed</th><th>Trigger</th><th>Scope</th><th>Integrity (BackupStatus)</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          <tr class="row-selected">
+            <td class="mono"><strong>BKP-2026-1209-0200</strong></td>
+            <td class="mono">09/12 02:04 UTC</td>
+            <td>Scheduled</td>
+            <td>DB + Preserved PDFs + Audit</td>
+            <td><span class="chip chip-green">✓ Valid (SHA-256 verified)</span></td>
+            <td><span class="btn btn-sm btn-primary">Restore… → UI-18.b</span></td>
+          </tr>
+          <tr>
+            <td class="mono"><strong>BKP-2026-1208-1620</strong></td>
+            <td class="mono">08/12 16:23 UTC</td>
+            <td>Manual (C. Ruiz)</td>
+            <td>DB + Preserved PDFs + Audit</td>
+            <td><span class="chip chip-green">✓ Valid (SHA-256 verified)</span></td>
+            <td><span class="btn btn-sm">Restore… → UI-18.b</span></td>
+          </tr>
+          <tr class="row-err">
+            <td class="mono"><strong>BKP-2026-1208-0200</strong></td>
+            <td class="mono">08/12 02:06 UTC</td>
+            <td>Scheduled</td>
+            <td>DB + Preserved PDFs + Audit</td>
+            <td><span class="chip chip-red">✕ Invalid (PDF checksum mismatch)</span></td>
+            <td><span class="btn btn-sm btn-disabled">Restore disabled (2b)</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- .a Manual Backup Gate Preview -->
+  <div class="card-alt">
+    <div class="card-title"><span>UI-18.a · Manual backup confirmation gate (L1 · UC-21 1a)</span><span class="inset-tag">P1: Backup ≠ Restore</span></div>
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+      <div>
+        <strong>Create on-demand full backup now?</strong> Captures database, preserved invoice PDFs and audit trail.
+        <strong>Creating a backup never alters live data and never restores anything.</strong>
+      </div>
+      <div class="btn-row"><span class="btn btn-sm">Cancel</span><span class="btn btn-primary btn-sm">Create manual backup</span></div>
+    </div>
+  </div>
+        </main>
+      </div>
+    </div>
+    
+  <section class="insets-section">
+    <div class="insets-header">
+      <div class="region-bar" style="margin:0;"><span class="region-label">STATE INSETS · BACKUP FAILURE SAFETY &amp; INVALID ROW GUARD</span></div>
+    </div>
+    <div class="insets-grid">
+      <div class="inset-box">
+        <div class="inset-title"><span>Invalid row disabled (2b)</span><span class="inset-tag">UC-22 2b · Norman</span></div>
+        <div>Row BKP-2026-1208-0200 failed checksum verification; Restore button is disabled with exact cause tooltip.</div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Backup failure keeps last valid</span><span class="inset-tag">UC-21 3a·4a</span></div>
+        <div class="banner banner-amber"><span>⚠ Manual backup failed (storage timeout). Previous valid backup BKP-2026-1209-0200 remains intact.</span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>4-step L3 Restore Wizard</span><span class="inset-tag">See UI-18.b</span></div>
+        <div>Dedicated wireframe capture showing typed target confirmation + post-restore validation gates against 4 h RTO.</div>
+      </div>
+    </div>
+  </section>
+  </div>
+</body>
+</html>

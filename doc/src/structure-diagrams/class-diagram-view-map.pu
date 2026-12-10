@@ -49,7 +49,7 @@ rectangle "<b>Domain Model Views (V1 - V5)</b>" as DomainGroup #F5F7FA {
 
 ' Application -> Ports (dependency inversion) & Domain
 V6 ..> V7 : 35 controller -> port\n& repository dependencies
-V6 ..> DomainGroup : coordinates domain entities\n(domain never depends on V6)
+V6 ..> DomainGroup : coordinates domain classes\n(domain never depends on V6)
 
 ' Cross-view domain connections (tail view -> anchor home view)
 V1 --> V2 : Concept

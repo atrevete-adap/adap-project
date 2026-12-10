@@ -27,9 +27,6 @@ skinparam class {
     BorderColor #2B3E6A
     FontColor #000000
     BackgroundColor<<control>> #D9E4F7
-    BackgroundColor<<port>> #DDF0E0
-    BackgroundColor<<value>> #F0F0F0
-    BackgroundColor<<infrastructure>> #E2E2E2
 }
 skinparam package {
     BorderColor #2B3E6A
@@ -96,7 +93,7 @@ caption Responsibility: Dependency-inversion boundary — domain interfaces (por
 !if ($VIEW == "all")
 package "V1: Customers and Subscriptions" {
 !endif
-    class Customer <<entity>> $customers $invoicing $collections $access #FFF3C9 {
+    class Customer $customers $invoicing $collections $access #FFF3C9 {
         - tradingName: String
         - legalName: String
         - taxId: String
@@ -120,23 +117,23 @@ package "V1: Customers and Subscriptions" {
         + scopeInvoice(): Invoice [0..1]
     }
 
-    class Contact <<entity>> $customers $collections #FFF3C9 {
+    class Contact $customers $collections #FFF3C9 {
         - name: String
         - email: String
         - phone: String [0..1]
         - whatsAppConsent: Boolean
         - preferredLanguage: LanguageCode
         - active: Boolean
-        + canReceive(channel: Channel): Boolean
+        + canReceive(channel: DeliveryChannel): Boolean
         + deactivate(): void
     }
 
-    class CustomerContact <<entity>> $customers {
+    class CustomerContact $customers {
         - role: ContactRole
         + isBillingRecipient(): Boolean
     }
 
-    class CustomerImport <<entity>> $customers {
+    class CustomerImport $customers {
         - fileName: String
         - importedAt: DateTime
         - createdRows: Integer
@@ -147,7 +144,7 @@ package "V1: Customers and Subscriptions" {
         + applyValidRows(): List<Customer>
     }
 
-    class Subscription <<entity>> $customers $invoicing #FFF3C9 {
+    class Subscription $customers $invoicing #FFF3C9 {
         - startDate: Date
         - billingStartDate: Date
         - status: SubscriptionStatus
@@ -166,7 +163,7 @@ package "V1: Customers and Subscriptions" {
         + stopBillingFrom(effectiveDate: Date): void
     }
 
-    class SubscriptionPause <<entity>> $customers {
+    class SubscriptionPause $customers {
         - reason: String
         - startDate: Date
         - reactivationDate: Date [0..1]
@@ -174,7 +171,7 @@ package "V1: Customers and Subscriptions" {
         + end(date: Date): void
     }
 
-    class CommercialException <<entity>> $customers $access {
+    class CommercialException $customers $access {
         - type: ExceptionType
         - value: Decimal
         - startDate: Date
@@ -186,14 +183,14 @@ package "V1: Customers and Subscriptions" {
         + currentProposal(): ProposalSnapshot
     }
 
-    class RateTier <<entity>> $customers #FFF3C9 {
+    class RateTier $customers #FFF3C9 {
         - minAnnualRevenue: Money
         - maxAnnualRevenue: Money
         - monthlyPrice: Money
         + covers(annualRevenue: Money): Boolean
     }
 
-    class AnnualReview <<entity>> $customers $access #FFF3C9 {
+    class AnnualReview $customers $access #FFF3C9 {
         - year: Integer
         - annualRevenue: Money [0..1]
         - revenueSource: RevenueSource [0..1]
@@ -210,7 +207,7 @@ package "V1: Customers and Subscriptions" {
         + currentProposal(): ProposalSnapshot
     }
 
-    class Cancellation <<entity>> $customers #FFF3C9 {
+    class Cancellation $customers #FFF3C9 {
         - requestDate: Date
         - effectiveDate: Date
         - reason: String
@@ -220,7 +217,7 @@ package "V1: Customers and Subscriptions" {
         + reject(reason: String): void
     }
 
-    class CustomerData <<value>> $customers {
+    class CustomerData $customers #F0F0F0 {
         - tradingName: String
         - legalName: String
         - taxId: String
@@ -230,7 +227,7 @@ package "V1: Customers and Subscriptions" {
         - contacts: List<Contact>
     }
 
-    class SubscriptionTerms <<value>> $customers {
+    class SubscriptionTerms $customers #F0F0F0 {
         - startDate: Date
         - agreedRate: Money
         - concepts: List<Concept>
@@ -238,7 +235,7 @@ package "V1: Customers and Subscriptions" {
         - prorationRequested: Boolean
     }
 
-    enum CustomerStatus $customers {
+    enum CustomerStatus <<enumeration>> $customers {
         PENDING_ACTIVATION
         ACTIVE
         PAUSED
@@ -247,38 +244,38 @@ package "V1: Customers and Subscriptions" {
         ADMINISTRATIVELY_BLOCKED
     }
 
-    enum ContactRole $customers {
+    enum ContactRole <<enumeration>> $customers {
         PURCHASING
         BILLING_ADMINISTRATION
         COLLECTIONS
     }
 
-    enum SubscriptionStatus $customers {
+    enum SubscriptionStatus <<enumeration>> $customers {
         PENDING_ACTIVATION
         ACTIVE
         PAUSED
         CANCELLED
     }
 
-    enum ExceptionType $customers {
+    enum ExceptionType <<enumeration>> $customers {
         TIME_LIMITED_DISCOUNT
         FREE_PERIOD
         EXTRA_SERVICE
     }
 
-    enum ExceptionStatus $customers {
+    enum ExceptionStatus <<enumeration>> $customers {
         PROPOSED
         APPROVED
         REJECTED
         EXPIRED
     }
 
-    enum RevenueSource $customers {
+    enum RevenueSource <<enumeration>> $customers {
         MANUAL_ENTRY
         SIMULATED_SOURCE
     }
 
-    enum ReviewStatus $customers {
+    enum ReviewStatus <<enumeration>> $customers {
         PENDING_DATA
         PROPOSED
         APPROVED
@@ -286,12 +283,12 @@ package "V1: Customers and Subscriptions" {
         ACTIVE
     }
 
-    enum CancellationOrigin $customers {
+    enum CancellationOrigin <<enumeration>> $customers {
         INTERNAL
         EXTERNAL_API
     }
 
-    enum CancellationStatus $customers {
+    enum CancellationStatus <<enumeration>> $customers {
         PENDING
         CONFIRMED
         REJECTED
@@ -307,7 +304,7 @@ package "V1: Customers and Subscriptions" {
 !if ($VIEW == "all")
 package "V2: Invoicing and Fiscal Records" {
 !endif
-    class Invoice <<entity>> $invoicing $collections $access #FFF3C9 {
+    class Invoice $invoicing $collections $access #FFF3C9 {
         - type: InvoiceType
         - number: String [0..1]
         - status: InvoiceStatus
@@ -319,6 +316,7 @@ package "V2: Invoicing and Fiscal Records" {
         - documentStage: DocumentStage
         - draftVersion: Integer
         - followUpPaused: Boolean
+        - disputed: Boolean
         - followUpReason: String [0..1]
         - reviewDate: Date [0..1]
         + {static} createDraft(proposal: InvoiceProposal): Invoice
@@ -336,7 +334,7 @@ package "V2: Invoicing and Fiscal Records" {
         + currentProposal(): ProposalSnapshot
         + issue(series: InvoiceSeries, issuedAt: DateTime): IssuedSnapshot
         + attachOriginalDocument(document: InvoiceDocument): void
-        + eligibleRecipients(channel: Channel): List<Contact>
+        + eligibleRecipients(channel: DeliveryChannel): List<Contact>
         + findDeliveryAttempt(providerMessageRef: String): DeliveryAttempt [0..1]
         + isNotified(): Boolean
         + createCorrection(reason: String, proposal: InvoiceProposal): Invoice
@@ -346,15 +344,16 @@ package "V2: Invoicing and Fiscal Records" {
         + allocatedAmount(): Money
         + outstandingBalance(): Money
         + excessAmount(): Money
+        + hasDiscrepancy(): Boolean
         + refreshPaymentStatus(now: DateTime): void
-        + pauseFollowUp(reason: String, reviewDate: Date): void
+        + pauseFollowUp(reason: String, reviewDate: Date, disputed: Boolean): void
         + resumeFollowUp(): void
         + markUncollectible(reason: String, approval: ApprovalRequest): void
         + scopeCustomer(): Customer
         + scopeInvoice(): Invoice [0..1]
     }
 
-    class InvoiceLine <<entity>> $invoicing #FFF3C9 {
+    class InvoiceLine $invoicing #FFF3C9 {
         - description: String
         - quantity: Decimal
         - unitPrice: Money
@@ -363,28 +362,28 @@ package "V2: Invoicing and Fiscal Records" {
         + taxAmount(): Money
     }
 
-    class Concept <<entity>> $invoicing $customers #FFF3C9 {
+    class Concept $invoicing $customers #FFF3C9 {
         - name: String
         - defaultPrice: Money
         - active: Boolean
         + toLine(quantity: Decimal): InvoiceLine
     }
 
-    class Tax <<entity>> $invoicing {
+    class Tax $invoicing {
         - name: String
         - rate: Decimal
         - active: Boolean
         + applyTo(base: Money): Money
     }
 
-    class InvoiceSeries <<entity>> $invoicing {
+    class InvoiceSeries $invoicing {
         - code: String
         - lastNumber: Integer
         - active: Boolean
         + nextNumber(): String
     }
 
-    class IssuedSnapshot <<value>> $invoicing {
+    class IssuedSnapshot $invoicing #F0F0F0 {
         - issuerTaxData: String {readOnly}
         - customerTaxData: String {readOnly}
         - lineData: String {readOnly}
@@ -396,14 +395,14 @@ package "V2: Invoicing and Fiscal Records" {
         + verifyTotals(): Boolean
     }
 
-    class InvoiceDocument <<entity>> $invoicing {
+    class InvoiceDocument $invoicing {
         - documentRef: DocumentRef {readOnly}
         - generatedAt: DateTime {readOnly}
         - fileName: String {readOnly}
         + verifies(content: DocumentContent): Boolean
     }
 
-    class AccountingPeriod <<entity>> $invoicing $operations {
+    class AccountingPeriod $invoicing $operations {
         - startDate: Date
         - endDate: Date
         - kind: PeriodKind
@@ -415,7 +414,7 @@ package "V2: Invoicing and Fiscal Records" {
         + blockingExceptions(): List<String>
     }
 
-    class InvoiceProposal <<value>> $invoicing {
+    class InvoiceProposal $invoicing #F0F0F0 {
         - customer: Customer
         - subscription: Subscription [0..1]
         - type: InvoiceType
@@ -426,7 +425,7 @@ package "V2: Invoicing and Fiscal Records" {
         - origin: Invoice [0..1]
     }
 
-    class Money <<value>> $invoicing {
+    class Money $invoicing #F0F0F0 {
         - amount: Decimal
         - currency: CurrencyCode
         + add(other: Money): Money
@@ -434,40 +433,38 @@ package "V2: Invoicing and Fiscal Records" {
         + isZero(): Boolean
     }
 
-    enum InvoiceType $invoicing {
+    enum InvoiceType <<enumeration>> $invoicing {
         ONE_OFF
         RECURRING
         CORRECTIVE
     }
 
-    enum InvoiceStatus $invoicing {
+    enum InvoiceStatus <<enumeration>> $invoicing {
         DRAFT
         PENDING_APPROVAL
         ISSUED
         SENT
         OVERDUE
         PAID
-        WITH_DISCREPANCY
-        DISPUTED
         UNCOLLECTIBLE
         RECTIFIED
     }
 
-    enum DocumentStage $invoicing {
+    enum DocumentStage <<enumeration>> $invoicing {
         NOT_STARTED
         PDF_PENDING
         PRESERVATION_PENDING
         PRESERVED
     }
 
-    enum PeriodKind $invoicing {
+    enum PeriodKind <<enumeration>> $invoicing {
         WEEK
         MONTH
         QUARTER
         YEAR
     }
 
-    enum PeriodStatus $invoicing {
+    enum PeriodStatus <<enumeration>> $invoicing {
         OPEN
         CLOSED
         REOPENED
@@ -483,8 +480,8 @@ package "V2: Invoicing and Fiscal Records" {
 !if ($VIEW == "all")
 package "V3: Delivery, Payments and Follow-Up" {
 !endif
-    class DeliveryAttempt <<entity>> $collections {
-        - channel: Channel
+    class DeliveryAttempt $collections {
+        - channel: DeliveryChannel
         - requestedAt: DateTime
         - status: DeliveryStatus
         - idempotencyKey: String
@@ -492,13 +489,13 @@ package "V3: Delivery, Payments and Follow-Up" {
         - providerMessageRef: String [0..1]
         - failureReason: String [0..1]
         - processedEventIds: Set<String>
-        + {static} queue(channel: Channel, recipients: List<Contact>, template: MessageTemplate): DeliveryAttempt
+        + {static} queue(channel: DeliveryChannel, recipients: List<Contact>, template: MessageTemplate): DeliveryAttempt
         + recordDispatch(receipt: DispatchReceipt): void
         + matches(evidence: DeliveryEvidence): Boolean
         + recordObservedResult(evidence: DeliveryEvidence): void
     }
 
-    class MessageTemplate <<entity>> $collections {
+    class MessageTemplate $collections {
         - type: TemplateType
         - language: LanguageCode
         - version: Integer
@@ -509,7 +506,7 @@ package "V3: Delivery, Payments and Follow-Up" {
         + render(variables: Map<String, String>): OutboundMessage
     }
 
-    class Reminder <<entity>> $collections #FFF3C9 {
+    class Reminder $collections #FFF3C9 {
         - type: ReminderType
         - sentAt: DateTime [0..1]
         - scheduledDate: Date
@@ -523,7 +520,7 @@ package "V3: Delivery, Payments and Follow-Up" {
         + suppress(reason: String): void
     }
 
-    class Payment <<entity>> $collections #FFF3C9 {
+    class Payment $collections #FFF3C9 {
         - amount: Money
         - date: Date
         - reference: String
@@ -541,7 +538,7 @@ package "V3: Delivery, Payments and Follow-Up" {
         + recordDiscrepancy(difference: Money): void
     }
 
-    class Reconciliation <<entity>> $collections #FFF3C9 {
+    class Reconciliation $collections #FFF3C9 {
         - allocatedAmount: Money
         - reconciledAt: DateTime
         - automatic: Boolean
@@ -554,7 +551,7 @@ package "V3: Delivery, Payments and Follow-Up" {
         + isActive(): Boolean
     }
 
-    class BillingIssue <<entity>> $collections #FFF3C9 {
+    class BillingIssue $collections #FFF3C9 {
         - type: IssueType
         - status: IssueStatus
         - description: String
@@ -568,12 +565,12 @@ package "V3: Delivery, Payments and Follow-Up" {
         + scopeInvoice(): Invoice [0..1]
     }
 
-    interface AnnotationTarget $collections {
+    interface AnnotationTarget <<interface>> $collections {
         + scopeCustomer(): Customer
         + scopeInvoice(): Invoice [0..1]
     }
 
-    class Comment <<entity>> $collections {
+    class Comment $collections {
         - text: String
         - restricted: Boolean
         - createdAt: DateTime
@@ -582,7 +579,7 @@ package "V3: Delivery, Payments and Follow-Up" {
         + notifiableMentions(): List<User>
     }
 
-    class Attachment <<entity>> $collections {
+    class Attachment $collections {
         - documentType: String
         - description: String
         - documentRef: DocumentRef
@@ -592,14 +589,14 @@ package "V3: Delivery, Payments and Follow-Up" {
         + createDownloadLink(now: DateTime, policy: BillingPolicy): DownloadLink
     }
 
-    class DownloadLink <<value>> $collections {
+    class DownloadLink $collections #F0F0F0 {
         - token: String
         - documentRef: DocumentRef
         - expiresAt: DateTime
         + isValid(now: DateTime): Boolean
     }
 
-    class DebtSnapshot <<value>> $collections {
+    class DebtSnapshot $collections #F0F0F0 {
         - hasObligations: Boolean
         - outstandingByCurrency: List<Money>
         - overdueByCurrency: List<Money>
@@ -607,7 +604,7 @@ package "V3: Delivery, Payments and Follow-Up" {
         - snapshotAt: DateTime
     }
 
-    enum DeliveryStatus $collections {
+    enum DeliveryStatus <<enumeration>> $collections {
         QUEUED
         SENT
         DELIVERED
@@ -615,43 +612,42 @@ package "V3: Delivery, Payments and Follow-Up" {
         RETRIED
     }
 
-    enum Channel $collections {
+    enum DeliveryChannel <<enumeration>> $collections {
         EMAIL
         WHATSAPP
     }
 
-    enum TemplateType $collections {
+    enum TemplateType <<enumeration>> $collections {
         INVOICE_EMAIL
         REMINDER
         OTHER_CUSTOMER_MESSAGE
     }
 
-    enum PaymentSource $collections {
+    enum PaymentSource <<enumeration>> $collections {
         PROVIDER_NOTIFICATION
         PROVIDER_QUERY
     }
 
-    enum PaymentStatus $collections {
+    enum PaymentStatus <<enumeration>> $collections {
         PENDING_REVIEW
         PARTIALLY_ALLOCATED
         ALLOCATED
-        WITH_DISCREPANCY
     }
 
-    enum ReminderType $collections {
+    enum ReminderType <<enumeration>> $collections {
         DAY_THREE
         DUE_DATE
         OVERDUE
     }
 
-    enum ReminderStatus $collections {
+    enum ReminderStatus <<enumeration>> $collections {
         SCHEDULED
         DISPATCHED
         SUPPRESSED
         FAILED
     }
 
-    enum IssueType $collections {
+    enum IssueType <<enumeration>> $collections {
         INCORRECT_TAX_ID
         DISPUTED_AMOUNT
         EMAIL_NOT_RECEIVED
@@ -659,13 +655,13 @@ package "V3: Delivery, Payments and Follow-Up" {
         OTHER
     }
 
-    enum IssueStatus $collections {
+    enum IssueStatus <<enumeration>> $collections {
         OPEN
         IN_PROGRESS
         CLOSED
     }
 
-    enum Priority $collections {
+    enum Priority <<enumeration>> $collections {
         LOW
         MEDIUM
         HIGH
@@ -681,7 +677,7 @@ package "V3: Delivery, Payments and Follow-Up" {
 !if ($VIEW == "all")
 package "V4: Access Control, Approvals and Workspace" {
 !endif
-    class User <<entity>> $access $customers $collections $operations #FFF3C9 {
+    class User $access $customers $collections $operations #FFF3C9 {
         - corporateEmail: String
         - role: Role
         - capabilities: Set<Capability>
@@ -695,8 +691,8 @@ package "V4: Access Control, Approvals and Workspace" {
         + saveView(view: SavedView): void
         + setFavourite(customer: Customer, favourite: Boolean): void
         + recordOpened(customer: Customer): void
-        + setNotificationPreference(eventType: NotificationEvent, channel: NotificationChannel): void
-        + channelFor(eventType: NotificationEvent): NotificationChannel
+        + setNotificationPreference(eventType: NotificationEvent, channel: StaffNotificationChannel): void
+        + channelFor(eventType: NotificationEvent): StaffNotificationChannel
         + isAdministrator(): Boolean
         + canLogin(now: DateTime): Boolean
         + verifyPassword(password: String, hasher: PasswordHasher): Boolean
@@ -708,7 +704,7 @@ package "V4: Access Control, Approvals and Workspace" {
         + deactivate(): void
     }
 
-    class Session <<entity>> $access {
+    class Session $access {
         - startedAt: DateTime
         - lastActivityAt: DateTime
         - invalidated: Boolean
@@ -716,13 +712,13 @@ package "V4: Access Control, Approvals and Workspace" {
         + invalidate(): void
     }
 
-    class Delegation <<entity>> $access {
+    class Delegation $access {
         - startDate: Date
         - endDate: Date
         + isActiveOn(date: Date): Boolean
     }
 
-    class ApiClient <<entity>> $access $operations {
+    class ApiClient $access $operations {
         - name: String
         - credentialHash: String
         - scopes: Set<String>
@@ -733,11 +729,11 @@ package "V4: Access Control, Approvals and Workspace" {
         + withinCallLimit(now: DateTime): Boolean
     }
 
-    interface ApprovalSubject $access {
+    interface ApprovalSubject <<interface>> $access {
         + currentProposal(): ProposalSnapshot
     }
 
-    class ApprovalRequest <<entity>> $access #FFF3C9 {
+    class ApprovalRequest $access #FFF3C9 {
         - type: ApprovalType
         - status: ApprovalStatus
         - reason: String
@@ -750,7 +746,7 @@ package "V4: Access Control, Approvals and Workspace" {
         + reassign(substitute: User, reason: String): void
     }
 
-    class ProposalSnapshot <<value>> $access {
+    class ProposalSnapshot $access #F0F0F0 {
         - version: Integer {readOnly}
         - operation: String {readOnly}
         - values: String {readOnly}
@@ -759,7 +755,7 @@ package "V4: Access Control, Approvals and Workspace" {
         + matches(current: ProposalSnapshot): Boolean
     }
 
-    class WorkTask <<entity>> $access {
+    class WorkTask $access {
         - type: TaskType
         - dueDate: Date [0..1]
         - status: TaskStatus
@@ -768,7 +764,7 @@ package "V4: Access Control, Approvals and Workspace" {
         + complete(): void
     }
 
-    class Notification <<entity>> $access {
+    class Notification $access {
         - eventType: NotificationEvent
         - priority: Priority
         - read: Boolean
@@ -779,7 +775,7 @@ package "V4: Access Control, Approvals and Workspace" {
         + markHandled(): void
     }
 
-    class AlertRule <<entity>> $access {
+    class AlertRule $access {
         - condition: AlertCondition
         - threshold: Decimal
         - currency: CurrencyCode [0..1]
@@ -789,41 +785,43 @@ package "V4: Access Control, Approvals and Workspace" {
         + matchesCustomer(customer: Customer, debt: DebtSnapshot, now: DateTime): Boolean
     }
 
-    class SavedView <<value>> $access {
+    class SavedView $access #F0F0F0 {
         - name: String
         - query: String
         - filters: SearchFilters
     }
 
-    class NotificationPreference <<value>> $access {
+    class NotificationPreference $access #F0F0F0 {
         - eventType: NotificationEvent
-        - channel: NotificationChannel
+        - channel: StaffNotificationChannel
     }
 
-    class SearchFilters <<value>> $access {
+    class SearchFilters $access #F0F0F0 {
         - location: String [0..1]
         - businessArea: String [0..1]
         - tags: Set<String>
         - status: InvoiceStatus [0..1]
+        - disputed: Boolean [0..1]
+        - hasDiscrepancy: Boolean [0..1]
         - type: InvoiceType [0..1]
         - from: Date [0..1]
         - to: Date [0..1]
     }
 
-    class WorkItem <<value>> $access {
+    class WorkItem $access #F0F0F0 {
         - kind: WorkItemKind
         - reference: String
         - summary: String
         - dueDate: Date [0..1]
     }
 
-    enum Role $access {
+    enum Role <<enumeration>> $access {
         OPERATIONAL_USER
         ADMINISTRATOR
         SUPER_ADMINISTRATOR
     }
 
-    enum Capability $access {
+    enum Capability <<enumeration>> $access {
         MANAGE_CUSTOMERS
         IMPORT_CUSTOMERS
         ASSIGN_CUSTOMERS
@@ -850,7 +848,7 @@ package "V4: Access Control, Approvals and Workspace" {
         RESTORE_BACKUPS
     }
 
-    enum ApprovalType $access {
+    enum ApprovalType <<enumeration>> $access {
         MANUAL_AMOUNT_CHANGE
         EXTRAORDINARY_DISCOUNT
         UNUSUAL_DUE_DATE
@@ -861,25 +859,25 @@ package "V4: Access Control, Approvals and Workspace" {
         COMMERCIAL_EXCEPTION
     }
 
-    enum ApprovalStatus $access {
+    enum ApprovalStatus <<enumeration>> $access {
         PENDING
         APPROVED
         REJECTED
     }
 
-    enum TaskType $access {
+    enum TaskType <<enumeration>> $access {
         CANCELLATION_FOLLOW_UP
         ANNUAL_REVIEW
         PAUSE_REVIEW
         OTHER
     }
 
-    enum TaskStatus $access {
+    enum TaskStatus <<enumeration>> $access {
         PENDING
         DONE
     }
 
-    enum NotificationEvent $access {
+    enum NotificationEvent <<enumeration>> $access {
         INVOICE_PAID
         FOLLOW_UP_SENT
         INVOICE_OVERDUE
@@ -893,19 +891,19 @@ package "V4: Access Control, Approvals and Workspace" {
         ALERT_RULE_MATCHED
     }
 
-    enum NotificationChannel $access {
+    enum StaffNotificationChannel <<enumeration>> $access {
         IN_APP
         EMAIL
         DAILY_DIGEST
     }
 
-    enum AlertCondition $access {
+    enum AlertCondition <<enumeration>> $access {
         INVOICE_OVERDUE_DAYS
         OUTSTANDING_BALANCE_ABOVE
         SENDING_FAILED_TIMES
     }
 
-    enum WorkItemKind $access {
+    enum WorkItemKind <<enumeration>> $access {
         INVOICE_DUE
         INVOICE_OVERDUE
         RECONCILIATION
@@ -927,7 +925,7 @@ package "V4: Access Control, Approvals and Workspace" {
 !if ($VIEW == "all")
 package "V5: Policies, Automation, Audit and Backups" {
 !endif
-    class BillingPolicy <<entity>> $operations {
+    class BillingPolicy $operations {
         - version: Integer
         - effectiveFrom: Date
         - changeReason: String
@@ -957,7 +955,7 @@ package "V5: Policies, Automation, Audit and Backups" {
         + dueJobs(now: DateTime): List<JobType>
     }
 
-    class AutomationRun <<entity>> $operations $invoicing $collections #FFF3C9 {
+    class AutomationRun $operations $invoicing $collections #FFF3C9 {
         - job: JobType
         - startedAt: DateTime
         - itemsProcessed: Integer
@@ -970,7 +968,7 @@ package "V5: Policies, Automation, Audit and Backups" {
         + finish(now: DateTime): void
     }
 
-    class AutomationItem <<entity>> $operations {
+    class AutomationItem $operations {
         - reference: String
         - stage: String
         - outcome: ItemOutcome
@@ -978,7 +976,7 @@ package "V5: Policies, Automation, Audit and Backups" {
         + needsRetry(): Boolean
     }
 
-    class AuditEntry <<entity>> $operations {
+    class AuditEntry $operations {
         - action: String {readOnly}
         - target: String {readOnly}
         - occurredAt: DateTime {readOnly}
@@ -987,7 +985,7 @@ package "V5: Policies, Automation, Audit and Backups" {
         + {static} record(actorLabel: String, action: String, target: String, outcome: String): AuditEntry
     }
 
-    class ReportOutput <<entity>> $operations {
+    class ReportOutput $operations {
         - type: ReportType
         - filters: ReportFilters
         - generatedAt: DateTime
@@ -999,7 +997,7 @@ package "V5: Policies, Automation, Audit and Backups" {
         + isDownloadable(now: DateTime): Boolean
     }
 
-    class SummarySchedule <<entity>> $operations {
+    class SummarySchedule $operations {
         - frequency: SummaryFrequency
         - nextOccurrence: DateTime
         - active: Boolean
@@ -1007,7 +1005,7 @@ package "V5: Policies, Automation, Audit and Backups" {
         + isDue(now: DateTime): Boolean
     }
 
-    class Backup <<entity>> $operations {
+    class Backup $operations {
         - createdAt: DateTime
         - scope: String
         - status: BackupStatus
@@ -1017,7 +1015,7 @@ package "V5: Policies, Automation, Audit and Backups" {
         + isRestorable(): Boolean
     }
 
-    class RecoveryExecution <<entity>> $operations {
+    class RecoveryExecution $operations {
         - target: String
         - confirmedAt: DateTime
         - finishedAt: DateTime [0..1]
@@ -1028,7 +1026,7 @@ package "V5: Policies, Automation, Audit and Backups" {
         + withinRecoveryTarget(): Boolean
     }
 
-    class ReportFilters <<value>> $operations {
+    class ReportFilters $operations #F0F0F0 {
         - periodKind: PeriodKind
         - from: Date
         - to: Date
@@ -1037,11 +1035,13 @@ package "V5: Policies, Automation, Audit and Backups" {
         - country: CountryCode [0..1]
         - sector: String [0..1]
         - status: InvoiceStatus [0..1]
+        - disputed: Boolean [0..1]
+        - hasDiscrepancy: Boolean [0..1]
         - type: InvoiceType [0..1]
         - currency: CurrencyCode [0..1]
     }
 
-    class FinancialIndicators <<value>> $operations {
+    class FinancialIndicators $operations #F0F0F0 {
         - invoiced: List<Money>
         - collected: List<Money>
         - outstanding: List<Money>
@@ -1051,19 +1051,19 @@ package "V5: Policies, Automation, Audit and Backups" {
         - nextMonthForecast: List<Money>
     }
 
-    class HealthSummary <<value>> $operations {
+    class HealthSummary $operations #F0F0F0 {
         - lastRecurringGeneration: DateTime [0..1]
         - pendingDispatches: Integer
         - recentIntegrationFailures: List<String>
         - lastSuccessfulBackup: DateTime [0..1]
     }
 
-    enum PolicyStatus $operations {
+    enum PolicyStatus <<enumeration>> $operations {
         INACTIVE
         ACTIVE
     }
 
-    enum JobType $operations {
+    enum JobType <<enumeration>> $operations {
         MONTHLY_INVOICING
         PAYMENT_REMINDERS
         PAYMENT_QUERY
@@ -1074,45 +1074,45 @@ package "V5: Policies, Automation, Audit and Backups" {
         ALERT_EVALUATION
     }
 
-    enum RunStatus $operations {
+    enum RunStatus <<enumeration>> $operations {
         PENDING
         PROCESSING
         COMPLETED
         COMPLETED_WITH_ERRORS
     }
 
-    enum ItemOutcome $operations {
+    enum ItemOutcome <<enumeration>> $operations {
         CREATED
         SKIPPED
         FAILED
     }
 
-    enum ReportType $operations {
+    enum ReportType <<enumeration>> $operations {
         CSV_EXPORT
         PDF_REPORT
         ACCOUNTING_PACKAGE
     }
 
-    enum ReportStatus $operations {
+    enum ReportStatus <<enumeration>> $operations {
         PROCESSING
         COMPLETED
         FAILED
         EXPIRED
     }
 
-    enum SummaryFrequency $operations {
+    enum SummaryFrequency <<enumeration>> $operations {
         WEEKLY
         MONTHLY
     }
 
-    enum BackupStatus $operations {
+    enum BackupStatus <<enumeration>> $operations {
         IN_PROGRESS
         VALID
         INVALID
         FAILED
     }
 
-    enum RecoveryStatus $operations {
+    enum RecoveryStatus <<enumeration>> $operations {
         IN_PROGRESS
         INCOMPLETE
         COMPLETED
@@ -1176,7 +1176,7 @@ package "V6: Application Layer" {
         ' UC-20 sending
         + sendInvoice(ctx: ExecutionContext, invoice: Invoice): DeliveryAttempt
         + resendInvoice(ctx: ExecutionContext, invoice: Invoice, recipients: List<Contact>): DeliveryAttempt
-        + receiveDeliveryReport(channel: Channel, rawReport: String): DeliveryAttempt [0..1]
+        + receiveDeliveryReport(channel: DeliveryChannel, rawReport: String): DeliveryAttempt [0..1]
         + refreshDeliveryStatus(ctx: ExecutionContext, attempt: DeliveryAttempt): DeliveryAttempt
         ' UC-06 and UC-15
         + generateMonthlyInvoices(ctx: ExecutionContext, period: YearMonth): AutomationRun
@@ -1199,7 +1199,7 @@ package "V6: Application Layer" {
         + addAttachment(ctx: ExecutionContext, target: AnnotationTarget, file: DocumentContent, documentType: String, description: String): Attachment
         + createAttachmentLink(ctx: ExecutionContext, attachment: Attachment): DownloadLink
         + openAttachmentLink(ctx: ExecutionContext, link: DownloadLink): DocumentContent
-        + pauseFollowUp(ctx: ExecutionContext, invoice: Invoice, reason: String, reviewDate: Date): Invoice
+        + pauseFollowUp(ctx: ExecutionContext, invoice: Invoice, reason: String, reviewDate: Date, disputed: Boolean): Invoice
         + resolveIssue(ctx: ExecutionContext, issue: BillingIssue, resolution: String): BillingIssue
     }
 
@@ -1219,7 +1219,7 @@ package "V6: Application Layer" {
         + saveNamedView(ctx: ExecutionContext, name: String, query: String, filters: SearchFilters): SavedView
         + setFavourite(ctx: ExecutionContext, customer: Customer, favourite: Boolean): void
         + listQuickAccess(ctx: ExecutionContext): List<Customer>
-        + setNotificationPreference(ctx: ExecutionContext, eventType: NotificationEvent, channel: NotificationChannel): void
+        + setNotificationPreference(ctx: ExecutionContext, eventType: NotificationEvent, channel: StaffNotificationChannel): void
         + sendDailyDigests(ctx: ExecutionContext, now: DateTime): AutomationRun
         + saveAlertRule(ctx: ExecutionContext, condition: AlertCondition, threshold: Decimal, currency: CurrencyCode [0..1]): AlertRule
         + evaluateAlertRules(ctx: ExecutionContext, now: DateTime): AutomationRun
@@ -1270,7 +1270,7 @@ package "V6: Application Layer" {
         - systemContext(job: JobType): ExecutionContext
     }
 
-    class ExecutionContext <<control>> $application {
+    class ExecutionContext $application {
         - user: User [0..1]
         - apiClient: ApiClient [0..1]
         - job: JobType [0..1]
@@ -1278,18 +1278,18 @@ package "V6: Application Layer" {
         + isSystem(): Boolean
     }
 
-    class SystemTimer <<infrastructure>> $application {
+    class SystemTimer $application #E2E2E2 {
         - tickSeconds: Integer
         + start(): void
         + stop(): void
     }
 
-    class ValidationResult <<value>> $application {
+    class ValidationResult $application #F0F0F0 {
         - valid: Boolean
         - messages: List<String>
     }
 
-    class Preview <<value>> $application {
+    class Preview $application #F0F0F0 {
         - summary: String
         - warnings: List<String>
         - financialImpact: Money [0..1]
@@ -1306,57 +1306,57 @@ package "V6: Application Layer" {
 !if ($VIEW == "all")
 package "V7: Ports and Adapters" {
 !endif
-    interface PaymentGateway <<port>> $ports $application {
+    interface PaymentGateway <<interface>> $ports $application #DDF0E0 {
         + queryTransactions(since: DateTime): List<TransactionEvidence>
         + verifyNotification(rawEvent: String): TransactionEvidence
     }
 
-    interface CommunicationService <<port>> $ports $application {
-        + send(message: OutboundMessage, recipients: List<Contact>, channel: Channel): DispatchReceipt
-        + verifyDeliveryReport(channel: Channel, rawReport: String): DeliveryEvidence [0..1]
-        + queryStatus(channel: Channel, providerMessageRef: String): DeliveryEvidence [0..1]
+    interface CommunicationService <<interface>> $ports $application #DDF0E0 {
+        + send(message: OutboundMessage, recipients: List<Contact>, channel: DeliveryChannel): DispatchReceipt
+        + verifyDeliveryReport(channel: DeliveryChannel, rawReport: String): DeliveryEvidence [0..1]
+        + queryStatus(channel: DeliveryChannel, providerMessageRef: String): DeliveryEvidence [0..1]
     }
 
-    interface DocumentStorage <<port>> $ports $application {
+    interface DocumentStorage <<interface>> $ports $application #DDF0E0 {
         + store(content: DocumentContent): DocumentRef
         + retrieve(ref: DocumentRef): DocumentContent
         + exists(ref: DocumentRef): Boolean
     }
 
-    interface PdfRenderer <<port>> $ports $application {
+    interface PdfRenderer <<interface>> $ports $application #DDF0E0 {
         + renderInvoice(snapshot: IssuedSnapshot, number: String): DocumentContent
         + renderReport(output: ReportOutput): DocumentContent
     }
 
-    interface PasswordHasher <<port>> $ports $application {
+    interface PasswordHasher <<interface>> $ports $application #DDF0E0 {
         + hash(secret: String): String
         + matches(secret: String, hash: String): Boolean
     }
 
-    interface AnnualRevenueProvider <<port>> $ports $application {
+    interface AnnualRevenueProvider <<interface>> $ports $application #DDF0E0 {
         + fetchAnnualRevenue(customer: Customer, year: Integer): Money [0..1]
     }
 
-    interface BackupEngine <<port>> $ports $application {
+    interface BackupEngine <<interface>> $ports $application #DDF0E0 {
         + createArchive(scope: String): DocumentRef
         + verifyArchive(ref: DocumentRef): Boolean
         + restoreArchive(ref: DocumentRef, target: String): void
     }
 
-    interface CustomerRepository <<port>> $ports $application {
+    interface CustomerRepository <<interface>> $ports $application #DDF0E0 {
         + search(query: String, user: User): List<Customer>
         + findByTaxId(taxId: String): List<Customer>
         + findByReference(reference: String): Customer [0..1]
         + save(customer: Customer): Customer
     }
 
-    interface SubscriptionRepository <<port>> $ports $application {
+    interface SubscriptionRepository <<interface>> $ports $application #DDF0E0 {
         + findBillable(period: YearMonth): List<Subscription>
         + findDueForReview(year: Integer): List<Subscription>
         + save(subscription: Subscription): Subscription
     }
 
-    interface InvoiceRepository <<port>> $ports $application {
+    interface InvoiceRepository <<interface>> $ports $application #DDF0E0 {
         + findOpenByReference(reference: String): List<Invoice>
         + findForSubscriptionPeriod(subscription: Subscription, period: YearMonth): Invoice [0..1]
         + findOutstanding(customer: Customer): List<Invoice>
@@ -1366,24 +1366,24 @@ package "V7: Ports and Adapters" {
         + save(invoice: Invoice): Invoice
     }
 
-    interface PaymentRepository <<port>> $ports $application {
+    interface PaymentRepository <<interface>> $ports $application #DDF0E0 {
         + findByProviderTransaction(providerTransactionId: String): Payment [0..1]
         + isEventProcessed(eventId: String): Boolean
         + save(payment: Payment): Payment
     }
 
-    interface ApprovalRepository <<port>> $ports $application {
+    interface ApprovalRepository <<interface>> $ports $application #DDF0E0 {
         + findPendingFor(approver: User): List<ApprovalRequest>
         + save(request: ApprovalRequest): ApprovalRequest
     }
 
-    interface UserRepository <<port>> $ports $application {
+    interface UserRepository <<interface>> $ports $application #DDF0E0 {
         + findByEmail(corporateEmail: String): User [0..1]
         + findApiClient(credential: String): ApiClient [0..1]
         + save(user: User): User
     }
 
-    interface IssueRepository <<port>> $ports $application {
+    interface IssueRepository <<interface>> $ports $application #DDF0E0 {
         + save(issue: BillingIssue): BillingIssue
         + saveComment(comment: Comment): Comment
         + saveAttachment(attachment: Attachment): Attachment
@@ -1391,7 +1391,7 @@ package "V7: Ports and Adapters" {
         + findAttachments(target: AnnotationTarget): List<Attachment>
     }
 
-    interface WorkRepository <<port>> $ports $application {
+    interface WorkRepository <<interface>> $ports $application #DDF0E0 {
         + findWorkFor(user: User): List<WorkItem>
         + searchWork(query: String, filters: SearchFilters, user: User): List<WorkItem>
         + saveTask(task: WorkTask): WorkTask
@@ -1400,12 +1400,12 @@ package "V7: Ports and Adapters" {
         + findActiveAlertRules(): List<AlertRule>
     }
 
-    interface AuditRepository <<port>> $ports $application {
+    interface AuditRepository <<interface>> $ports $application #DDF0E0 {
         + append(entry: AuditEntry): void
         + search(action: String, from: DateTime, to: DateTime): List<AuditEntry>
     }
 
-    interface ConfigurationRepository <<port>> $ports $application {
+    interface ConfigurationRepository <<interface>> $ports $application #DDF0E0 {
         + currentPolicy(): BillingPolicy
         + savePolicy(policy: BillingPolicy): BillingPolicy
         + activeSeries(type: InvoiceType): InvoiceSeries
@@ -1413,91 +1413,91 @@ package "V7: Ports and Adapters" {
         + saveTemplate(template: MessageTemplate): MessageTemplate
     }
 
-    interface AccountingPeriodRepository <<port>> $ports $application {
+    interface AccountingPeriodRepository <<interface>> $ports $application #DDF0E0 {
         + findCovering(date: Date): AccountingPeriod [0..1]
         + save(period: AccountingPeriod): AccountingPeriod
     }
 
-    interface ReportRepository <<port>> $ports $application {
+    interface ReportRepository <<interface>> $ports $application #DDF0E0 {
         + saveOutput(output: ReportOutput): ReportOutput
         + saveSchedule(schedule: SummarySchedule): SummarySchedule
     }
 
-    interface AutomationRunRepository <<port>> $ports $application {
+    interface AutomationRunRepository <<interface>> $ports $application #DDF0E0 {
         + save(run: AutomationRun): AutomationRun
         + findInterrupted(): List<AutomationRun>
         + latestByJob(): List<AutomationRun>
     }
 
-    interface BackupRepository <<port>> $ports $application {
+    interface BackupRepository <<interface>> $ports $application #DDF0E0 {
         + save(backup: Backup): Backup
         + latestValid(): Backup [0..1]
         + saveRecovery(recovery: RecoveryExecution): RecoveryExecution
     }
 
-    class PaymentProviderAdapter <<infrastructure>> $ports {
+    class PaymentProviderAdapter $ports #E2E2E2 {
         - baseUrl: String
         - webhookSecret: String
         + queryTransactions(since: DateTime): List<TransactionEvidence>
         + verifyNotification(rawEvent: String): TransactionEvidence
     }
 
-    class EmailAdapter <<infrastructure>> $ports {
+    class EmailAdapter $ports #E2E2E2 {
         - smtpHost: String
         - sender: String
         - reportSecret: String
-        + send(message: OutboundMessage, recipients: List<Contact>, channel: Channel): DispatchReceipt
-        + verifyDeliveryReport(channel: Channel, rawReport: String): DeliveryEvidence [0..1]
-        + queryStatus(channel: Channel, providerMessageRef: String): DeliveryEvidence [0..1]
+        + send(message: OutboundMessage, recipients: List<Contact>, channel: DeliveryChannel): DispatchReceipt
+        + verifyDeliveryReport(channel: DeliveryChannel, rawReport: String): DeliveryEvidence [0..1]
+        + queryStatus(channel: DeliveryChannel, providerMessageRef: String): DeliveryEvidence [0..1]
     }
 
-    class WhatsAppAdapter <<infrastructure>> $ports {
+    class WhatsAppAdapter $ports #E2E2E2 {
         - apiBaseUrl: String
         - reportSecret: String
-        + send(message: OutboundMessage, recipients: List<Contact>, channel: Channel): DispatchReceipt
-        + verifyDeliveryReport(channel: Channel, rawReport: String): DeliveryEvidence [0..1]
-        + queryStatus(channel: Channel, providerMessageRef: String): DeliveryEvidence [0..1]
+        + send(message: OutboundMessage, recipients: List<Contact>, channel: DeliveryChannel): DispatchReceipt
+        + verifyDeliveryReport(channel: DeliveryChannel, rawReport: String): DeliveryEvidence [0..1]
+        + queryStatus(channel: DeliveryChannel, providerMessageRef: String): DeliveryEvidence [0..1]
     }
 
-    class DocumentStorageAdapter <<infrastructure>> $ports {
+    class DocumentStorageAdapter $ports #E2E2E2 {
         - rootLocation: String
         + store(content: DocumentContent): DocumentRef
         + retrieve(ref: DocumentRef): DocumentContent
         + exists(ref: DocumentRef): Boolean
     }
 
-    class PdfGeneratorAdapter <<infrastructure>> $ports {
+    class PdfGeneratorAdapter $ports #E2E2E2 {
         - templateLocation: String
         + renderInvoice(snapshot: IssuedSnapshot, number: String): DocumentContent
         + renderReport(output: ReportOutput): DocumentContent
     }
 
-    class BackupAdapter <<infrastructure>> $ports {
+    class BackupAdapter $ports #E2E2E2 {
         - archiveLocation: String
         + createArchive(scope: String): DocumentRef
         + verifyArchive(ref: DocumentRef): Boolean
         + restoreArchive(ref: DocumentRef, target: String): void
     }
 
-    class PasswordHasherAdapter <<infrastructure>> $ports {
+    class PasswordHasherAdapter $ports #E2E2E2 {
         - workFactor: Integer
         + hash(secret: String): String
         + matches(secret: String, hash: String): Boolean
     }
 
-    class AnnualRevenueAdapter <<infrastructure>> $ports {
+    class AnnualRevenueAdapter $ports #E2E2E2 {
         - sourceLocation: String
         + fetchAnnualRevenue(customer: Customer, year: Integer): Money [0..1]
     }
 
-    class PersistenceAdapter <<infrastructure>> $ports {
+    class PersistenceAdapter $ports #E2E2E2 {
         - connectionUrl: String
         + openTransaction(): void
         + commitTransaction(): void
         + rollbackTransaction(): void
     }
 
-    class TransactionEvidence <<value>> $ports {
+    class TransactionEvidence $ports #F0F0F0 {
         - eventId: String
         - providerTransactionId: String
         - amount: Money
@@ -1506,35 +1506,35 @@ package "V7: Ports and Adapters" {
         - description: String [0..1]
     }
 
-    class DeliveryEvidence <<value>> $ports {
+    class DeliveryEvidence $ports #F0F0F0 {
         - eventId: String
-        - channel: Channel
+        - channel: DeliveryChannel
         - providerMessageRef: String
         - status: DeliveryStatus
         - observedAt: DateTime
         - failureReason: String [0..1]
     }
 
-    class DispatchReceipt <<value>> $ports {
+    class DispatchReceipt $ports #F0F0F0 {
         - providerMessageRef: String [0..1]
         - status: DeliveryStatus
         - failureReason: String [0..1]
     }
 
-    class OutboundMessage <<value>> $ports {
+    class OutboundMessage $ports #F0F0F0 {
         - subject: String
         - body: String
         - language: LanguageCode
         - attachment: DocumentRef [0..1]
     }
 
-    class DocumentContent <<value>> $ports {
+    class DocumentContent $ports #F0F0F0 {
         - fileName: String
         - mediaType: String
         - bytes: Binary
     }
 
-    class DocumentRef <<value>> $ports {
+    class DocumentRef $ports #F0F0F0 {
         - location: String
         - checksum: String
     }
@@ -1775,8 +1775,8 @@ PeriodKind -[hidden]down- PeriodStatus
 
 !if ($VIEW == "all" || $VIEW == "collections")
 DownloadLink -[hidden]down- DebtSnapshot
-DeliveryStatus -[hidden]down- Channel
-Channel -[hidden]down- TemplateType
+DeliveryStatus -[hidden]down- DeliveryChannel
+DeliveryChannel -[hidden]down- TemplateType
 TemplateType -[hidden]down- PaymentSource
 PaymentSource -[hidden]down- PaymentStatus
 ReminderType -[hidden]down- ReminderStatus
@@ -1792,8 +1792,8 @@ Role -[hidden]down- Capability
 ApprovalType -[hidden]down- ApprovalStatus
 ApprovalStatus -[hidden]down- TaskType
 TaskType -[hidden]down- TaskStatus
-NotificationEvent -[hidden]down- NotificationChannel
-NotificationChannel -[hidden]down- AlertCondition
+NotificationEvent -[hidden]down- StaffNotificationChannel
+StaffNotificationChannel -[hidden]down- AlertCondition
 AlertCondition -[hidden]down- WorkItemKind
 !endif
 
@@ -1850,12 +1850,12 @@ BillingIssue -[hidden]down- AccessController
 
 legend bottom right
   |= Colour / Notation |= Meaning |
-  |<#FFF3C9>| Main domain entity |
-  |<#FFFFFF>| Supporting entity or interface |
+  |<#FFF3C9>| Main domain class |
+  |<#FFFFFF>| Supporting class or interface |
   |<#D9E4F7>| Application controller |
   |<#DDF0E0>| Domain port (interface) |
   |<#F0F0F0>| Value object / DTO |
-  |<#E2E2E2>| Infrastructure adapter |
+  |<#E2E2E2>| Infrastructure adapter (realizes a port) |
   | ""A --> B"" | Unidirectional association (default, R1) |
   | ""A *--> B"" | Composition, whole to part (R2) |
   | ""A -- B"" | Bidirectional (B1-B4 only, justified in note, R3) |
@@ -1867,6 +1867,19 @@ endlegend
 ' DESIGN NOTES (shown only in the views that contain their class)
 ' ============================================================================
 !if ($VIEW == "all" || $VIEW == "invoicing")
+note bottom of InvoiceStatus
+  **Lifecycle only (FR2.3).** "With discrepancy" and "disputed"
+  can hold while an invoice is SENT or OVERDUE, so they are
+  conditions, not states (FR3.4.2: a disputed invoice is still
+  shown as unpaid). hasDiscrepancy() comes from the balances:
+  allocatedAmount() > 0 and (outstandingBalance() > 0 or
+  excessAmount() > 0). A payment not yet allocated keeps its
+  discrepancy on Payment (PENDING_REVIEW) until UC-07 5a.
+  disputed is set by pauseFollowUp(..., disputed = true), which
+  also stops reminders (FR3.4.1); resumeFollowUp() clears
+  followUpPaused and disputed.
+end note
+
 note right of Invoice
   **Separate stages.** prepareDraft and saveDraft (UC-05)
   never set a number. issue() (UC-19) is the only operation
@@ -1888,6 +1901,9 @@ note left of Invoice
 end note
 
 note top of Money
+  **Value objects** (grey): no identity of their own; two are
+  equal when their values are equal, and they are replaced,
+  not changed.
   All amounts use Decimal with an explicit currency.
   Money never converts or adds across currencies.
 end note
@@ -1916,6 +1932,11 @@ note top of AnnotationTarget
   an issue's invoice must belong to the issue's customer. Restricted
   notes are for administrators; mentions notify only users who can
   see the comment. No operation sends these to a customer.
+  **Why one interface:** Comment and Attachment need one link,
+  not three optional ones (to Customer, Invoice, BillingIssue)
+  plus a rule that exactly one is set. scopeCustomer() and
+  scopeInvoice() give every target the same way to answer
+  "whose data is this?", used for visibility and scoping.
 end note
 !endif
 

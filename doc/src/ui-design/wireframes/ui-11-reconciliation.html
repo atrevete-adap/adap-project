@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UI-11 · Payment reconciliation (.a allocation confirm · .b reversal dialog) — TurbineH Wireframe</title>
+  <link rel="stylesheet" href="wireframe.css" />
+</head>
+<body>
+  <div class="artboard">
+    <header class="screen-strip">
+      <div class="screen-strip-left">
+        <span class="screen-id">UI-11</span>
+        <span class="screen-title">Payment reconciliation (.a allocation confirm · .b reversal dialog)</span>
+        <span class="role-pill">Roles: OU / AD / SA with RECONCILE_PAYMENTS (+ REVERSE_RECONCILIATIONS for .b)</span>
+      </div>
+      <div class="trace-pills">
+        <span class="uc-pill">UC-07</span><span class="uc-pill">UC-16</span>
+        <span class="fr-pill">FR3.1.1</span><span class="fr-pill">FR3.1.2</span><span class="fr-pill">FR3.1.3</span><span class="fr-pill">FR3.1.4</span><span class="fr-pill">FR3.1.5</span><span class="fr-pill">FR14.4</span><span class="fr-pill">FR14.1.2</span>
+      </div>
+    </header>
+    
+    <div class="app-window">
+      <div class="topbar">
+        <div class="topbar-left">
+          <div class="logo-wrap">
+            <div class="logo-box" aria-hidden="true"></div>
+            <span class="logo-name">TurbineH</span>
+          </div>
+          <div class="global-search">
+            <span>SH-1 · Search customers, tax ID, contacts, invoices…</span>
+            <span class="kbd">/</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="shell-btn primary">+ New ▾</span>
+          <span class="shell-btn">SH-3 · Jobs <span class="count-dot">1 job</span></span>
+          <span class="shell-btn">SH-2 · 🔔 <span class="count-dot alert">3</span></span>
+          <span class="user-chip">
+            <span class="avatar-circle">MG</span>
+            <span>M. García</span>
+            <span class="role-tag">AD</span>
+            <span>▾</span>
+          </span>
+        </div>
+      </div>
+      <div class="app-body">
+        <aside class="sidebar">
+          <div><div class="nav-group-label">Overview</div><div class="nav-item"><span>Daily workspace</span></div></div><div><div class="nav-group-label">Customers</div><div class="nav-item"><span>Directory</span></div><div class="nav-item"><span>Import CSV</span></div></div><div><div class="nav-group-label">Invoicing</div><div class="nav-item"><span>Invoices</span></div></div><div><div class="nav-group-label">Collections</div><div class="nav-item active"><span>Reconciliation</span></div><div class="nav-item"><span>Issues</span><span class="count-dot">4</span></div></div><div><div class="nav-group-label">Governance</div><div class="nav-item"><span>Approvals</span><span class="count-dot">3</span></div><div class="nav-item"><span>Finance</span></div></div><div><div class="nav-group-label">Administration</div><div class="nav-item"><span>Staff & access</span></div></div>
+        </aside>
+        <main class="main">
+          
+          <div class="breadcrumb-row">
+            <span>Collections › Payment reconciliation</span>
+            <span class="help-link">? Help · Manual §UI-11</span>
+          </div>
+          
+  <div class="page-header">
+    <div>
+      <div class="region-bar">
+        <span class="callout">1</span>
+        <span class="region-label">READ-ONLY PROVIDER STRIP — NO "CHECK NOW" TRIGGER (P3)</span>
+      </div>
+      <h1 class="page-title">Payment reconciliation <span class="chip chip-green">✓ Payment provider (Stripe · simulated) · last check 10:30</span></h1>
+      <p class="page-subtitle">Automatic matching runs on schedule. Only ambiguous or mismatched payments require manual review.</p>
+    </div>
+    <span class="wire-note">No "Check now" · No "Mark as paid" without payment evidence</span>
+  </div>
+
+  <!-- Tabs -->
+  <div>
+    <div class="region-bar"><span class="callout">2</span><span class="region-label">RECONCILIATION QUEUE TABS</span></div>
+    <div class="tabs">
+      <span class="tab active">Needs review <span class="tag">4</span></span>
+      <span class="tab">Discrepancies <span class="tag">2</span></span>
+      <span class="tab">Allocated <span class="tag">89</span></span>
+      <span class="tab">All <span class="tag">95</span></span>
+    </div>
+  </div>
+
+  <div class="grid-list-detail">
+    <!-- Left: Unmatched Transactions List -->
+    <div class="card">
+      <div class="card-title"><span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">3</span> Transactions requiring review</span></div>
+      <div class="table-wrap">
+        <table class="wf-table">
+          <thead><tr><th>Ref / Date</th><th class="num">Amount</th><th>Reason chip</th></tr></thead>
+          <tbody>
+            <tr class="row-selected">
+              <td><strong class="mono">TX-88304</strong><div class="muted" style="font-size:11px;">09/12 · Solaris Iberia</div></td>
+              <td class="num"><strong>1,000.00 EUR</strong></td>
+              <td><span class="chip chip-amber">⚠ Underpaid</span></td>
+            </tr>
+            <tr>
+              <td><strong class="mono">TX-88299</strong><div class="muted" style="font-size:11px;">08/12 · Acme Renewables</div></td>
+              <td class="num">544.50 EUR</td>
+              <td><span class="chip chip-amber">⚠ Several candidates</span></td>
+            </tr>
+            <tr>
+              <td><strong class="mono">TX-88281</strong><div class="muted" style="font-size:11px;">07/12 · Unknown payer</div></td>
+              <td class="num">450.00 EUR</td>
+              <td><span class="chip chip-red">✕ No reference</span></td>
+            </tr>
+            <tr>
+              <td><strong class="mono">TX-88270</strong><div class="muted" style="font-size:11px;">06/12 · Helios Grid US</div></td>
+              <td class="num">950.00 EUR</td>
+              <td><span class="chip chip-red">✕ Currency mismatch</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Right: Evidence + Candidate Radio (NONE pre-selected) + Allocation Gate -->
+    <div class="card">
+      <div class="card-title">
+        <span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">4</span> Payment evidence · <span class="mono">TX-88304</span></span>
+        <span class="chip chip-amber">● Pending review</span>
+      </div>
+      <div class="kv-list" style="margin-bottom:10px;">
+        <span class="kv-k">Source / Provider ref:</span><span class="kv-v mono">PROVIDER_NOTIFICATION · ch_3QX9201</span>
+        <span class="kv-k">Amount / Received:</span><span class="kv-v mono"><strong>1,000.00 EUR</strong> · 09/12/2026 09:14</span>
+        <span class="kv-k">Payer memo:</span><span class="kv-v">"Partial settlement Solaris Iberia"</span>
+      </div>
+
+      <div class="region-bar">
+        <span class="callout">5</span>
+        <span class="region-label">CANDIDATE INVOICES — NOTHING PRE-SELECTED (FR3.1.2)</span>
+      </div>
+      <div class="checklist" style="margin-bottom:9px;">
+        <div class="check-row">
+          <span><strong>( ) A-2026-0091</strong> · Solaris Iberia · Due 01/12 · <span class="chip chip-red">! Overdue</span></span>
+          <strong class="mono">1,210.00 EUR</strong>
+        </div>
+        <div class="check-row">
+          <span><strong>( ) A-2026-0099</strong> · Solaris Iberia · Due 18/12 · <span class="chip chip-blue">● Sent</span></span>
+          <strong class="mono">1,210.00 EUR</strong>
+        </div>
+      </div>
+
+      <div class="field" style="margin-bottom:8px;">
+        <span class="label"><span class="callout" style="width:16px;height:16px;font-size:9.5px;">6</span> Allocation reason <span class="req">*</span></span>
+        <div class="input">Customer paid 1,000 EUR on account against A-2026-0091; 210 EUR balance remains open.</div>
+      </div>
+      <div class="banner banner-amber" style="margin-bottom:9px;">
+        <span><strong>Effect preview (.a):</strong> A-2026-0091: <span class="mono">1,210.00 → 210.00 EUR</span> · Status becomes <strong>With discrepancy</strong> (not Paid).</span>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div class="btn-row">
+          <span class="callout">7</span>
+          <span class="btn btn-sm">Open issue → UI-12.a</span>
+          <span class="btn btn-danger btn-sm">Reverse allocation… (.b)</span>
+        </div>
+        <span class="btn btn-primary">Allocate payment</span>
+      </div>
+    </div>
+  </div>
+        </main>
+      </div>
+    </div>
+    
+  <section class="insets-section">
+    <div class="insets-header">
+      <div class="region-bar" style="margin:0;"><span class="region-label">SUB-VIEW (.b REVERSAL) &amp; STATE INSETS (UC-07 EXTENSIONS)</span></div>
+    </div>
+    <div class="insets-grid cols-4">
+      <div class="inset-box">
+        <div class="inset-title"><span>UI-11.b · Reverse allocation</span><span class="inset-tag">REVERSE_RECONCILIATIONS</span></div>
+        <div>Requires mandatory reason. Restores invoice outstanding balance; <strong>original payment evidence is preserved</strong>.</div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Provider check failed (AMBER)</span><span class="inset-tag">UC-07 1b</span></div>
+        <div class="banner banner-amber"><span>⚠ Provider check failed at 10:30 · retry scheduled automatically · no invoice marked paid.</span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Underpaid / Overpaid</span><span class="inset-tag">UC-07 4d·4e</span></div>
+        <div><strong>4d:</strong> 1,000 of 1,210 € → 210 € remains (With discrepancy).</div>
+        <div><strong>4e:</strong> Overpayment excess retained &amp; flagged (no auto-refund).</div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Idempotent / Empty queue</span><span class="inset-tag">UC-07 3a·3b</span></div>
+        <div><strong>3a/3b:</strong> Already allocated → shows prior result.</div>
+        <div>Empty state: "✓ 12 payments matched automatically today."</div>
+      </div>
+    </div>
+  </section>
+  </div>
+</body>
+</html>

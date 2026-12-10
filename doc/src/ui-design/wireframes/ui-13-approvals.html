@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UI-13 · Approvals (.a decision dialog · .b reassign/substitute · see UI-13-M for 360×800 mobile) — TurbineH Wireframe</title>
+  <link rel="stylesheet" href="wireframe.css" />
+</head>
+<body>
+  <div class="artboard">
+    <header class="screen-strip">
+      <div class="screen-strip-left">
+        <span class="screen-id">UI-13</span>
+        <span class="screen-title">Approvals (.a decision dialog · .b reassign/substitute · see UI-13-M for 360×800 mobile)</span>
+        <span class="role-pill">Roles: AD (up to threshold) · SA (above threshold) · Requesters ("My requests" only)</span>
+      </div>
+      <div class="trace-pills">
+        <span class="uc-pill">UC-17</span>
+        <span class="fr-pill">FR3.5</span><span class="fr-pill">FR11</span><span class="fr-pill">FR11.1.1</span><span class="fr-pill">FR11.1.2</span><span class="fr-pill">FR11.2</span><span class="fr-pill">FR11.3</span><span class="fr-pill">FR5.2.1</span>
+      </div>
+    </header>
+    
+    <div class="app-window">
+      <div class="topbar">
+        <div class="topbar-left">
+          <div class="logo-wrap">
+            <div class="logo-box" aria-hidden="true"></div>
+            <span class="logo-name">TurbineH</span>
+          </div>
+          <div class="global-search">
+            <span>SH-1 · Search customers, tax ID, contacts, invoices…</span>
+            <span class="kbd">/</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="shell-btn primary">+ New ▾</span>
+          <span class="shell-btn">SH-3 · Jobs <span class="count-dot">1 job</span></span>
+          <span class="shell-btn">SH-2 · 🔔 <span class="count-dot alert">3</span></span>
+          <span class="user-chip">
+            <span class="avatar-circle">MG</span>
+            <span>M. García</span>
+            <span class="role-tag">AD</span>
+            <span>▾</span>
+          </span>
+        </div>
+      </div>
+      <div class="app-body">
+        <aside class="sidebar">
+          <div><div class="nav-group-label">Overview</div><div class="nav-item"><span>Daily workspace</span></div></div><div><div class="nav-group-label">Customers</div><div class="nav-item"><span>Directory</span></div><div class="nav-item"><span>Import CSV</span></div></div><div><div class="nav-group-label">Invoicing</div><div class="nav-item"><span>Invoices</span></div></div><div><div class="nav-group-label">Collections</div><div class="nav-item"><span>Reconciliation</span></div><div class="nav-item"><span>Issues</span><span class="count-dot">4</span></div></div><div><div class="nav-group-label">Governance</div><div class="nav-item active"><span>Approvals</span><span class="count-dot">3</span></div><div class="nav-item"><span>Finance</span></div></div><div><div class="nav-group-label">Administration</div><div class="nav-item"><span>Staff & access</span></div></div>
+        </aside>
+        <main class="main">
+          
+          <div class="breadcrumb-row">
+            <span>Governance › Approvals</span>
+            <span class="help-link">? Help · Manual §UI-13</span>
+          </div>
+          
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Approvals <span class="chip chip-amber">⏳ 3 awaiting decision</span></h1>
+      <p class="page-subtitle">Second-person authorization for commercial exceptions, high-value one-offs, corrective invoices, band changes and write-offs.</p>
+    </div>
+    <span class="btn">⇄ Reassign / Substitute… (.b)</span>
+  </div>
+
+  <!-- Tabs -->
+  <div>
+    <div class="region-bar"><span class="callout">1</span><span class="region-label">ROLE-AWARE APPROVAL TABS</span></div>
+    <div class="tabs">
+      <span class="tab active">To decide <span class="tag">3</span></span>
+      <span class="tab">My requests <span class="tag">1</span></span>
+      <span class="tab">All pending (AD/SA) <span class="tag">5</span></span>
+    </div>
+  </div>
+
+  <div class="grid-list-detail">
+    <!-- Left: Pending Queue -->
+    <div class="card">
+      <div class="card-title"><span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">2</span> Pending requests (FR11.3 "why pending")</span></div>
+      <div class="table-wrap">
+        <table class="wf-table">
+          <thead><tr><th>ApprovalType</th><th>Customer / Req.</th><th>Impact</th><th>Why pending</th></tr></thead>
+          <tbody>
+            <tr class="row-selected">
+              <td><strong>Extraordinary discount</strong></td>
+              <td>Acme Renewables<div class="muted" style="font-size:11px;">Req: L. Pérez · 2 h</div></td>
+              <td class="mono">-90.00 €/mo</td>
+              <td><span class="chip chip-amber">20% &gt; 10% limit</span></td>
+            </tr>
+            <tr>
+              <td><strong>Price range change</strong></td>
+              <td>Acme Renewables<div class="muted" style="font-size:11px;">Req: M. García · 1 d</div></td>
+              <td class="mono">+300.00 €/mo</td>
+              <td><span class="chip chip-blue">Annual review</span></td>
+            </tr>
+            <tr>
+              <td><strong>Write-off</strong></td>
+              <td>Viento Sur S.A.<div class="muted" style="font-size:11px;">Req: M. García · 3 d</div></td>
+              <td class="mono">4,800.00 €</td>
+              <td><span class="chip chip-red">Escalated → SA</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Right: Proposal Detail + Checks + Decision -->
+    <div class="card" style="display:flex; flex-direction:column; gap:9px;">
+      <div class="card-title" style="margin:0;">
+        <span style="display:inline-flex;align-items:center;gap:6px;"><span class="callout">3</span> Proposal #APR-204 · <strong>Version v3</strong></span>
+        <span class="chip chip-amber">⏳ Pending</span>
+      </div>
+
+      <div class="card-alt">
+        <div class="kv-list">
+          <span class="kv-k">Customer / Requester:</span><span class="kv-v">Acme Renewables S.L. · Requested by L. Pérez</span>
+          <span class="kv-k">Current → Proposed:</span><span class="kv-v mono">450.00 EUR/mo → <strong>360.00 EUR/mo (-20% · 3 months)</strong></span>
+          <span class="kv-k">Financial impact:</span><span class="kv-v mono">-270.00 EUR total over Q1 2027</span>
+          <span class="kv-k">Requester reason:</span><span class="kv-v">"Enterprise renewal retention incentive approved verbally by COO."</span>
+        </div>
+      </div>
+
+      <div>
+        <div class="region-bar"><span class="callout">4</span><span class="region-label">POLICY CHECKS (THRESHOLD &amp; SEPARATION OF DUTIES)</span></div>
+        <div class="checklist">
+          <div class="check-row"><span>Authority threshold (AD up to 1,000 €)</span><span class="chip chip-green">✓ Within AD limit</span></div>
+          <div class="check-row"><span>Separation of duties (approver ≠ requester)</span><span class="chip chip-green">✓ M. García ≠ L. Pérez</span></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label"><span class="callout" style="width:16px;height:16px;font-size:9.5px;">5</span> Decision comment <span class="req">*</span> (required for Approve or Reject · UI-13.a)</span>
+        <div class="textarea">Approved for Q1 2027 only; standard Band B rate resumes automatically on 01/04/2027.</div>
+      </div>
+
+      <div class="btn-row" style="justify-content:flex-end;">
+        <span class="btn btn-danger">✕ Reject</span>
+        <span class="btn btn-primary">✓ Approve v3</span>
+      </div>
+    </div>
+  </div>
+        </main>
+      </div>
+    </div>
+    
+  <section class="insets-section">
+    <div class="insets-header">
+      <div class="region-bar" style="margin:0;"><span class="region-label">SUB-VIEW (.b REASSIGN) &amp; STATE INSETS (UC-17 EXTENSIONS)</span></div>
+    </div>
+    <div class="insets-grid cols-4">
+      <div class="inset-box">
+        <div class="inset-title"><span>Separation of duties block (4a)</span><span class="inset-tag">UC-17 4a · Norman</span></div>
+        <div class="banner banner-red"><span>⊘ You submitted this request — a second person must decide. [Reject] &amp; [Approve] disabled.</span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Version changed / Already decided</span><span class="inset-tag">UC-17 5a·5b</span></div>
+        <div class="banner banner-amber"><span>⚠ Proposal updated to <strong>v4</strong> — review changes before deciding.</span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Write-off semantics (9a)</span><span class="inset-tag">UC-17 9a · FR3.5</span></div>
+        <div class="banner banner-slate"><span>🔒 Approving a write-off marks debt <strong>Uncollectible</strong> — never Paid.</span></div>
+      </div>
+      <div class="inset-box">
+        <div class="inset-title"><span>Escalation (3a) &amp; Reassign (.b)</span><span class="inset-tag">UC-17 3a · .b</span></div>
+        <div>Above AD threshold → auto-escalated to SA. Reassign/substitute logs full history.</div>
+      </div>
+    </div>
+  </section>
+  </div>
+</body>
+</html>
