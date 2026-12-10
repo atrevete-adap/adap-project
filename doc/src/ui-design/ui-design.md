@@ -413,7 +413,7 @@ Each wireframe page pairs its high-resolution annotated capture with a callout t
 | ④–⑤ | Evidence & candidate radios | Immutable provider reference & memo; candidate invoice radio list with **nothing pre-selected** (`FR3.1.2`). | `FR3.1.2`, `FR3.1.5` |
 | ⑥–⑦ | Reason, preview & actions | Mandatory allocation reason + balance effect preview (`.a`); `[Open issue → UI-12.a]`, `[Reverse allocation… (.b)]`, `[Allocate payment]`. | `UC-07` steps 4–6, `FR14.2.2` |
 
-- **States:** `.b` Reversal requires mandatory reason and preserves original payment evidence; amber provider failure banner (`UC-07` 1b: *"retry scheduled · no invoice marked paid"*); underpaid leaves remainder as `With discrepancy` (`4d`); overpaid excess retained without auto-refund (`4e`); idempotent already-allocated view (`3a`/`3b`); empty queue (*"12 matched automatically today"*).
+- **States:** `.b` Reversal requires mandatory reason and preserves original payment evidence; amber provider failure banner (`UC-07` 1b: *"retry scheduled · no invoice marked paid"*); underpaid keeps the invoice `Sent`/`Overdue` with a ⚠ Discrepancy flag (`4d`/`5a`; `Invoice.hasDiscrepancy()`, class-diagram decision 14); overpaid excess retained without auto-refund (`4e`); idempotent already-allocated view (`3a`/`3b`); empty queue (*"12 matched automatically today"*).
 - **Usability & Accessibility Rationale:** Norman constraints (zero "Mark as paid" bypass; nothing pre-selected prevents rubber-stamping), side-by-side evidence-to-invoice mapping, `N5`, `WCAG 3.3.4`.
 
 ---
