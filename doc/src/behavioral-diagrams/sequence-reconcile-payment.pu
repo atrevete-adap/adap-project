@@ -28,11 +28,11 @@ box "Server · presentation" #F5F7FA
   participant API as "paymentEndpoint : Integration Endpoint" <<boundary>>
 end box
 
-box "Application Layer" #EBF0F5
+box "Server · application" #EBF0F5
   participant Collections as "collectionsCtrl : CollectionsController" <<control>>
 end box
 
-box "Domain Layer" #FFFFFF
+box "Server · domain" #FFFFFF
   participant Gateway as "paymentGateway : PaymentGateway" <<interface>>
   participant Payments as "paymentRepo : PaymentRepository" <<interface>>
   participant Invoices as "invoiceRepo : InvoiceRepository" <<interface>>
@@ -43,6 +43,7 @@ box "Domain Layer" #FFFFFF
 end box
 
 Provider -> API: send payment notification (rawEvent)
+activate API
 API -> Collections: receivePaymentNotification(rawEvent)
 activate Collections
 
@@ -51,7 +52,9 @@ Collections -> Gateway: verifyNotification(rawEvent)
 alt Invalid, unverified or unsettled notification
   Gateway --> Collections: validation fails
   Collections --> API: reject (no Payment created)
+  deactivate Collections
   API --> Provider: rejected
+  deactivate API
 
 else Verified settled transaction evidence
   Gateway --> Collections: evidence: TransactionEvidence
@@ -147,9 +150,9 @@ else Verified settled transaction evidence
   end
 
   Collections --> API: recorded Payment / prior outcome
+  deactivate Collections
   API --> Provider: acknowledged
+  deactivate API
 end
-
-deactivate Collections
 
 @enduml

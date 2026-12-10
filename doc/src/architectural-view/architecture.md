@@ -1,6 +1,6 @@
 # Architecture Pattern and Rationale
 
-TurbineH is a layered client-server web application with a modular server. The [component source](component-diagram.pu) contains four coordinated views. The [allocation table](component-allocation.md) maps logical components to UML classes and their ports.
+TurbineH is a layered client-server web application with a modular server. The [component source](component-diagram.pu) contains four coordinated views. The [allocation table](component-allocation.md) maps logical components to UML classes, operations and ports and is included in the architecture PDF.
 
 ## 1. Client, server and external systems
 
@@ -12,7 +12,7 @@ TurbineH is a layered client-server web application with a modular server. The [
 | Server: domain | Models hold business rules and invariants; domain-owned ports define capabilities needed from outside the core. | Domain code does not depend on network protocols, databases or provider implementations. |
 | Server: infrastructure | Implements ports for persistence, storage, rendering, backup and external providers. The System Timer notifies Scheduler of a tick. | The database server and simulated external systems are outside the application process. |
 
-HTTPS/JSON can transport requests; it does not name a provided interface. For example, Brain requires ExternalBillingAPI, and REST API provides it. Use-case references belong in the traceability documents, not in component or relationship names. A provider notification is accepted as evidence only after the appropriate adapter validates it.
+HTTPS/JSON can transport requests; it does not name a provided interface. The external application (Brain) requires ExternalBillingAPI, and REST API provides it. External Access validates API credentials, customer scope and call limits on behalf of REST API using `ReportingOperationsController.authorizeExternalRequest`. Staff Authentication remains responsible for staff sessions and recovery. The Integration Endpoint routes provider evidence to the corresponding workflow for adapter verification.
 
 ## 2. Why this structure
 
@@ -25,11 +25,19 @@ HTTPS/JSON can transport requests; it does not name a provided interface. For ex
 | NFR-06 | The application owns transaction boundaries and duplicate checks. Scheduled and manual execution reuse the same operations. A partial failure resumes at the incomplete stage. |
 | NFR-07 | External behaviour sits behind explicit ports. Replacing a simulator changes the adapter rather than the domain or the staff interface. |
 
-A modular server keeps transaction and authorisation boundaries straightforward for a small internal system. Independent microservices would add distributed failure modes and deployment overhead. Background work can be scheduled in the same architecture without making the whole system event driven. Pipe-and-filter does not fit the interactive workflows.
+### Alternatives considered
+
+| Pattern | Assessment for TurbineH |
+|---|---|
+| Layered modular server | Keeps transaction, authorisation and audit boundaries straightforward for a small internal billing system. |
+| Microservices | Independent scaling is unnecessary at the expected workload. Distributed data and failures would complicate billing and recovery. |
+| Event-driven architecture | Useful for provider events and background work. Interactive, transactional workflows fit synchronous application operations with scheduled jobs. |
+| Pipe-and-filter | Fits batch transformations. Staff actions need interactive previews, approval gates and transactional decisions. |
+| Client-server without layers | Gives a useful runtime boundary. The server still needs separate entry, application, domain and infrastructure responsibilities. |
 
 ## 3. Scheduler and collaboration
 
-The infrastructure System Timer requires **JobTrigger**, provided by the application Scheduler. Scheduler uses configured occurrences, calls the relevant application module with a system context and records each execution as an AutomationRun. Time is neither a user nor an external actor (#27).
+The infrastructure System Timer requires **JobTrigger**, provided by the application Scheduler. Scheduler uses configured occurrences and calls the responsible workflow with a system execution context. For monthly issuance, `InvoicingController.generateMonthlyInvoices` creates and persists the `AutomationRun`. The Scheduler coordinates retries through application operations.
 
 | Automatic work | Module | Contract or requirement |
 |---|---|---|
@@ -45,19 +53,28 @@ Restoration requires explicit Super Administrator confirmation. A timer tick nev
 
 - Subscription Lifecycle requires DebtSnapshotService to display obligations before cancellation. It stops future recurrence while existing debt remains in collection.
 - Invoice Issuance checks FinancialApprovalService when required, then invokes InvoiceDeliveryService for initial sending once the numbered invoice and original document are available.
-- Scheduler calls the modules that own the manual flows; it does not duplicate their rules.
+- Scheduler calls the modules that own each job and reuses their application rules.
+- Billing Support changes invoice follow-up state, which Reminder Processing reads when evaluating reminders. Period Closing and Invoice Issuance share the accounting-period contract. Audit Monitoring reads the run history through `AutomationRunRepository`.
 
 ## 4. Modules, classes and ports
 
 The old combined components are divided by change responsibility. For example, a reporting format change should not require modifying the period-closing policy, and a backup runs without opening the audit interface. Existing controller class names and operation signatures remain stable for the sequences. A controller can be a façade for multiple logical modules within the same process; the component diagram identifies separately provided responsibilities, not deployments or new class names.
 
-A dashed arrow to a named interface identifies a consumer; a solid line identifies its provider. The integration view shows the class model's service ports. PaymentGateway queries and verifies evidence; it does not charge customers. The channel selects the Email or WhatsApp adapter implementing CommunicationService. The repository view identifies the individual contracts provided by PersistenceAdapter. The domain owns the contracts; adapters implement them.
+A dashed arrow to a named interface identifies a consumer, and a solid line identifies its provider. The integration and persistence views connect each port to its module consumers and adapter providers. The allocation table groups the same dependencies by module and lists the operations behind the logical service contracts. PaymentGateway queries and verifies evidence; it does not charge customers. The channel selects the Email or WhatsApp adapter implementing CommunicationService. The repository view identifies the individual contracts provided by PersistenceAdapter. The domain owns the contracts; adapters implement them.
 
 ## 5. Reading the diagrams
 
-1. **Deployment and ingress:** staff browser, application server and external systems; interfaces at each entry point.
-2. **Application collaboration:** workflow owners, calls within the application layer, and Scheduler's destinations.
-3. **Integration ports:** adapter providers and the external services they consume.
-4. **Repository ports:** storage contracts provided by PersistenceAdapter. The physical ER diagram specifies keys, cardinalities and constraints.
+1. **Runtime boundaries and ingress** — Staff browser, application server, timer, relational storage and external integrations.
+2. **Application collaboration** — Three sheets show billing and staff workflows, operational workflows, and Scheduler destinations.
+3. **Integration ports** — Application consumers, adapter providers and external contracts.
+4. **Repository ports** — Customer, billing and operational repositories, shown over two sheets. The physical ER diagram defines keys, cardinalities and constraints.
 
-See the [component PDF](../../architectural-view/component-diagram.pdf) for all four pages. Use the application and port views together with the sequence diagrams to trace a call from an entry point to its destination.
+Use the [component PDF](../../architectural-view/component-diagram.pdf) and sequence diagrams to trace a call from its entry point to its destination.
+
+## 6. Architectural constraints
+
+- Browser actions go through the Staff Web Endpoint. External clients use their scoped API credentials. Payment and delivery reports enter through the Integration Endpoint.
+- Presentation calls application contracts. Application operations enforce authority, orchestrate transactions and use the domain model and its ports. Infrastructure implements those ports and handles technology-specific access.
+- Scheduler executes through the same application contracts used to enforce job rules. Adapters or database scripts never authorise staff operations.
+- Issued fiscal data and their original PDFs are immutable. Changes create linked corrective documents. Audit entries are append-only and delivery retries reuse the issued number and original PDF.
+- TurbineH operates independently of Brain and simulated providers. Provider or delivery failure is recorded and retried at the failed stage.

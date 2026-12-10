@@ -1,22 +1,24 @@
-# Submission 3 design audit — first pass (#84)
+# Submission 3 design audit · first pass
 
-Scope: main at `87a43bf` and the accompanying #82 changes. This is a technical review contribution for Pablo's work, not the two-member sign-off. The group should repeat it after #79, #80, #83 and #96 are integrated.
+Baseline `7086329` on `main` includes the revised UML notation (#99), physical ER constraints (#100) and wireframes (#101). This pass covers the design in PR #102, including the follow-up to the draft review.
 
-| Followed across artifacts | Evidence and result | Disposition |
-|---|---|---|
-| Staff and external requests | The client Web UI now goes through Staff Web Endpoint in issuance and cancellation. The external cancellation request goes through REST API; incoming payment events go through Integration Endpoint. Application services validate staff scope or the appropriate external context. | Corrected in #82/#84. Reinspect activation notation with #83. |
-| Draft → issuance → delivery | UC-05, UC-19 and UC-20 agree on when numbering and the original PDF are created. The sequence uses InvoicingController, Invoice, InvoiceSeries, PdfRenderer, DocumentStorage and CommunicationService. The ER invoice document's unique invoice reference supports one preserved original. | Checked. Confirm that responsibility and numbering survive later changes. |
-| Scheduler and recurrence | The monthly sequence begins with Scheduler, which calls InvoicingController with the system context. The component model shows System Timer providing no actor authority. `findForSubscriptionPeriod` prevents duplicate work in the flow; the ER view must express its data integrity policy. | Verify repository-level subscription/period protection and continuation after a document-stage failure with #79/#83. |
-| Issuance numbering and corrections | FR2.4 defines uniqueness **within a series**. The baseline ER marks `invoice_number` globally UNIQUE, although the original/correction references are separate. One original must allow multiple rectifying documents, each with its own number. | #79: review compound uniqueness and draft nullability; keep `corrected_invoice_id` non-unique. No ER changes in this branch. |
-| Payments and allocations | The domain's Invoice–Payment relationship is refined in the class model via Reconciliation. Inspect the ER amount, currencies, active allocations and reversal fields; the sequence checks evidence and existing events before matching. | Checked the allocation shape and evidence flow; review provider-scoped transaction keys and manual/reversal paths during the second pass. |
-| External cancellation and debt | The cancellation sequence asks ReportingOperationsController for obligations, matching the same-layer call from Subscription Lifecycle to Debt Inquiry. An API request stays pending; only an Administrator confirms. No prior invoice is settled. | Checked against UC-10, UC-11 and FR4.1. |
-| Permissions and annotation targets | The refined class design has a single annotation target; the class diagram and ER must express the same allowed targets and cardinalities. | Recheck after #80/#99 and #79 merge; do not assume eventual PR contents are in main. |
-| Reporting and period audit | UC-12 scheduled summaries use Communication Service, and UC-18 records the closing/reopening event. The current ReportingOperationsController dependencies omit the corresponding CommunicationService and AuditRepository links. | Confirm and align these consumer dependencies when the class refinement is integrated. The allocation records the present class links so the gap remains visible. |
-| Backup vs. recovery | The Scheduler targets backup creation. Recovery remains an explicit protected action that requires a valid backup and confirmation. Audit monitors the outcome. | Checked against UC-14, UC-21 and UC-22. |
+| Scenario | Cross-check and result |
+|---|---|
+| Staff and provider entry points | The Web UI calls the staff endpoint in issuance and cancellation. Payment providers enter through the integration endpoint, and the payment adapter verifies evidence before creating or reusing a payment. |
+| External cancellation | REST API uses External Access for credential, scope, call-limit and customer checks. The intake leaves a pending request and sends no debt details to the caller. Staff confirmation checks `CANCEL_SUBSCRIPTIONS`. Current obligations must be available before confirmation. |
+| Draft, issuance and delivery | UC-05, UC-19 and UC-20 agree on when numbering and the immutable PDF are created. The class and sequence operations use the series, document and delivery ports. The ER enforces one original document per invoice. A delivery retry uses the issued number and original PDF. |
+| Numbering and corrections | The revised ER defines `UNIQUE(series_id, invoice_number)` for issued invoices, allows unnumbered drafts, and leaves `corrected_invoice_id` non-unique. This supports a single original with multiple corrective invoices. |
+| Scheduler and recurrence | System Timer signals JobTrigger. Scheduler uses the workflow façades; InvoicingController records the monthly run. The ER's partial unique subscription/period key supports the sequence's duplicate check. Replay still needs the application to resume at the failed document or delivery stage. |
+| Payments and allocations | Provider transaction IDs are namespaced and unique. Reconciliations retain reversal history; active allocations drive the invoice balance. The ER and class model both represent disputed follow-up independently from settlement. |
+| Permissions and annotation targets | The revised models carry `substitute_user_id` and a single annotation target. Confirm target exclusivity and access guards against customer, invoice and issue records in the second pass. |
+| Application port dependencies | Added the declared consumers for assignment audit, reminder templates, external request verification and audit, report export/storage and summary delivery, configuration audit and test sends, and period audit. The component views, allocation table and class dependencies now cross-check these links. |
+| Backup and recovery | The Scheduler can request backup creation. Recovery remains an explicit protected action requiring a valid backup, an approved target and a separate confirmation. The UI manual describes the backup and restore stages with the approved captures. |
 
-## Verification for the second reviewer
+## Checklist for the independent reviewer
 
-1. Compare the four sequences with the current classes: sender and receiver layer, message signature, guards and activation boxes. Check the provided and required interfaces in each component view against the allocation table.
-2. Compare the ER keys, nullability and cardinalities with the domain and refined class diagrams. Trace a draft, an issued invoice, two corrections to one original, a duplicate payment event and a cancellation with debt.
-3. Run `python3 scripts/check-design-consistency.py`, `node scripts/validate-class-diagram.cjs` and `node scripts/validate-use-cases.cjs`. Zero structural errors do not settle the financial cases above. Separately inspect the renders.
-4. Record the reviewer, exact commit and outcome. No second review or approval is recorded here.
+1. Compare the four sequences with the current classes: sender and receiver layer, message signature, guards and activation boxes. Coordinate the remaining sequence-wide notation review with #83.
+2. Trace the ER keys, nullability and cardinalities for a draft, an issued invoice, two corrections to one original, a duplicate payment event and a cancellation with debt. Check annotation target exclusivity and visibility.
+3. Compare the application contracts and consumers with the component views and allocation table. Inspect the PDF and SVG renders alongside the sources.
+4. Re-run `python3 scripts/check-design-consistency.py`, `node scripts/validate-class-diagram.cjs` and `node scripts/validate-use-cases.cjs`. Record the reviewer, exact commit and outcome.
+
+The first-pass findings are recorded above. The second reviewer and integration of #83, #95 and #96 remain pending.

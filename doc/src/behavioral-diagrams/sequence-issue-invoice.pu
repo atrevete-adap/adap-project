@@ -3,7 +3,8 @@
 ' Sequence diagram for preparing, issuing and sending a one-off invoice:
 ' UC-05 (prepare the draft) -> UC-19 (issue) -> UC-20 (send).
 ' Lifelines are the Web UI component (#46) and classes of the class diagram (#45);
-' every message is an operation of its target with the same parameters.
+' Messages naming class operations match the class diagram signatures.
+' Browser-to-endpoint labels describe staff actions routed through StaffWorkspaceAPI.
 ' Follows the course examples: actor + <<boundary>> view + <<control>> controller,
 ' layer boxes and "== Step ==" separators.
 
@@ -44,11 +45,11 @@ box "Server · presentation" #F5F7FA
     participant Staff as "staffEndpoint : Staff Web Endpoint" <<boundary>>
 end box
 
-box "Application Layer" #EBF0F5
+box "Server · application" #EBF0F5
     participant Ctrl as "invoicingCtrl : InvoicingController" <<control>>
 end box
 
-box "Domain Layer" #FFFFFF
+box "Server · domain" #FFFFFF
     participant Inv as "invoice : Invoice"
     participant Series as "series : InvoiceSeries"
     participant Period as "period : AccountingPeriod"
@@ -71,6 +72,7 @@ autonumber "<b>[00]"
 User -> UI : selects customer and one-off invoice
 activate UI
 UI -> Staff : request offerDraftDefaults
+activate Staff
 Staff -> Ctrl : offerDraftDefaults(ctx, customer, ONE_OFF)
 activate Ctrl
 note right of Ctrl
@@ -80,11 +82,13 @@ note right of Ctrl
   of duties (FR6.2, BR-04).
 end note
 Ctrl --> Staff : proposal
-Staff --> UI : proposal
 deactivate Ctrl
+Staff --> UI : proposal
+deactivate Staff
 
 User -> UI : enters lines, quantities, prices, discounts and taxes
 UI -> Staff : request prepareDraft
+activate Staff
 Staff -> Ctrl : prepareDraft(ctx, proposal)
 activate Ctrl
 create Inv
@@ -98,20 +102,24 @@ activate Inv
 Inv --> Ctrl : dueDate
 deactivate Inv
 Ctrl --> Staff : draft
-Staff --> UI : draft
 deactivate Ctrl
+Staff --> UI : draft
+deactivate Staff
 
 UI -> Staff : request previewDraft
 
+activate Staff
 Staff -> Ctrl : previewDraft(ctx, draft)
 activate Ctrl
 Ctrl --> Staff : preview
-Staff --> UI : preview
 deactivate Ctrl
+Staff --> UI : preview
+deactivate Staff
 UI --> User : shows totals, taxes and due date
 
 User -> UI : confirms the draft
 UI -> Staff : request saveDraft
+activate Staff
 Staff -> Ctrl : saveDraft(ctx, draft, expectedVersion)
 activate Ctrl
 Ctrl -> InvRepo : save(invoice)
@@ -123,13 +131,15 @@ note right of Ctrl
   edits. A draft has no number yet.
 end note
 Ctrl --> Staff : draft
-Staff --> UI : draft
 deactivate Ctrl
+Staff --> UI : draft
+deactivate Staff
 
 == Step 2: Issue the invoice (UC-19) ==
 
 User -> UI : requests issuance
 UI -> Staff : request previewIssuance
+activate Staff
 Staff -> Ctrl : previewIssuance(ctx, draft)
 activate Ctrl
 Ctrl -> Inv : validateForIssuance()
@@ -159,8 +169,9 @@ activate Period
 Period --> Ctrl : open
 deactivate Period
 Ctrl --> Staff : preview
-Staff --> UI : preview
 deactivate Ctrl
+Staff --> UI : preview
+deactivate Staff
 
 alt invalid data, missing approval or closed period
     UI --> User : shows why issuance is blocked
@@ -172,6 +183,7 @@ alt invalid data, missing approval or closed period
 else ready to issue
     User -> UI : confirms issuance
     UI -> Staff : request issueInvoice
+    activate Staff
     Staff -> Ctrl : issueInvoice(ctx, draft, draftVersion)
     activate Ctrl
     Ctrl -> Inv : isCurrentDraft(draftVersion)
@@ -251,9 +263,9 @@ else ready to issue
     deactivate Ctrl
 
     Ctrl --> Staff : issued invoice
-
-    Staff --> UI : issued invoice
     deactivate Ctrl
+    Staff --> UI : issued invoice
+    deactivate Staff
     UI --> User : shows number, PDF and delivery status
 end
 deactivate UI

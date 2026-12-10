@@ -39,8 +39,8 @@ This project models and designs an **independent, internal responsive web applic
 ## 3. Repository Structure
 
 - `doc/` — Final deliverables in PDF format, organized by view:
-  - `doc/architectural-view/` — `architecture.pdf`, `component-diagram.pdf` (deployment, application collaboration, integration ports and repositories).
-  - `doc/user-documentation/` — `user-manual-draft.pdf` (awaiting final wireframe captures and review).
+  - `doc/architectural-view/` — `architecture.pdf`, `component-diagram.pdf` (runtime boundaries, application contracts, integration ports and repositories).
+  - `doc/user-manual/` — `user-manual.pdf` (role-based guidance with annotated wireframes).
   - `doc/structure-diagrams/` — `domain-model.pdf`, `class-diagram.pdf` (View Map, complete Overview and seven modular views V1–V7), `class-diagram-traceability.pdf` (Reading Guide and Traceability).
   - `doc/behavioral-diagrams/` — `use-case-diagram.pdf`, `use-case-specification.pdf`, `sequence-diagrams.pdf` (four scenarios).
   - `doc/data-design/` — `er-diagram.pdf`.
@@ -49,7 +49,7 @@ This project models and designs an **independent, internal responsive web applic
   - `doc/scrum-reports/` — `scrum-report.pdf`, `scrum-report-delivery-2.pdf`.
 - `doc/src/` — Editable source files, mirroring the same view folders:
   - `doc/src/architectural-view/` — `architecture.md`, `component-diagram.pu` and `component-allocation.md` (workflow modules, classes and ports).
-  - `doc/src/user-documentation/` — editable user manual.
+  - `doc/src/user-manual/` — editable user manual aligned with the UI screen IDs.
   - `doc/src/structure-diagrams/` — `domain-model.pu`, `class-diagram-view-map.pu`, `class-diagram.pu` (one source, Overview + V1–V7 modular views) and `class-diagram-traceability.md` (Reading Guide and Traceability).
   - `doc/src/behavioral-diagrams/` — `use-case-diagram.pu`, [`use-cases/`](doc/src/behavioral-diagrams/use-cases/README.md) (Cockburn contracts UC-01 to UC-22 with index and traceability; `use-case-specification.md` redirects to this index), and `sequence-*.pu`.
   - `doc/src/data-design/` — `er-diagram.pu`.
@@ -63,7 +63,8 @@ This project models and designs an **independent, internal responsive web applic
 - `scripts/validate-ui-traceability.cjs` — `node scripts/validate-ui-traceability.cjs` checks `UC-01`–`UC-22` ↔ `UI-00`–`UI-18` bidirectional traceability, wireframe HTML/PNG completeness, relative links and `doc/ui-design/ui-design.pdf`.
 - `scripts/render-wireframes.cjs` — `node scripts/render-wireframes.cjs` renders all `doc/src/ui-design/wireframes/ui-*.html` files to 2x PNGs in `doc/src/img/` and verifies zero horizontal overflow on `360×800` mobile captures.
 - `scripts/export-ui-pdf.cjs` — `node scripts/export-ui-pdf.cjs` exports `doc/src/ui-design/ui-design.md` to `doc/ui-design/ui-design.pdf`.
-- `scripts/check-design-consistency.py` — `python3 scripts/check-design-consistency.py` checks that the class, component and sequence diagrams use the same classes, operations, dependencies and ports.
+- `scripts/check-design-consistency.py` — `python3 scripts/check-design-consistency.py` checks class, component and sequence contracts, dependencies and ports.
+- `scripts/export-design-pdfs.py` — regenerates the architecture, component, sequence, class and user-manual deliverables. Run `python3 scripts/export-design-pdfs.py --help` for the required tools and options.
 - `README.md` — Project overview and documentation index.
 - `.gitignore` — Git ignore rules.
 
@@ -71,21 +72,21 @@ This project models and designs an **independent, internal responsive web applic
 
 ## 4. Submission 3: User Interface Design, Design Patterns, and Documentation (delivery date: December 15, 2026)
 
-Status as of 09/12/2026. Work addresses the Submission 2 evaluation feedback (#78–#84) alongside the Submission 3 mandatory deliverables and Scrum tracking (#85–#91, #94–#97).
+Status as of 10/12/2026. Work addresses the Submission 2 evaluation feedback (#78–#84) alongside the Submission 3 mandatory deliverables and Scrum tracking (#85–#91, #94–#97).
 
 | Work Item | Issue | Status |
 | :--- | :--- | :--- |
 | Reorganize repository folders by architectural and diagram views | #78 | Done (PR #93) |
-| Fix physical ER diagram constraints (`invoice_number` uniqueness) | #79 | Open |
-| UML class diagram: remove invalid stereotypes, fix enums, and redesign `AnnotationTarget` | #80 | Open |
+| Fix physical ER diagram constraints (`invoice_number` uniqueness) | #79 | Done (PR #100) |
+| UML class diagram: remove invalid stereotypes, fix enums, and redesign `AnnotationTarget` | #80 | Done (PR #99) |
 | UML class diagram: complete core classes, fix bidirectional associations, and document views | #81 | Done (PR #98) |
-| Architecture & component diagram: split God components, fix interfaces, client/server boundary, and intra-layer links | #82 | Open |
+| Architecture & component diagram: split God components, fix interfaces, client/server boundary, and intra-layer links | #82 | In review (PR #102) |
 | UML sequence diagrams: add missing activation boxes and review UML notation | #83 | Open |
-| Manual cross-diagram consistency audit (ERD, Class, Component, Sequence) | #84 | Open |
-| UI: graphical user interface wireframes traced to use cases (UC-01 to UC-22) | #94 | In Review |
+| Manual cross-diagram consistency audit (ERD, Class, Component, Sequence) | #84 | First pass in PR #102; second reviewer pending |
+| UI: graphical user interface wireframes traced to use cases (UC-01 to UC-22) | #94 | Done (PR #101) |
 | UI: navigation modeling diagram (screens, transitions, and guard conditions) | #95 | Open |
 | Design Patterns: integrate >=4 GoF patterns into UML class diagram and document rationale | #96 | Open |
-| Documentation: create User Manual for TurbineH (`.pdf`) | #97 | Open |
+| Documentation: create User Manual for TurbineH (`.pdf`) | #97 | Manual in PR #102; navigation check and second review pending |
 | Update README for Submission 3 | #85 | Done (PR #92) |
 | Scrum Report – Submission 3 | #86 | Open |
 | Export Submission 3 artifacts to PDF in `doc/` | #87 | Open |
