@@ -97,13 +97,20 @@ if (fs.existsSync(uiDocAbs)) {
     }
   }
 
-  // 5. Optional #95 navigation-model.pu forward-compatibility check
+  // 5. #95 navigation-model.pu completeness & rendered views check
   const navPu = path.join(root, 'doc/src/ui-design/navigation-model.pu');
   if (fs.existsSync(navPu)) {
     const navSrc = fs.readFileSync(navPu, 'utf8');
     for (let i = 0; i <= 18; i++) {
       const sid = `UI-${String(i).padStart(2, '0')}`;
       check(new RegExp(`\\b${sid}\\b`).test(navSrc), `navigation-model.pu is missing screen node ${sid}.`);
+    }
+    for (const reqNode of ['Unauthenticated', 'SH-4', 'SH-5', 'UI-01-M', 'UI-13-M']) {
+      check(navSrc.includes(reqNode), `navigation-model.pu is missing required node/state ${reqNode}.`);
+    }
+    for (const navPng of ['ui-navigation-model.png', 'ui-nav-customers.png', 'ui-nav-invoicing.png', 'ui-nav-operations.png']) {
+      check(fs.existsSync(path.join(imgDir, navPng)), `Missing rendered navigation diagram PNG: doc/src/img/${navPng}`);
+      check(referencedPng.has(navPng), `Rendered navigation PNG not embedded in ui-design.md: ${navPng}`);
     }
   }
 }

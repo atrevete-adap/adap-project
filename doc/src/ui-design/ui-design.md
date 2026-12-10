@@ -1,9 +1,9 @@
-# TurbineH — Graphical User Interface Design & Annotated Wireframes
+# TurbineH — Graphical User Interface Design, Wireframes & Navigation Model
 
 > **Course:** Application Analysis and Design (ADAP — Grado en Ingeniería Informática, UMA)  
 > **Team:** Atrévete · **Submission:** Submission 3 — User Interface Design, Design Patterns, and Documentation  
-> **Scope:** Mid-fidelity annotated graphical user interface wireframes traced bidirectionally to all 22 use cases (`UC-01` to `UC-22`), functional/non-functional requirements (`requirements.md`), and domain enumerations (`class-diagram.pu`).  
-> **Editable wireframe sources:** [`wireframes/`](wireframes/wireframe.css) (25 self-contained HTML files sharing a single stylesheet) · **Exported figures:** `doc/src/img/ui-*.png` · **Traceability check:** `node scripts/validate-ui-traceability.cjs`
+> **Scope:** Mid-fidelity annotated graphical user interface wireframes (`#94`) and UML navigation modeling diagrams (`#95`) traced bidirectionally to all 22 use cases (`UC-01` to `UC-22`), functional/non-functional requirements (`requirements.md`), and domain enumerations (`class-diagram.pu`).  
+> **Editable sources:** [`wireframes/`](wireframes/wireframe.css) (25 self-contained HTML files sharing a single stylesheet) · [`navigation-model.pu`](navigation-model.pu) (single-source PlantUML navigation model: Overview + Views N1–N3) · **Exported figures:** `doc/src/img/ui-*.png` · **Traceability check:** `node scripts/validate-ui-traceability.cjs`
 
 > **Design-time verification note:** Consistent with `README.md` and `use-cases/README.md`, these wireframes specify the expected user interface and interaction rules of an unimplemented design. Any automated check run on the static HTML wireframes (such as zero horizontal overflow at `360×800`) is an indicative design-time verification only; formal `NFR-01` timed user acceptance testing and `NFR-02` WCAG 2.1 AA audits belong to the future implementation phase.
 
@@ -564,7 +564,106 @@ Each wireframe page pairs its high-resolution annotated capture with a callout t
 
 ---
 
-## 6. Out-of-Scope Guardrails ("What Is Deliberately Absent and Why") & Open Points
+## 6. Application Navigation Model (Screens, Transitions & Guard Conditions)
+
+Aligned with *Session 3.0 (Slide 43 — Navigation Modeling)*, this section formalizes how every screen, nested sub-view, and global shell state in TurbineH is interconnected using the three core navigation elements:
+
+1. **Screens / Views (Nodes):** All 19 top-level screens (`UI-00`–`UI-18`), their nested sub-views (`UI-nn.x`), responsive mobile reflows (`UI-01-M`, `UI-13-M`), global shell guards/overlays (`SH-1`–`SH-5`), and the initial `Unauthenticated` state.
+2. **Links (Transitions):** Directed arrows labeled with the exact triggering control, menu item, queue card, or system event using the frozen button vocabulary in §8.2.
+3. **Conditions (Guard Conditions):** Explicit `[guard]` expressions expressing `Capability` enum permissions (`class-diagram.pu`), validation checks, approval authority/separation of duties, period status, external obligations availability (`UC-11`), and confirmation thresholds.
+
+**Single-Source Modular Structure (`navigation-model.pu`):** Following the same modular pattern as `class-diagram.pu`, [`navigation-model.pu`](navigation-model.pu) maintains a single canonical PlantUML source rendered into four legible views: an **Overview Global Map (`Nav-0`)** plus three focused workflow views (**`Nav-1`** Customers & Subscriptions, **`Nav-2`** Invoicing, Delivery, Reconciliation & Approvals, and **`Nav-3`** Finance, Period Closing, Access, Configuration, Audit & Recovery).
+
+### Nav-0 · Global Navigation Map (Overview: UI-00 to UI-18)
+
+- **Source:** [`navigation-model.pu`](navigation-model.pu) (`$VIEW = "overview"`) · **Scope:** All 19 screens (`UI-00`–`UI-18`), `Unauthenticated`, `SH-4` (Session Expiry), `SH-5` (`403` Access Denied), and Global Shell (`SH-1`–`SH-3` + capability-filtered sidebar / mobile 5-tab bar).
+
+![Global UI Navigation Model Overview](../img/ui-navigation-model.png)
+
+- **Node Visual Legend:** **Blue** = primary navigation hubs (`UI-01`, `UI-04`, Global Shell Sidebar) · **Pink** = L1/L2/L3 confirmation gates (`UI-05.c`, `UI-06.d`, `UI-09`, `UI-14.e`, `UI-18.b`) · **Gray** = strictly read-only screens (`UI-10`, `UI-17`) · **Amber** = session & approval modals (`SH-4`, `UI-13`) · **Red** = server-enforced `403` guard (`SH-5`) · **Green** = asynchronous `> 1,000`-item jobs tray (`SH-3`).
+- **Global Shell & Mandatory Contract Edges:** From any authenticated screen, the capability-filtered sidebar (or mobile 5-tab bar + `☰` drawer) provides direct switching across permitted modules; `SH-1` (`/` search) jumps directly to scoped `UI-04`/`UI-08`/`UI-10`; idle timeout raises `SH-4` (`[Extend session]` returns to the active screen; `[Sign out]` or timeout routes to `UI-00`); direct URL access without a required capability routes to `SH-5` (`403`, with explicit `[Back to workspace]` return to `UI-01`). Core contract chains modeled explicitly: `UI-08 → UI-09 → UI-10` (`UC-05 → UC-19 → UC-20`), `UI-10 → UI-08 (corrective)` (`UC-15`), `UI-17 → UI-18` (`UC-14` 6a/6b handoff), and `UI-01` queue shortcuts to `UI-06.c`/`UI-08`/`UI-09`/`UI-10`/`UI-11`/`UI-12`/`UI-13` (`UC-09` 5a–5f).
+
+### Nav-1 · View N1: Authentication, Workspace, Customers & Subscriptions
+
+- **Source:** [`navigation-model.pu`](navigation-model.pu) (`$VIEW = "customers"`) · **Use Cases:** `UC-01`, `UC-02`, `UC-04`, `UC-09`, `UC-10`, `UC-11` (internal include) · **Mobile:** `UI-01-M`.
+
+![Navigation View N1 Authentication Workspace Customers and Subscriptions](../img/ui-nav-customers.png)
+
+| Flow Segment | Key Transitions & Guard Conditions | Contract & UX Guarantee |
+| :--- | :--- | :--- |
+| **Auth & Recovery (`UI-00`)** | `Unauthenticated → UI-00 [no session]`; `UI-00 → UI-01` via `Sign in [valid & active]`; invalid/inactive/locked (`5 tries / 15 min`) loops cleanly on `UI-00` with a single generic error (`NFR-04`); recovery flows `.a → .b` (neutral confirmation) `→ .c [token valid] → UI-00` (expired token returns to `.a`). | Prevents account enumeration while giving a clean self-service recovery exit (`UC-01` 1a–4a). |
+| **Workspace & Registration (`UI-01`–`UI-04`)** | `UI-01 → UI-03` (`+ New customer`, Click 1) `→ UI-04` (`Save customer [valid]`, Click 2) satisfies `NFR-01` (≤ 5 clicks). Duplicate tax ID blur opens amber non-blocking `UI-03.a` (`Continue as new` / `Open` / `Reactivate`; no auto-merge). Bulk actions `> 1,000` rows in `UI-02.a` hand off asynchronously to `SH-3`. | Enforces `P6` (amber warns, never silently merges) and `FR14` async threshold. |
+| **CSV Import Wizard (`UI-05.a`–`.d`)** | Linear 4-step wizard (`Upload → Map → Preview Gate → Result`) with `Back` preserved at every step; unmapped required columns block `.b → .c`; `> 1,000` rows hand off to `SH-3`; `.d` returns to `UI-02` with downloadable rejected-rows CSV. | Guarantees `N3` user control and zero silent overwrites (`UC-02` 3a/3b). |
+| **Subscriptions & Cancellation (`UI-06`, `.d`)** | Missing tax data on `UI-06` blocks activation with direct remediation link `→ UI-03` (`2a`). Cancellation (`UI-06.d`, entered from `UI-04`, `UI-06`, or `UI-01` API intake task `UC-10` 1a) queries `UC-11`: `[obligations=OK]` unlocks `Confirm cancellation` (even with amber debt warning `C4`); `[obligations=FAIL]` disables confirmation (`P7`: never `0 €`) with `[Retry query]` and `[Keep pending]`. | Eliminates silent failure traps while separating debt from cancellation (`BR-02`, `C4`). |
+
+### Nav-2 · View N2: Invoicing Lifecycle, Delivery, Reconciliation, Issues & Approvals
+
+- **Source:** [`navigation-model.pu`](navigation-model.pu) (`$VIEW = "invoicing"`) · **Use Cases:** `UC-05`, `UC-07`, `UC-15`, `UC-16`, `UC-17`, `UC-19`, `UC-20` (+ read-only outputs of `UC-06`/`UC-08`) · **Mobile:** `UI-13-M`.
+
+![Navigation View N2 Invoicing Delivery Reconciliation Issues and Approvals](../img/ui-nav-invoicing.png)
+
+| Flow Segment | Key Transitions & Guard Conditions | Contract & UX Guarantee |
+| :--- | :--- | :--- |
+| **Draft → Issue Gate → Issued (`UI-08 → UI-09 → UI-10`)** | `UI-01 → UI-08` (`+ New invoice`, Click 1) `→ UI-09` (`Save & continue to issue [valid & tax OK]`, Click 2) `→ UI-10` (`Issue invoice [cap:ISSUE_INVOICES & period=OPEN & approval in {NOT_REQUIRED, APPROVED}]`, Click 3), auto-queuing `UC-20` dispatch. Missing tax data links `UI-08 → UI-03` preserving draft (`4a`); stale preview reloads cleanly (`3b`); closed period blocks issuance (`5a`). | Enforces `P1` stage separation, `P2` L2 gate, idempotency (`FR14.4`), and `NFR-01` (3 clicks). |
+| **Corrective Invoices & Resend (`UI-10`, `.a`)** | `UI-10` has **no Edit/Delete** transitions (`FR2.3.4`, `C2`). Permitted exits: `Resend [cap:SEND_INVOICES]` → `UI-10.a` (WhatsApp enabled only `[has consent & valid phone]`; bulk `> 1,000` → `SH-3`), `Create corrective invoice [cap:CORRECT_INVOICES & period=OPEN]` → `UI-08` (corrective mode, `UC-15`), `Report issue` → `UI-12.a`, or `Fix contact [bounced 7a]` → `UI-03`/`UI-04`. | Preserves legal immutability while providing full remediation for bounced deliveries and fiscal corrections. |
+| **Reconciliation & Issues (`UI-11`, `UI-12`)** | `UI-11` requires explicit candidate selection + reason (`UI-11.a`); reversal requires `[cap:REVERSE_RECONCILIATIONS]` (`UI-11.b`); no "Check now" or bulk "Mark as paid" transition exists (`P3`). `UI-12.a` opens pre-filled from `UI-04`/`UI-10`/`UI-11`; pausing automated reminders (`UC-08` 3a) requires `[cap:PAUSE_FOLLOW_UP & reason & review date]`. | Prevents rubber-stamping and maintains strict internal-only issue boundaries. |
+| **Approvals (`UI-13`, `UI-13-M`)** | `UI-09` swaps CTA to `Submit for approval [approval required 4a]` → `UI-13`. Decisions (`UI-13.a`) require `[cap:DECIDE_APPROVALS & approver != requester & within threshold & version current]` plus mandatory comment; self-approval (`4a`) is disabled with explanation; approved drafts return cleanly `UI-13 → UI-09`, rejected drafts return `UI-09 → UI-08` with comment. | Enforces separation of duties (`FR11.2`) consistently on desktop and `360×800` mobile (`UI-13-M`). |
+
+### Nav-3 · View N3: Finance, Period Closing, Staff Access, Configuration, Audit & Recovery
+
+- **Source:** [`navigation-model.pu`](navigation-model.pu) (`$VIEW = "operations"`) · **Use Cases:** `UC-03`, `UC-12`, `UC-13`, `UC-14`, `UC-18`, `UC-21`, `UC-22` (+ observability of `UC-06`/`07`/`08`/`11`).
+
+![Navigation View N3 Finance Period Closing Staff Config Audit and Recovery](../img/ui-nav-operations.png)
+
+| Flow Segment | Key Transitions & Guard Conditions | Contract & UX Guarantee |
+| :--- | :--- | :--- |
+| **Finance & Accounting Periods (`UI-14.a`–`.e`, `SH-5`)** | Entry requires `[cap:VIEW_FINANCIAL_REPORTS]` — direct URL access without it triggers `SH-5` (`403`) **even for `SA`** (`UC-12` 1a). Every KPI drills down `.a → .b → UI-10` (`BR-05`); exports `> 1,000` items hand off `.c → SH-3` (errors never yield partial files, `P7`). Period gate `.e` enforces `[cap:CLOSE_PERIODS & period=OPEN]` or `[cap:REOPEN_PERIODS & period=CLOSED]` + checklist & mandatory reason. | Guarantees capability-based isolation (`P4`) and atomic period-closing integrity (`UC-18`). |
+| **Staff & Configuration (`UI-15`, `UI-16`)** | `UI-15` enforces anti-escalation (`UI-15.b` lists only grantable roles, `UC-03` 3c) and active-user-only assignments/delegations (`.c`/`.d`). `UI-16` exposes full settings to `[cap:CONFIGURE_SYSTEM]` (`SA`, with prospective L2 policy gate `.a`) and isolates `.b` ES/EN templates for `[cap:EDIT_TEMPLATES]` holders; contains **no "Run now"** button (`P3`), linking instead to `UI-17`/`UI-18` for observability. | Enforces prospective versioning (`FR13.1.4`) and separation between policy config and execution. |
+| **Read-Only Audit → Backup & L3 Restore (`UI-17`, `UI-18`)** | `UI-17` (`.a`–`.d`, `[cap:INSPECT_AUDIT]`) has **zero mutating transitions** (`UC-14` 5a); its sole operational exit is the explicit handoff `Go to Backup & recovery → UI-18` (`UC-14` 6a/6b). `UI-18` provides the sole manual automation trigger (`Create manual backup [cap:CREATE_BACKUPS]` → `.a`, `UC-21` 1a) and gates `UI-18.b` on `[cap:RESTORE_BACKUPS & row.validity=VALID]` (`UC-22` 2b). Step 3 requires `[typed=target]`; post-restore validation failure keeps billing **BLOCKED** and offers retry or `Inspect audit → UI-17.c`. | Satisfies `P1`, `P2` Level `L3`, `P3`, and `NFR-05` (`RPO ≤ 24 h`, `RTO ≤ 4 h`). |
+
+### 6.1 Canonical Guard Conditions & Access-Control Catalog
+
+Every `[guard]` expression on the navigation diagrams maps deterministically to the `Capability` enum in `class-diagram.pu` or a contract precondition in `UC-01`–`UC-22`:
+
+| Guard Condition | Transitions Guarded | UI / Server Enforcement Behaviour | Trace |
+| :--- | :--- | :--- | :--- |
+| `[no session]` / `[session expired]` | `Unauth → UI-00`; `any → UI-00`; `SH-4 → UI-00` | Redirects to `UI-00` with session-expired banner (`SH-4` warns beforehand per `WCAG 2.2.1`). | `UC-01` 6b/6c, `FR6.1.3` |
+| `[capability missing]` | `any direct URL → SH-5` | Navigation link hidden per `P4`; server always returns `403` (`SH-5`, incl. `SA` w/o Finance cap) with `[Back to workspace]`. | `FR6.2.5`, `UC-12` 1a |
+| `[cap:MANAGE_CUSTOMERS]` / `[cap:IMPORT_CUSTOMERS]` | `UI-01 → UI-02`/`03`/`05`; `UI-04 → UI-03` | `OU` scoped to assigned customers; `UI-05` hidden for `OU` and server-guarded. | `UC-02`, `FR6.2` |
+| `[cap:MANAGE_SUBSCRIPTIONS]` / `[cap:DECIDE_ANNUAL_REVIEWS]` / `[cap:CANCEL_SUBSCRIPTIONS]` | `UI-04 → UI-06`/`.d`; `UI-01 → UI-06.c`/`.d` | `OU` views read-only status / review-due alert; decision & cancellation require dedicated capabilities. | `UC-04`, `UC-10` |
+| `[cap:CREATE_INVOICES]` / `[cap:ISSUE_INVOICES]` / `[cap:SEND_INVOICES]` / `[cap:CORRECT_INVOICES]` | `UI-01/04/07 → UI-08 → UI-09 → UI-10` / `.a` / `UI-08 (corr)` | Stage-specific capability enforcement across draft, legal commit, dispatch, and Series `R` corrections. | `UC-05`, `UC-15`, `UC-19`, `UC-20` |
+| `[cap:RECONCILE_PAYMENTS]` / `[cap:REVERSE_RECONCILIATIONS]` | `UI-01 → UI-11`; `UI-11 → UI-11.b` | Allocation gated on payment capability; reversal separately restricted (`UI-11.b`). | `UC-07`, `FR3.1` |
+| `[cap:MANAGE_ISSUES]` / `[cap:PAUSE_FOLLOW_UP]` | `UI-01/04/10/11 → UI-12`/`.a` | Missing `PAUSE_FOLLOW_UP` disables pause checkbox in `UI-12.a` with inline explanation (`UC-16` 5b). | `UC-16`, `UC-08` 3a |
+| `[cap:DECIDE_APPROVALS & approver != requester & within threshold]` | `UI-13 → UI-13.a` | Buttons disabled with explicit explanation on self-approval (`4a`); above-threshold requests escalate to `SA` (`3a`). | `UC-17` 3a/4a, `FR11.2` |
+| `[cap:VIEW_FINANCIAL_REPORTS]` / `[cap:CLOSE_PERIODS]` / `[cap:REOPEN_PERIODS]` | `UI-01 → UI-14`; `UI-14.d → UI-14.e` | Explicitly checked even for `SA`; reopening closed periods strictly isolated to `REOPEN_PERIODS`. | `UC-12` 1a, `UC-18` |
+| `[cap:ASSIGN_CUSTOMERS]` / `[cap:MANAGE_ACCOUNTS]` / `[cap:CONFIGURE_SYSTEM]` / `[cap:EDIT_TEMPLATES]` | `UI-01 → UI-15`/`UI-16`; `UI-16 → .a`/`.b` | `AD` sees assignments/delegations (accounts only if delegated); `EDIT_TEMPLATES`-only staff see `UI-16.b` only. | `UC-03`, `UC-13`, `FR6.3` |
+| `[cap:INSPECT_AUDIT]` / `[cap:CREATE_BACKUPS]` / `[cap:RESTORE_BACKUPS]` | `UI-01/16 → UI-17`/`18`; `UI-17 → UI-18`; `UI-18 → .a`/`.b` | Strictly `SA` capabilities; `UI-17` never exposes execution controls (`P1`/`P3`). | `UC-14`, `UC-21`, `UC-22` |
+| `[valid & tax data complete]` / `[period=OPEN]` / `[approval in {NOT_REQUIRED, APPROVED}]` | `UI-08 → UI-09 → UI-10`; `UI-10 → UI-08 (corr)` | Red blocking checklist disables commit (`P6`) and provides direct remediation (`UI-03` tax fix or `Submit for approval`). | `UC-05` 4a, `UC-15` 4c, `UC-19` 4a/5a |
+| `[obligations=OK]` vs `[obligations=FAIL]` | `UI-06.d` confirmation & retry | `FAIL` disables `[Confirm cancellation]` (never displays `0 €`, `P7`) and enables `[Retry query]` / `[Keep pending]`. | `UC-10` 4a, `UC-11` |
+| `[row.validity=VALID]` & `[typed=target]` | `UI-18 → UI-18.b` & Step 3 commit | `Invalid` backups disable `Restore…` (`UC-22` 2b); Step 3 locks commit until exact target name is typed (`P2` L3). | `UC-22` 2b, step 4 |
+| `[rows > 1000]` / `[items > 1000]` | `UI-02.a`, `UI-05.c`, `UI-10.a`, `UI-14.c → SH-3` | Hands off automatically to asynchronous `SH-3` background jobs tray and notifies `UI-01` upon completion. | `FR14`, `UC-12` 7a |
+| `[has consent & valid phone]` | `UI-10.a` WhatsApp channel | WhatsApp dispatch selectable only when billing contact has explicit WhatsApp consent + valid number. | `FR1.3.2`, `UC-20` |
+
+### 6.2 Seamless User Journey Verification (Reachability, Dead-End & Loop Audit)
+
+Per *Session 3.0 Slide 43* (*Primary Objective: Seamless User Journey*), the navigation graph (`navigation-model.pu`) was audited structurally for reachability, dead ends, loop traps, and responsive parity:
+
+- **1. Zero Unreachable Screens (100% Reachability):** Starting from `Unauthenticated → UI-00 → UI-01`, every top-level screen (`UI-00`–`UI-18`), every nested sub-view (`UI-nn.x`), both mobile reflows (`UI-01-M`, `UI-13-M`), and all five global shell components (`SH-1`–`SH-5`) lie on at least one valid directed path under the corresponding `Capability`. Automated verification (`scripts/validate-ui-traceability.cjs`) confirms all 19 screen IDs, mobile views, and global guards are present in `navigation-model.pu` and match the screen inventory in §2.
+- **2. Zero Dead Ends (100% Exit Coverage):** Every destination — including read-only views (`UI-10`, `UI-17`), confirmation gates (`UI-05.c`, `UI-06.d`, `UI-09`, `UI-14.e`, `UI-18.b`), and error/guard states — defines at least one explicit exit or recovery transition:
+  - `SH-5` (`403 Access Denied`) → `[Back to Daily workspace]` (`UI-01`).
+  - `SH-4` (Session Expiry) → `[Extend session]` (resumes current screen) or `[Sign out]` / timeout (`UI-00`).
+  - `UI-10` (Read-only issued invoice) → `Invoices` breadcrumb (`UI-07`), `[Resend]` (`UI-10.a`), `[Report issue]` (`UI-12.a`), `[Create corrective invoice]` (`UI-08`), or sidebar navigation.
+  - `UI-17` (Read-only audit) → tab switching (`.a`–`.d`), `[Go to Backup & recovery]` (`UI-18`), or sidebar navigation.
+  - Blocking validation states (`UI-06` / `UI-08` missing tax → `[Complete customer data → UI-03]`; `UI-06.d` `UC-11` failure → `[Retry query]` or `[Keep pending]`; `UI-09` closed period → `[Back to draft]` (`UI-08`); `UI-18.b` post-restore validation failure → retry or `[Inspect audit → UI-17.c]`).
+- **3. Zero Infinite Loop Traps:** Every cycle in the graph has an explicit exit or convergence condition:
+  - Login lockout (`UI-00`, 5 failed tries) expires automatically after 15 minutes or resolves via password recovery (`.a → .b → .c → UI-00`).
+  - Optimistic concurrency / stale-version guards (`UI-03` 7a, `UI-08` 6a, `UI-09` 3b, `UI-13` 5a) refresh server state on reload and permit Cancel/Back at all times.
+  - Approval rejection (`UI-13 → UI-09 → UI-08`) carries a mandatory rejection reason so the requester can modify the draft, resubmit, or delete the unnumbered draft (`UI-08.a`).
+- **4. Desktop ↔ Mobile Responsive Equivalence (`NFR-02`):** On desktop (`≥ 1280 px`) and tablet (`768–1279 px`), the 12 capability-filtered sidebar destinations provide single-click access from any screen. On mobile (`< 768 px`, `360×800`), the 5-item bottom tab bar (`Home UI-01-M · Customers UI-02 · Invoices UI-07 · Approvals UI-13-M · More ☰`) exposes the 4 highest-frequency hubs directly and places all remaining permitted routes (`UI-05`, `UI-11`, `UI-12`, `UI-14`–`UI-18`) inside the `☰` drawer — preserving identical reachability and `NFR-01` click budgets across all viewports.
+
+---
+
+## 7. Out-of-Scope Guardrails ("What Is Deliberately Absent and Why") & Open Points
 
 The controls below were intentionally omitted from all wireframes to preserve strict boundary fidelity with `requirements.md` and the use case contracts:
 
@@ -587,7 +686,7 @@ The controls below were intentionally omitted from all wireframes to preserve st
 | Quotations, e-signature, Verifactu, multi-issuer switcher, cost centres, historical-invoice import, anonymisation, Brain sync, simplified invoices, AI assistant, mandatory 2FA | Explicitly listed as Out of Scope in `requirements.md` (form defaults are deterministic rules, not AI). |
 | API-client / credential provisioning UI | No use case defines it (`UC-11` assumes external client credentials are pre-provisioned). |
 
-### 6.1 Open Contract Points (Flagged Honestly, Not Invented)
+### 7.1 Open Contract Points (Flagged Honestly, Not Invented)
 
 1. **Default responsible user on `OU` customer creation** (`FR1.5` / `UC-03`): whether a customer created by an `OU` is automatically assigned to that `OU` or requires `AD` assignment.
 2. **Default holder of `REOPEN_PERIODS`** (`UC-18` / `UI-14.e`): whether restricted exclusively to `SA` or delegable to `AD`.
@@ -596,16 +695,14 @@ The controls below were intentionally omitted from all wireframes to preserve st
 
 ---
 
-## 7. Handoff Contracts for `#95` (Navigation Model) & `#97` (User Manual)
+## 8. Handoff Contracts & Traceability to `#95` and `#97`
 
-### 7.1 Handoff to `#95` — Navigation Modeling Diagram (`doc/src/ui-design/navigation-model.pu`)
+### 8.1 Navigation Model Integration Status (`#95` — Completed)
 
-- **Shared deliverable:** `#95` will add `doc/src/ui-design/navigation-model.pu` (rendered to `doc/src/img/ui-navigation-model.png`) and integrate it into this same specification and PDF (`doc/ui-design/ui-design.pdf`).
-- **Node IDs:** Use exact states `UI-00` through `UI-18`, nested sub-states `UI-nn.x`, global states `SH-4` (session expiry) and `SH-5` (access denied), plus initial state `Unauthenticated`.
-- **Canonical guard vocabulary:** `[cap:ISSUE_INVOICES]`, `[cap:VIEW_FINANCIAL_REPORTS]`, `[valid]`, `[approval in {NOT_REQUIRED, APPROVED}]`, `[period=OPEN]`, `[obligations=OK]`, `[typed=target]`, `[row.validity=VALID]`.
-- **Mandatory contract edges:** `UI-08 → UI-09 → UI-10` (`UC-05 → UC-19 → UC-20`); `UI-10 → UI-08 (corrective)` (`UC-15`); `UI-17 → UI-18` (`UC-14` 6a/6b handoff); `UI-01 → UI-11 / UI-06.c / UI-12 / UI-13 / UI-08 / UI-09 / UI-10` (`UC-09` 5a–5f); global transitions `any → UI-00 [session expired]` and `any → SH-5 [capability missing]`.
+- **Integrated deliverable:** [`navigation-model.pu`](navigation-model.pu) has been authored and rendered into `doc/src/img/ui-navigation-model.png` (Overview) plus three modular workflow views (`ui-nav-customers.png`, `ui-nav-invoicing.png`, `ui-nav-operations.png`) and integrated directly in §6 of this specification and `doc/ui-design/ui-design.pdf`.
+- **Full parity verified:** All states `UI-00`–`UI-18`, nested sub-states `UI-nn.x`, mobile views `UI-01-M`/`UI-13-M`, global shell guards `SH-1`–`SH-5`, initial state `Unauthenticated`, canonical `[guard]` expressions, and all mandatory contract edges are modeled consistently with §2–§5 and verified by `scripts/validate-ui-traceability.cjs`.
 
-### 7.2 Handoff to `#97` — User Manual (`doc/src/user-manual/user-manual.md` → `doc/user-manual/user-manual.pdf`)
+### 8.2 Handoff to `#97` — User Manual (`doc/src/user-manual/user-manual.md` → `doc/user-manual/user-manual.pdf`)
 
 - **Image & ID reuse:** Reuse `doc/src/img/ui-*.png` directly; every page header's `? Help · Manual §UI-nn` links to the matching chapter. Chapters follow the sidebar sections, split by role (`OU`, `AD`, `SA`).
 - **Frozen canonical button & action labels:** `Save & continue to issue` · `Issue invoice` · `Submit for approval` · `Resend` · `Create corrective invoice` · `Record cancellation` · `Confirm cancellation` · `Allocate payment` · `Reverse allocation` · `Approve` / `Reject` · `Close period` / `Reopen period` · `Create manual backup` · `Restore backup`.

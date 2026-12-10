@@ -54,7 +54,9 @@ function formatInline(text, baseDir) {
   out = out.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, src) => {
     const abs = path.resolve(baseDir, src.trim());
     const url = pathToFileURL(abs).href;
-    return hold(`<figure class="wf-fig"><img src="${url}" alt="${escapeHtml(alt)}" /></figure>`);
+    const isNav = /ui-nav(?:igation-model|-)/i.test(src);
+    const figCls = isNav ? 'wf-fig nav-fig' : 'wf-fig';
+    return hold(`<figure class="${figCls}"><img src="${url}" alt="${escapeHtml(alt)}" /></figure>`);
   });
 
   // 2. Markdown links BEFORE code spans so [`UC-01`](...) renders cleanly as a styled code label
@@ -102,7 +104,7 @@ function mdToHtml(md, baseDir) {
     const h = line.match(/^(#{1,4})\s+(.*)$/);
     if (h) {
       const level = h[1].length;
-      const cls = level === 3 && /^UI-\d{2}/.test(h[2]) ? ' class="screen-heading"'
+      const cls = level === 3 && /^(?:UI-\d{2}|Nav-\d+)/.test(h[2]) ? ' class="screen-heading"'
         : level === 2 ? ' class="major-section"' : '';
       out.push(`<h${level}${cls}>${formatInline(h[2].trim(), baseDir)}</h${level}>`);
       i++;
@@ -212,7 +214,7 @@ function buildHtml(bodyHtml) {
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>TurbineH — UI Design &amp; Annotated Wireframes</title>
+<title>TurbineH — UI Design, Wireframes &amp; Navigation Model</title>
 <style>
   @page {
     size: A4 portrait;
@@ -324,6 +326,9 @@ function buildHtml(bodyHtml) {
     height: auto;
     border: 0.75pt solid #b8c2d1;
     border-radius: 3px;
+  }
+  figure.nav-fig img {
+    max-height: 175mm;
   }
 </style>
 </head>
