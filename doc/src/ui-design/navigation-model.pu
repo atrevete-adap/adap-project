@@ -3,15 +3,16 @@
 ' UI Navigation Modeling Diagram: Screens (Nodes), Links (Transitions), and Guard Conditions.
 ' Aligned with:
 '   - Session 3.0 Slide 43 (Screens/Nodes, Links/Transitions, Guard Conditions, Seamless Journey)
-'   - doc/src/ui-design/ui-design.md (UI-00..UI-18, UI-nn.x, UI-01-M, UI-13-M, SH-1..SH-5, §7.1/§7.2)
+'   - doc/src/ui-design/ui-design.md (UI-00..UI-18, UI-nn.x, UI-01-M, UI-13-M, SH-1..SH-5, §8.1/§8.2)
 '   - doc/src/structure-diagrams/class-diagram.pu (exact Capability enum & domain status vocabulary)
 '   - doc/src/behavioral-diagrams/use-cases/UC-01..UC-22
 '
-' SINGLE SOURCE WITH 4 MODULAR VIEWS (matching class-diagram.pu convention):
-'   overview   (default) -> ui-navigation-model.png (Global map: all UI-00..UI-18, SH-4, SH-5)
-'   customers            -> ui-nav-customers.png    (View N1: Auth, Workspace, Customers & Subscriptions)
-'   invoicing            -> ui-nav-invoicing.png    (View N2: Invoicing, Delivery, Reconciliation, Issues & Approvals)
-'   operations           -> ui-nav-operations.png   (View N3: Finance, Periods, Staff, Config, Audit & Recovery)
+' SINGLE SOURCE WITH 5 MODULAR VIEWS (matching class-diagram.pu convention):
+'   overview       (default) -> ui-navigation-model.png    (Nav-0: Global map UI-00..UI-18, SH-4, SH-5)
+'   auth-workspace           -> ui-nav-auth-workspace.png  (Nav-1a: Auth, Recovery, Global Shell, Workspace & UI-01-M)
+'   customers                -> ui-nav-customers.png       (Nav-1b: Directory, Form, Hub, CSV Wizard & Subscriptions)
+'   invoicing                -> ui-nav-invoicing.png       (Nav-2: Draft -> Issue -> Issued, Delivery, Reconcile, Issues & Approvals)
+'   operations               -> ui-nav-operations.png      (Nav-3: Finance, Periods, Staff, Config, Audit & Recovery)
 
 !if (%not(%variable_exists("$VIEW")))
 !$VIEW = "overview"
@@ -25,8 +26,8 @@ skinparam defaultFontSize 11
 skinparam titleFontSize 15
 skinparam captionFontSize 10
 skinparam roundcorner 8
-skinparam nodesep 34
-skinparam ranksep 44
+skinparam nodesep 30
+skinparam ranksep 46
 skinparam ArrowColor #2B3E6A
 skinparam ArrowFontColor #1E293B
 skinparam ArrowFontSize 10
@@ -44,74 +45,72 @@ skinparam state {
     BorderColor<<hub>> #1D4ED8
     BackgroundColor<<gate>> #FDF2F8
     BorderColor<<gate>> #B8145D
-    BackgroundColor<<readonly>> #F3F4F6
-    BorderColor<<readonly>> #4B5563
+    BackgroundColor<<readonly>> #E2E8F0
+    BorderColor<<readonly>> #334155
     BackgroundColor<<guard>> #FEF2F2
     BorderColor<<guard>> #B91C1C
     BackgroundColor<<modal>> #FFFBEB
     BorderColor<<modal>> #B45309
     BackgroundColor<<async>> #ECFDF5
     BorderColor<<async>> #047857
-    BackgroundColor<<unauth>> #F8FAFC
-    BorderColor<<unauth>> #64748B
-    BackgroundColor<<external>> #F1F5F9
-    BorderColor<<external>> #64748B
-}
-
-skinparam note {
-    BackgroundColor #FFFBEB
-    BorderColor #B45309
-    FontColor #1F2937
-    FontSize 10
+    BackgroundColor<<unauth>> #F0F9FF
+    BorderColor<<unauth>> #0369A1
+    BackgroundColor<<mobile>> #ECFEFF
+    BorderColor<<mobile>> #0E7490
+    BackgroundColor<<external>> #EEF2FF
+    BorderColor<<external>> #4F46E5
 }
 
 ' ============================================================================
-' VIEW 0 (DEFAULT): COMPLETE OVERVIEW NAVIGATION MAP (UI-00..UI-18 + SH-4/SH-5)
+' VIEW 0 (DEFAULT): GLOBAL NAVIGATION MAP (UI-00..UI-18 + SH-4/SH-5)
 ' ============================================================================
 !if ($VIEW == "overview")
 
 title TurbineH — Global UI Navigation Model (Overview: UI-00 to UI-18)
-caption Blue = primary hubs · Pink = L2/L3 confirmation gates · Gray = strictly read-only · Amber = approval/session modals · Red = 403 guard.\nGlobal Shell (SH-1 search '/', SH-2 bell, SH-3 jobs tray, role-filtered sidebar / mobile 5-tab bar) connects UI-01 to every permitted module.\nEvery screen has explicit return routes (0 dead ends). See Views N1, N2, and N3 for full UI-nn.x sub-views and detailed guard expressions.
+caption Blue = primary hubs · Pink = L1/L2/L3 confirmation gates · Slate gray = strictly read-only · Amber = session/confirmation modals · Red = 403 guard · Sky = unauthenticated.\nEvery screen is reachable from [*] and has explicit return transitions (0 dead ends). Views Nav-1a, Nav-1b, Nav-2, and Nav-3 expand all UI-nn.x sub-views, SH-3 async flows, and full guards.
 
-' --- Tier 0 & 1: Entry, Auth, Session & Global Workspace Hub ---
+' --- Tier 0 & 1: Entry, Auth, Session & Workspace Hub ---
 state "Unauthenticated" as Unauth <<unauth>>
-state "UI-00 · Sign in & Recovery" as UI_00 <<unauth>> : .a/.b/.c · Staff only (UC-01)
+state "UI-00 · Sign in & Recovery" as UI_00 <<unauth>> : .a-.c · Staff only (UC-01)
 state "SH-5 · 403 Access Denied" as SH_5 <<guard>> : Missing capability (FR6.2.5)\n(incl. SA w/o Finance cap)
-state "UI-01 · Daily Workspace" as UI_01 <<hub>> : Landing hub (UC-09, NFR-01)\n.a prefs · .b rules · UI-01-M\nGlobal Shell: SH-1/SH-2/SH-3
-state "SH-4 · Session Expiry" as SH_4 <<modal>> : Idle warning (FR6.1.3)\nExtend or Sign out
+state "UI-01 · Daily Workspace" as UI_01 <<hub>> : Landing hub (UC-09, NFR-01)\n.a prefs · .b rules · UI-01-M
+state "SH-4 · Session Expiry" as SH_4 <<modal>> : Idle warning (FR6.1.3)\nResumes active screen [H]
 
 [*] -r-> Unauth
 Unauth -r-> UI_00 : [no session]
-UI_00 --> UI_00 : [invalid / locked]
+UI_00 --> UI_00 : [invalid or locked]
 UI_00 --> UI_01 : Sign in [valid & active]
-UI_01 -u-> UI_00 : Sign out /\n[session expired]
-UI_01 -l-> SH_5 : Direct URL [cap missing]
+UI_01 -u-> UI_00 : Sign out or [session expired]
+UI_01 -l-> SH_5 : Direct URL [capability missing]
 SH_5 -r-> UI_01 : Back to workspace
 UI_01 -r-> SH_4 : Idle timeout (any screen)
 SH_4 -l-> UI_01 : Extend session
-SH_4 -u-> UI_00 : Timeout / Sign out
+SH_4 -u-> UI_00 : Timeout or Sign out
 
-' --- Tier 2: Customers & Subscriptions (View N1) ---
+' --- Tier 2: Customers & Subscriptions (Nav-1b) ---
 state "UI-05 · CSV Import" as UI_05 <<gate>> : .a-.d · .c preview gate
 state "UI-02 · Directory" as UI_02 : .a bulk (L1) · OU scoped
 state "UI-03 · Customer Form" as UI_03 : .a dup · .b deactivate
 state "UI-04 · Customer Record" as UI_04 <<hub>> : 7 tabs · .a upload
 state "UI-06 · Subscription" as UI_06 <<gate>> : .a-.c · .d cancel (UC-11)
 
-UI_01 --> UI_02 : Directory [MANAGE_CUSTOMERS]
-UI_01 --> UI_03 : New customer
-UI_01 --> UI_05 : Import CSV [IMPORT_CUSTOMERS]
-UI_01 --> UI_06 : Annual reviews /\nAPI cancel task
+UI_01 --> UI_02 : Directory\n[MANAGE_CUSTOMERS]
+UI_01 --> UI_03 : New customer\n[MANAGE_CUSTOMERS]
+UI_01 --> UI_05 : Import CSV\n[IMPORT_CUSTOMERS]
+UI_01 --> UI_06 : Reviews or cancel\n[DECIDE_ANNUAL_REVIEWS |\nCANCEL_SUBSCRIPTIONS]
 
-UI_02 -l-> UI_05 : Import CSV
-UI_02 -r-> UI_03 : New customer
+UI_02 -l-> UI_05 : Import CSV\n[IMPORT_CUSTOMERS]
+UI_05 --> UI_02 : Done or Cancel
+UI_02 -r-> UI_03 : New customer\n[MANAGE_CUSTOMERS]
 UI_02 --> UI_04 : Open row
 UI_03 --> UI_04 : Save [valid]
-UI_04 -u-> UI_03 : Edit
-UI_04 -r-> UI_06 : Subscription /\nRecord cancellation
+UI_03 -l-> UI_02 : Cancel
+UI_04 -u-> UI_03 : Edit [MANAGE_CUSTOMERS]
+UI_04 -r-> UI_06 : Subscription\n[MANAGE_SUBSCRIPTIONS]
+UI_06 -l-> UI_04 : Back
 
-' --- Tier 3: Invoicing Lifecycle (View N2) ---
-state "UI-07 · Invoices List" as UI_07 : Drafts / Issued / Overdue\n(no 'Run now' / bulk paid)
+' --- Tier 3: Invoicing Lifecycle (Nav-2) ---
+state "UI-07 · Invoices List" as UI_07 : Drafts · Pending · Issued\n(no 'Run now' or bulk paid)
 state "UI-08 · Invoice Composer" as UI_08 : Draft & Corrective · .a del
 state "UI-09 · Issue Gate (L2)" as UI_09 <<gate>> : Final preview & commit\n(UC-19, 3-click NFR-01)
 state "UI-10 · Invoice Record" as UI_10 <<readonly>> : Issued read-only (no Edit/Del)\n.a Resend dialog (UC-20)
@@ -119,156 +118,233 @@ state "UI-10 · Invoice Record" as UI_10 <<readonly>> : Issued read-only (no Edi
 UI_05 -[hidden]d-> UI_07
 UI_04 -[hidden]d-> UI_08
 
-UI_01 ---> UI_07 : Invoices / Due / Overdue
-UI_04 --> UI_08 : New invoice [CREATE_INVOICES]
-UI_07 -r-> UI_08 : New / Open draft
+UI_01 --> UI_07 : Invoices queue
+UI_04 --> UI_08 : New invoice\n[CREATE_INVOICES]
+UI_07 -r-> UI_08 : New or Open draft\n[CREATE_INVOICES]
 UI_07 --> UI_10 : Issued row
 UI_08 -r-> UI_09 : Save & continue\n[valid & tax OK]
 UI_09 -l-> UI_08 : Back to draft
-UI_09 --> UI_10 : Issue invoice\n[ISSUE_INVOICES &\nOPEN & approved]
-UI_10 -u-> UI_08 : Create corrective\n[CORRECT & OPEN]
+UI_09 -r-> UI_10 : Issue invoice\n[ISSUE_INVOICES &\nperiod in {OPEN, REOPENED} &\n(!requiresApproval | hasCurrentApproval)]
+UI_10 -u-> UI_08 : Create corrective\n[CORRECT_INVOICES &\nperiod in {OPEN, REOPENED}]
+UI_10 -l-> UI_07 : Invoices breadcrumb
 
-' --- Tier 4: Collections, Issues & Approvals (View N2) ---
+' --- Tier 4: Collections, Issues & Approvals (Nav-2) ---
 state "UI-11 · Reconciliation" as UI_11 : .a allocate · .b reverse\n(no 'Check now')
-state "UI-12 · Billing Issues" as UI_12 : .a new / pause (internal)
-state "UI-13 · Approvals" as UI_13 <<modal>> : .a decide · .b reassign\nMobile: UI-13-M
+state "UI-12 · Billing Issues" as UI_12 : .a new & pause (internal)
+state "UI-13 · Approvals" as UI_13 : .a decide · .b reassign\nMobile: UI-13-M
 
 UI_07 -[hidden]d-> UI_11
-UI_09 --> UI_13 : Submit for approval\n[approval required]
+UI_09 --> UI_13 : Submit for approval\n[requiresApproval]
 UI_10 --> UI_12 : Report issue\n[MANAGE_ISSUES]
 UI_11 -r-> UI_10 : Open invoice
-UI_11 --> UI_12 : Open issue
+UI_11 --> UI_12 : Open issue\n[MANAGE_ISSUES]
 UI_12 -u-> UI_10 : Linked invoice
-UI_13 -u-> UI_09 : Approved draft
-UI_13 -u-> UI_06 : Review / Exc.
+UI_13 -u-> UI_09 : Open approved draft
+UI_13 -u-> UI_06 : Review or Exception
 
-' --- Tier 5: Global Shell Governance Sidebar -> Finance, Admin & Operations (View N3) ---
-state "Global Shell Sidebar (AD / SA)" as GovNav <<hub>> : Capability-filtered links from UI-01 & any screen\n(also UC-09 queue cards -> UI-06.c, UI-08..UI-13)
-state "UI-14 · Finance & Periods" as UI_14 <<gate>> : .a-.d · .e close gate (L2)\n[VIEW_FINANCIAL_REPORTS]
-state "UI-15 · Staff & Access" as UI_15 : .a-.d roles & delegations\n[AD / SA]
-state "UI-16 · Configuration" as UI_16 : .a policy · .b ES/EN tmpl\n[CONFIGURE / TEMPLATES]
-state "UI-17 · Audit & Health" as UI_17 <<readonly>> : Strictly read-only (SA)\n.a-.d views (UC-14)
-state "UI-18 · Backup & Recovery" as UI_18 <<gate>> : .a backup · .b L3 restore\n[CREATE/RESTORE_BACKUPS]
+' --- Tier 5: Capability-Filtered Global Shell -> Operations & Governance (Nav-3) ---
+state "Global Shell Navigation" as ShellNav <<hub>> : Capability-filtered sidebar & mobile ☰ drawer\n(also SH-1 search & UC-09 queue shortcuts from UI-01)
+state "UI-14 · Finance & Periods" as UI_14 <<gate>> : .a-.c [VIEW_FINANCIAL_REPORTS]\n.d-.e [CLOSE_PERIODS | REOPEN_PERIODS]
+state "UI-15 · Staff & Access" as UI_15 : .a-.d roles & delegations
+state "UI-16 · Configuration" as UI_16 : .a policy · .b ES/EN templates
+state "UI-17 · Audit & Health" as UI_17 <<readonly>> : Strictly read-only (UC-14)\n.a-.d views
+state "UI-18 · Backup & Recovery" as UI_18 <<gate>> : .a manual backup · .b L3 restore
 
-UI_12 -[hidden]d-> GovNav
-GovNav --> UI_14 : Finance\n[VIEW_FIN_REPORTS]
-GovNav --> UI_15 : Staff & access\n[AD / SA]
-GovNav --> UI_16 : Configuration\n[CONF / TEMPL]
-GovNav --> UI_17 : Audit & health\n[INSPECT_AUDIT]
-GovNav --> UI_18 : Backup\n[SA]
+UI_01 --> ShellNav : Sidebar or Mobile ☰\n[authenticated]
+ShellNav -u-> UI_01 : Home
+ShellNav -u-> UI_11 : Reconciliation\n[RECONCILE_PAYMENTS]
+ShellNav -u-> UI_12 : Billing issues\n[MANAGE_ISSUES]
+ShellNav -u-> UI_13 : Approvals\n[authenticated]
+
+ShellNav --> UI_14 : Finance or Periods\n[VIEW_FINANCIAL_REPORTS |\nCLOSE_PERIODS | REOPEN_PERIODS]
+ShellNav --> UI_15 : Staff & access\n[ASSIGN_CUSTOMERS |\nMANAGE_ACCOUNTS]
+ShellNav --> UI_16 : Configuration or Templates\n[CONFIGURE_SYSTEM |\nEDIT_TEMPLATES]
+ShellNav --> UI_17 : Audit & health\n[INSPECT_AUDIT]
+ShellNav --> UI_18 : Backup & recovery\n[CREATE_BACKUPS |\nRESTORE_BACKUPS]
 
 UI_14 -u-> UI_10 : Drill-down (.b)
-UI_16 -r-> UI_17 : View runs\n[INSPECT_AUDIT]
-UI_17 -r-> UI_18 : Go to Backup\n(UC-14 6a/6b)
+UI_15 -u-> ShellNav : Sidebar navigation
+UI_16 -r-> UI_17 : View runs [INSPECT_AUDIT]
+UI_17 -r-> UI_18 : Go to Backup (UC-14 6a/6b)\n[CREATE_BACKUPS | RESTORE_BACKUPS]
+UI_18 -u-> ShellNav : Sidebar navigation
 
 ' ============================================================================
-' VIEW N1: AUTHENTICATION, WORKSPACE, CUSTOMERS & SUBSCRIPTIONS
+' VIEW N1a: AUTHENTICATION, RECOVERY, GLOBAL SHELL & DAILY WORKSPACE
+' ============================================================================
+!elseif ($VIEW == "auth-workspace")
+
+title View N1a — Authentication, Recovery, Global Shell & Daily Workspace
+caption Covers UC-01, UC-09, Global Shell guards (SH-1..SH-5), and mobile workspace reflow UI-01-M (360x800, NFR-02).\nSky = unauthenticated · Blue = workspace hub · Teal = mobile reflow · Amber = session/settings modals · Red = 403 guard · Green = async jobs tray · Indigo = cross-view connector.
+
+' --- Tier 0 & 1: Entry, Sign-in & Password Recovery (vertical recovery branch on right) ---
+state "Unauthenticated" as Unauth <<unauth>>
+state "UI-00 · Sign in" as UI_00 <<unauth>> : Corporate email + password\nGeneric failure (NFR-04)
+state "UI-00.a · Request Reset" as UI_00_a <<unauth>> : Email input (UC-01 1a)
+state "UI-00.b · Neutral Confirm" as UI_00_b <<unauth>> : Non-disclosing (NFR-04)
+state "UI-00.c · Set Password" as UI_00_c <<unauth>> : One-time token (FR6.1.2)
+
+[*] -r-> Unauth
+Unauth --> UI_00 : [no session]
+Unauth --> UI_00_a : Reset link [token expired]
+UI_00 --> UI_00 : [invalid or locked\n(5 tries / 15m)]
+UI_00 --> UI_00_a : Forgot password?
+UI_00_a -u-> UI_00 : Back to sign in
+UI_00_a --> UI_00_b : Send reset link
+UI_00_b -u-> UI_00 : Return to sign in
+UI_00_b --> UI_00_c : Open link [token valid]
+UI_00_b -u-> UI_00_a : Open link [token expired]
+UI_00_c -u-> UI_00 : Update password [valid]
+UI_00_c -u-> UI_00_a : Request new link [token expired]
+
+' --- Tier 2: Global Shell Guards & Daily Workspace ---
+state "SH-4 · Session Expiry" as SH_4 <<modal>> : Idle warning (WCAG 2.2.1)\nAutosaves 30s · Resumes active [H]
+state "UI-01 · Daily Workspace" as UI_01 <<hub>> : Landing hub (UC-09, NFR-01)\n7 work-queue cards · SH-1/SH-2
+state "SH-5 · 403 Access Denied" as SH_5 <<guard>> : Server-enforced on any route\n(incl. SA w/o Finance cap)
+
+UI_00 --> UI_01 : Sign in [valid & active]
+UI_01 -u-> UI_00 : Sign out or [session expired]
+
+UI_01 -l-> SH_4 : Idle timeout
+SH_4 -r-> UI_01 : Extend session
+SH_4 -u-> UI_00 : Timeout or Sign out
+
+UI_01 --> SH_5 : Direct URL\n[capability missing]
+SH_5 -u-> UI_01 : Back to workspace
+
+' --- Tier 3: Workspace Settings, Jobs Tray & Mobile Reflow ---
+state "UI-01.a · Notification Prefs" as UI_01_a <<modal>> : In-app, Email, Digest (FR7.2)
+state "UI-01.b · Alert Rules" as UI_01_b <<modal>> : Closed-set rules (UC-09 1c)
+state "SH-3 · Jobs Tray" as SH_3 <<async>> : Async operations > 1,000 items\n(FR14, FR8.7)
+state "UI-01-M · Mobile Workspace" as UI_01_M <<mobile>> : 360x800 single-column reflow\n5-tab bar + ☰ drawer (NFR-02)
+
+UI_01 --> UI_01_a : Preferences
+UI_01_a -u-> UI_01 : Save or Close
+
+UI_01 --> UI_01_b : Alert rules\n[role in {AD, SA}]
+UI_01_b -u-> UI_01 : Save or Close
+
+UI_01 --> SH_3 : Open Jobs tray
+SH_3 -u-> UI_01 : Job ready alert or Close
+
+UI_01 --> UI_01_M : Viewport [< 768 px]
+UI_01_M -u-> UI_01 : Viewport [>= 768 px]
+
+' --- Tier 4: Cross-View Module Entry Connectors ---
+state "View N1b · Customers & Subs\n(UI-02..UI-06, UI-06.c, UI-06.d)" as ExtN1b <<external>>
+state "View N2 · Invoicing & Approvals\n(UI-07..UI-13, UI-13-M)" as ExtN2 <<external>>
+state "View N3 · Finance, Admin & Ops\n(UI-14..UI-18)" as ExtN3 <<external>>
+
+UI_01_a -[hidden]d-> ExtN1b
+SH_3 -[hidden]d-> ExtN2
+UI_01_M -[hidden]d-> ExtN3
+
+UI_01 --> ExtN1b : Customers, CSV,\nReviews, Cancel
+ExtN1b -u-> UI_01 : Home
+UI_01 --> ExtN2 : Invoices, Reconcile,\nIssues, Approvals
+ExtN2 -u-> UI_01 : Home
+UI_01 --> ExtN3 : Finance, Periods, Staff,\nConfig, Audit, Backup
+ExtN3 -u-> UI_01 : Home
+
+' ============================================================================
+' VIEW N1b: CUSTOMERS, CSV IMPORT, SUBSCRIPTIONS & CANCELLATION
 ' ============================================================================
 !elseif ($VIEW == "customers")
 
-title View N1 — Authentication, Workspace, Customers & Subscriptions
-caption Covers UC-01, UC-02, UC-04, UC-09, UC-10, UC-11 (internal include), and mobile UI-01-M.\nAmber warnings (P6: duplicate tax ID, debt C4) allow proceeding; red errors (P7: UC-11 query fail, missing tax data) block commit safely.
+title View N1b — Customers Directory, Form, CSV Import Wizard, Subscriptions & Cancellation
+caption Covers UC-02, UC-04, UC-09 (Customer/Review/Cancel shortcuts), UC-10, and UC-11 (internal obligations query).\nBlue = hubs · Pink = L1/L2 gates · Amber = non-blocking warnings/modals · Green = async > 1,000 rows · Indigo = cross-view connector.
 
-' --- Row 1: Auth & Password Recovery ---
-state "Unauthenticated" as Unauth <<unauth>>
-state "UI-00 · Sign in" as UI_00 <<unauth>> : Corporate login (NFR-04)
-state "UI-00.a · Request" as UI_00_a <<unauth>>
-state "UI-00.b · Confirm" as UI_00_b <<unauth>> : Neutral non-disclosing
-state "UI-00.c · Reset" as UI_00_c <<unauth>> : One-time token
+' --- Row 1: Entry Hub & Jobs Tray ---
+state "SH-3 · Jobs Tray" as SH_3 <<async>> : Async bulk or CSV > 1,000 rows
+state "UI-01 · Daily Workspace" as UI_01 <<hub>> : Click 1: New customer (NFR-01)\nAnnual reviews & API cancel tasks
 
-[*] -r-> Unauth
-Unauth -r-> UI_00 : [no session]
-UI_00 -u-> UI_00 : [invalid / locked (5 tries / 15m)]
-UI_00 -r-> UI_00_a : Forgot password?
-UI_00_a -r-> UI_00_b : Send link
-UI_00_b -u-> UI_00 : Back
-UI_00_b -r-> UI_00_c : Link [valid]
-UI_00_c -u-> UI_00 : Save [valid]
-UI_00_c -l-> UI_00_a : [expired]
+SH_3 -r-> UI_01 : Job ready notification
 
-' --- Row 2: Workspace & Session ---
-state "SH-4 · Session Expiry" as SH_4 <<modal>> : WCAG 2.2.1 modal
-state "UI-01 · Daily Workspace" as UI_01 <<hub>> : 7 queue cards · UI-01-M
-state "UI-01.a · Prefs" as UI_01_a : FR7.2 channels
-state "UI-01.b · Alert Rules" as UI_01_b : [AD/SA]
-state "SH-3 · Jobs Tray" as SH_3 <<async>> : Async > 1,000 rows
+' --- Row 2: Directory, Form & Customer Hub ---
+state "UI-02.a · Bulk Gate (L1)" as UI_02_a <<gate>> : Count preview + audit notice\n(no 'Mark as paid' or 'Merge')
+state "UI-02 · Customer Directory" as UI_02 : OU assigned / AD & SA all
+state "UI-03 · Customer Form" as UI_03 : 30s autosave · NFR-01 Click 2\nCountry-aware tax ID
+state "UI-04 · Customer Record" as UI_04 <<hub>> : 7 ARIA tabs · EUR/USD separate
+state "UI-04.a · Upload File" as UI_04_a <<modal>> : Internal <= 10 MB (FR12.2)
 
-UI_00 --> UI_01 : Sign in [valid & active]
-UI_01 -u-> UI_00 : Sign out / [expired]
-UI_01 -l-> SH_4 : Idle warn
-SH_4 -r-> UI_01 : Extend
-SH_4 -u-> UI_00 : Timeout
-UI_01 -r-> UI_01_a : Prefs / Close
-UI_01_a -[hidden]r-> UI_01_b
-UI_01 -r-> UI_01_b : Rules [AD/SA] / Close
+UI_01 --> UI_02 : Directory\n[MANAGE_CUSTOMERS]
+UI_02 -u-> UI_01 : Home
+UI_01 --> UI_03 : Click 1: New customer\n[MANAGE_CUSTOMERS]
+UI_01 --> UI_04 : SH-1 Search or Favourites
 
-' --- Row 3: Directory, Form & Customer Hub ---
-state "UI-02.a · Bulk Gate" as UI_02_a <<gate>> : L1 preview + result
-state "UI-02 · Directory" as UI_02 : OU assigned / AD all
-state "UI-03 · Customer Form" as UI_03 : 30s autosave · NFR-01
-state "UI-03.a · Duplicate" as UI_03_a <<modal>> : Amber (no merge)
-state "UI-03.b · Deactivate" as UI_03_b <<gate>> : Logical only (8b)
-state "UI-04 · Customer Hub" as UI_04 <<hub>> : 7 ARIA tabs · EUR/USD
-state "UI-04.a · Upload" as UI_04_a : Internal <= 10 MB
+UI_02 --> UI_02_a : Bulk action [selected >= 1]
+UI_02_a -u-> UI_02 : Confirm [<= 1000] or Cancel
+UI_02_a -u-> SH_3 : Confirm [> 1000]
 
-UI_01 --> UI_02 : Directory [MANAGE_CUSTOMERS]
-UI_01 --> UI_03 : Click 1: New customer
-UI_01 --> UI_04 : SH-1 Search / Favs
-
-UI_02 -l-> UI_02_a : Bulk [>= 1] / Confirm [<= 1000]
-UI_02_a --> SH_3 : Confirm [> 1000]
-UI_02 -r-> UI_03 : New customer
+UI_02 --> UI_03 : New customer\n[MANAGE_CUSTOMERS]
+UI_03 -u-> UI_02 : Cancel
 UI_02 --> UI_04 : Open row
+UI_04 -u-> UI_02 : Directory breadcrumb
 
-UI_03 --> UI_03_a : Blur [dup tax ID]
-UI_03_a -u-> UI_03 : Continue new
-UI_03_a --> UI_04 : Open / Reactivate
-UI_03 --> UI_03_b : Deactivate [edit]
-UI_03_b -u-> UI_03 : Cancel
-UI_03_b --> UI_04 : Confirm
-UI_03 -r-> UI_04 : Click 2: Save [valid]
-UI_03 -l-> UI_02 : Cancel
+UI_03 --> UI_03 : Reload [conflict 7a]
+UI_03 --> UI_04 : Click 2: Save [valid]
+UI_04 -u-> UI_03 : Edit [active &\nMANAGE_CUSTOMERS]
 
-UI_04 -u-> UI_03 : Edit [active]
-UI_04 -r-> UI_04_a : Upload / Done
+UI_04 --> UI_04_a : Upload file
+UI_04_a -u-> UI_04 : Done or Cancel
 
-' --- Row 4: CSV Import Wizard (clean vertical left column) ---
-state "UI-05.a · 1. Upload" as UI_05_a : UTF-8 CSV
-state "UI-05.b · 2. Map" as UI_05_b : Required check
-state "UI-05.c · 3. Preview Gate" as UI_05_c <<gate>> : Valid/Upd/Err/Dup
-state "UI-05.d · 4. Result" as UI_05_d : Counters + rej. CSV
+' --- Row 3: Form Sub-Views & CSV Import Wizard (left column) ---
+state "UI-05.a · 1. Upload CSV" as UI_05_a : UTF-8 CSV <= 25 MB
+state "UI-05.b · 2. Map Columns" as UI_05_b : Required fields check
+state "UI-05.c · 3. Preview Gate" as UI_05_c <<gate>> : Valid · Update diff · Error · Dup
+state "UI-05.d · 4. Import Result" as UI_05_d : Counters + rejected CSV
+
+state "UI-03.a · Duplicate Tax ID" as UI_03_a <<modal>> : Amber warning (P6)\nNever auto-merged (FR1.8)
+state "UI-03.b · Deactivate Gate" as UI_03_b <<gate>> : Logical delete only (UC-02 8b)
 
 UI_02 --> UI_05_a : Import CSV [IMPORT_CUSTOMERS]
 UI_05_a -u-> UI_02 : Cancel
-UI_05_a --> UI_05_b : Next [UTF-8] / Back
-UI_05_b --> UI_05_c : Preview [mapped] / Back
-UI_05_c --> UI_05_d : Import [<= 1000]
-UI_05_c -l-> SH_3 : Import [> 1000]
-UI_05_d -u-> UI_02 : Done
-SH_3 -u-> UI_01 : Job ready
+UI_05_a --> UI_05_b : Next [valid UTF-8]
+UI_05_b -u-> UI_05_a : Back
+UI_05_b --> UI_05_c : Preview [required mapped]
+UI_05_c -u-> UI_05_b : Back to mapping
+UI_05_c -u-> UI_02 : Cancel import
+UI_05_c --> UI_05_d : Confirm import [<= 1000]
+UI_05_c -u-> SH_3 : Confirm import [> 1000]
+UI_05_d -u-> UI_02 : Go to Directory
 
-' --- Row 5: Subscriptions & Cancellation Gate ---
-state "UI-06.a · Exception" as UI_06_a : Needs approval
-state "UI-06 · Subscription" as UI_06 : Monthly + proration
-state "UI-06.b · Pause" as UI_06_b : Pause window
-state "UI-06.c · Annual Review" as UI_06_c : [DECIDE_ANNUAL_REVIEWS]
-state "UI-06.d · Cancel Gate" as UI_06_d <<gate>> : L2 + UC-11 debt (C4)
-state "View N2\n(UI-08 / UI-10 /\nUI-12.a / UI-13)" as ExtN2 <<external>>
+UI_03 --> UI_03_a : Blur [dup tax ID]
+UI_03_a -u-> UI_03 : Continue as new
+UI_03_a --> UI_04 : Open or Reactivate
+UI_03 --> UI_03_b : Deactivate [edit]
+UI_03_b -u-> UI_03 : Cancel
+UI_03_b --> UI_04 : Confirm deactivate
 
-UI_04 --> UI_06 : Subscription [MANAGE_SUBSCRIPTIONS]
+' --- Row 4: Subscriptions, Annual Review & Cancellation Gate ---
+state "UI-06 · Subscription" as UI_06 : Monthly + proration preview
+state "UI-06.a · Exception" as UI_06_a <<modal>> : Commercial exception (UC-17)
+state "UI-06.b · Pause" as UI_06_b <<modal>> : Pause window (UC-04 1a)
+state "UI-06.c · Annual Review" as UI_06_c : Band review (UC-04 1c)
+state "UI-06.d · Cancellation Gate" as UI_06_d <<gate>> : L2 + UC-11 obligations (C4)
+state "View N2 · Invoicing & Approvals\n(UI-08 · UI-10 · UI-12.a · UI-13)" as ExtN2 <<external>>
+
+UI_04 --> UI_06 : Subscription\n[MANAGE_SUBSCRIPTIONS]
+UI_06 -u-> UI_04 : Back to customer
+UI_06 -u-> UI_03 : Complete tax data [2a]
+
+UI_06 --> UI_06_a : Request exception
+UI_06_a -u-> UI_06 : Submit or Cancel
+UI_06 --> UI_06_b : Pause subscription
+UI_06_b -u-> UI_06 : Confirm or Cancel
+
+UI_01 --> UI_06_c : Annual reviews queue\n[DECIDE_ANNUAL_REVIEWS]
+UI_06 --> UI_06_c : Annual review\n[DECIDE_ANNUAL_REVIEWS]
+UI_06_c -u-> UI_06 : Record or Close
+UI_06_c --> ExtN2 : Submit for approval -> UI-13
+
+UI_01 --> UI_06_d : API cancel task (UC-10 1a)\n[CANCEL_SUBSCRIPTIONS]
 UI_04 --> UI_06_d : Record cancellation\n[CANCEL_SUBSCRIPTIONS]
-UI_01 ---> UI_06_d : API cancel task (UC-10 1a)
+UI_06 --> UI_06_d : Record cancellation\n[CANCEL_SUBSCRIPTIONS]
+UI_06_d --> UI_06_d : Retry query [obligations=FAIL]\n(P7: never 0 EUR, Confirm disabled)
+UI_06_d -u-> UI_06 : Confirm [obligations=OK]\nor Keep pending
 
-UI_06 -l-> UI_06_a : Exception / Submit
-UI_06 --> UI_06_b : Pause / Confirm
-UI_06 --> UI_06_c : Review [AD/SA]
-UI_06 --> UI_06_d : Record cancel
-UI_06_d -r-> UI_06_d : Retry [obligations=FAIL]\n(P7: Confirm disabled)
-UI_06_d -u-> UI_06 : Keep pending /\nConfirm [obligations=OK]
-UI_06 -u-> UI_03 : Fix tax [2a]
-UI_06 -u-> UI_04 : Back
-UI_06 --> ExtN2 : Prorated -> UI-10 /\nException -> UI-13
-UI_04 --> ExtN2 : New invoice (UI-08) /\nIssue (UI-12.a)
+UI_06 --> ExtN2 : Prorated -> UI-10\nor Exception -> UI-13
+UI_04 --> ExtN2 : New invoice (UI-08)\nor Issue (UI-12.a)
+ExtN2 -u-> UI_01 : Back to workspace
 
 ' ============================================================================
 ' VIEW N2: INVOICING LIFECYCLE, DELIVERY, RECONCILIATION, ISSUES & APPROVALS
@@ -276,76 +352,99 @@ UI_04 --> ExtN2 : New invoice (UI-08) /\nIssue (UI-12.a)
 !elseif ($VIEW == "invoicing")
 
 title View N2 — Invoicing Lifecycle, Delivery, Reconciliation, Issues & Approvals
-caption Covers UC-05, UC-07, UC-15, UC-16, UC-17, UC-19, UC-20 (+ outputs of UC-06/UC-08) and mobile UI-13-M.\nEnforces P1 (UI-08 -> UI-09 -> UI-10), P2 (L2 Issue Gate), P3 (no 'Run now' / 'Check now'), and separation of duties (approver != requester).
+caption Covers UC-05, UC-07, UC-15, UC-16, UC-17, UC-19, UC-20 (+ outputs of UC-06/UC-08) and mobile approval UI-13-M.\nCore pipeline flows clearly (UI-08 -> UI-09 -> UI-10). Enforces P1, P2 (L2), P3 (no 'Run now' or 'Check now'), and separation of duties.
 
-' --- Row 1: Hub & List ---
-state "UI-01 · Daily Workspace" as UI_01 <<hub>> : Click 1: New invoice\nQueue: Due / Overdue /\nReconcile / Delivery / Approvals
-state "UI-07 · Invoices List" as UI_07 : Drafts / Pending / Issued\nNo 'Run now' or bulk paid
-state "View N1\n(UI-03 Tax Fix /\nUI-04 Customer)" as ExtN1 <<external>>
+' --- Row 1: Entry Hub, List & Cross-View Customer Link ---
+state "View N1b · Customers & Subs\n(UI-03 Tax/Contact · UI-04 · UI-06)" as ExtN1b <<external>>
+state "UI-01 · Daily Workspace" as UI_01 <<hub>> : Click 1: New invoice (NFR-01)\nQueue: Due · Overdue · Reconcile\nDelivery · Approvals
+state "UI-07 · Invoices List" as UI_07 : Drafts · Pending · Issued · Overdue\n(no 'Run now' or bulk paid)
+state "SH-3 · Jobs Tray" as SH_3 <<async>> : Bulk resend > 1,000
 
-UI_01 -r-> UI_07 : Invoices / Overdue
+ExtN1b -[hidden]r-> UI_01
+UI_01 -r-> UI_07 : Invoices or Overdue
+UI_07 -l-> UI_01 : Home
+SH_3 -l-> UI_01 : Bulk dispatch ready
 
-' --- Row 2: Core Invoicing Pipeline (UI-08 -> UI-09 -> UI-10) ---
-state "UI-08.a · Delete Draft" as UI_08_a <<gate>> : No # used (9b)
+' --- Row 2: Core Invoicing Pipeline (Left-to-Right: UI-08 -> UI-09 -> UI-10 -> UI-10.a) ---
 state "UI-08 · Invoice Composer" as UI_08 : Draft & Corrective (Series R)\n30s autosave · amber >50%
 state "UI-09 · Issue Gate (L2)" as UI_09 <<gate>> : Final preview (no # pred.)\nChecklist + idempotent (FR14.4)
 state "UI-10 · Invoice Record" as UI_10 <<readonly>> : Issued read-only (no Edit/Del)\nLifecycle · PDF · Delivery chips
-state "UI-10.a · Resend" as UI_10_a <<modal>> : Same # & PDF (UC-20)\nWhatsApp [has consent]
-state "SH-3 · Jobs Tray" as SH_3 <<async>> : Bulk resend > 1,000
+state "UI-10.a · Resend Dialog" as UI_10_a <<modal>> : Same # & PDF (UC-20)\nWhatsApp [has consent & valid phone]
+
+UI_08 -[hidden]r-> UI_09
+UI_09 -[hidden]r-> UI_10
+UI_10 -[hidden]r-> UI_10_a
 
 UI_01 --> UI_08 : Click 1: New invoice\n[CREATE_INVOICES]
 UI_01 --> UI_09 : Ready to issue\n[ISSUE_INVOICES]
-UI_07 --> UI_08 : New / Open draft
+UI_01 --> UI_10 : Delivery failure alert
+UI_07 --> UI_08 : New or Open draft\n[CREATE_INVOICES]
 UI_07 --> UI_10 : Open issued row
 
-UI_08 -l-> UI_08_a : Delete [DRAFT] / Cancel
-UI_08_a -u-> UI_07 : Confirm delete
-UI_08 -u-> ExtN1 : Fix tax [4a] (draft kept)
-UI_08 -r-> UI_09 : Click 2: Save & continue\n[valid & tax OK &\n(draft or corr & OPEN)]
+UI_08 --> UI_08 : Reload [conflict 6a]
+UI_08 -u-> ExtN1b : Complete tax [4a]
+UI_08 --> UI_09 : Click 2: Save & continue\n[valid & tax OK &\n(draft | period in {OPEN, REOPENED})]
 
-UI_09 -u-> UI_08 : Back / [rejected 4c]
-UI_09 --> UI_09 : Reload [stale 3b]\n/ [CLOSED 5a blocked]
-UI_09 -r-> UI_10 : Click 3: Issue invoice\n[ISSUE_INVOICES & OPEN &\napproval in {NOT_REQ, APPR}]
+UI_09 -u-> UI_08 : Back or [rejected 4c]
+UI_09 --> UI_09 : Reload [stale 3b]\nor [CLOSED 5a]
+UI_09 -r-> UI_10 : Click 3: Issue invoice\n[ISSUE_INVOICES &\nperiod in {OPEN, REOPENED} &\n(!requiresApproval | hasCurrentApproval)]
 
-UI_10 -r-> UI_10_a : Resend [SEND_INVOICES]\n/ Send or Cancel
-UI_10_a --> SH_3 : Bulk [> 1000]
-UI_10 -d-> UI_08 : Create corrective\n[CORRECT_INVOICES &\nperiod=OPEN] (UC-15)
-UI_10 -u-> ExtN1 : Fix contact [7a]
+UI_10 -u-> UI_07 : Invoices breadcrumb
+UI_10 --> UI_10_a : Resend\n[SEND_INVOICES]
+UI_10_a -u-> UI_10 : Send [<= 1000]\nor Cancel
+UI_10_a -u-> SH_3 : Bulk [> 1000]
+UI_10 -u-> UI_08 : Create corrective\n[CORRECT_INVOICES &\nperiod in {OPEN, REOPENED}]
+UI_10 -u-> ExtN1b : Fix contact [UC-20 3a/7b]
 
-' --- Row 3: Reconciliation, Issues & Approvals ---
+' --- Row 3: Draft Delete, Approvals, Reconciliation & Billing Issues ---
+state "UI-08.a · Delete Draft" as UI_08_a <<gate>> : Unnumbered draft (9b)
+state "UI-13 · Approvals" as UI_13 : OU 'My reqs' · AD/SA 'To decide'
 state "UI-11 · Reconciliation" as UI_11 : Stripe read-only (no Check now)\nNothing pre-selected
-state "UI-11.a · Allocate" as UI_11_a <<gate>> : Reason + preview
-state "UI-11.b · Reverse" as UI_11_b <<gate>> : [REVERSE_RECONCILIATIONS]
+state "UI-12 · Billing Issues" as UI_12 : Internal thread only\nAdmin notes [role in {AD, SA}]
 
-state "UI-12 · Billing Issues" as UI_12 : Internal thread only\nAdmin notes [AD/SA]
-state "UI-12.a · New / Pause" as UI_12_a <<modal>> : Pause [PAUSE_FOLLOW_UP\n& reason & review date]
+UI_08 --> UI_08_a : Delete draft [DRAFT]
+UI_08_a -u-> UI_08 : Cancel
+UI_08_a -u-> UI_07 : Confirm delete
 
-state "UI-13 · Approvals" as UI_13 <<modal>> : OU 'My reqs' · AD/SA 'To decide'\nMobile: UI-13-M
-state "UI-13.a · Decision" as UI_13_a <<gate>> : Comment · Write-off warn
-state "UI-13.b · Reassign" as UI_13_b : Active substitute
-
-UI_08 -[hidden]d-> UI_11
-UI_09 -[hidden]d-> UI_13
-UI_10 -[hidden]d-> UI_12
-
-UI_01 ---> UI_11 : To reconcile\n[RECONCILE_PAYMENTS]
-UI_09 --> UI_13 : Submit for approval\n[approval required 4a]
-UI_10 --> UI_12_a : Report issue\n[MANAGE_ISSUES]
-
-UI_11 --> UI_11_a : Allocate [selected]\n/ Confirm or Cancel
-UI_11 --> UI_11_b : Reverse [REVERSE]\n/ Confirm or Cancel
-UI_11 -u-> UI_10 : Open invoice
-UI_11 -r-> UI_12_a : Open issue
-
-UI_12 -r-> UI_12_a : New issue / Create
-UI_12 -l-> UI_11 : Reconcile link
-UI_12 -u-> UI_10_a : Resend link
-UI_12 -u-> UI_08 : Corrective [CORRECT]
-
-UI_13 --> UI_13_a : Approve / Reject\n[DECIDE_APPROVALS &\napprover != requester &\nwithin threshold]
-UI_13 --> UI_13 : [self 4a disabled]\n/ [stale 5a Reload]
-UI_13 --> UI_13_b : Reassign [AD/SA]\n/ Save or Cancel
+UI_01 --> UI_13 : Approvals queue\n[authenticated]
+UI_09 --> UI_13 : Submit for approval\n[requiresApproval 4a]
+ExtN1b --> UI_13 : Subscription review\nor exception
+UI_13 -u-> ExtN1b : View subscription (UI-06)
 UI_13 -u-> UI_09 : Open approved draft
+UI_13 --> UI_13 : \n[self 4a disabled]\nor Reload [stale 5a]
+
+UI_01 --> UI_11 : To reconcile\n[RECONCILE_PAYMENTS]
+UI_11 -u-> UI_10 : Open invoice
+
+UI_01 --> UI_12 : Billing issues queue\n[MANAGE_ISSUES]
+UI_12 -l-> UI_11 : Reconcile\n[RECONCILE_PAYMENTS]
+UI_12 -u-> UI_10_a : Resend [SEND_INVOICES]
+UI_12 -u-> UI_08 : Corrective\n[CORRECT_INVOICES &\nperiod in {OPEN, REOPENED}]
+
+' --- Row 4: Sub-Dialogs & Mobile Approval Reflow ---
+state "UI-13-M · Mobile Approval" as UI_13_M <<mobile>> : 360x800 sticky bar (NFR-02)
+state "UI-13.a · Decision Dialog" as UI_13_a <<gate>> : Comment · Write-off warn (9a)
+state "UI-13.b · Reassign" as UI_13_b <<modal>> : Active substitute (UC-17 3b)
+state "UI-11.a · Allocate" as UI_11_a <<gate>> : Reason + balance preview
+state "UI-11.b · Reverse" as UI_11_b <<gate>> : Preserves payment evidence
+state "UI-12.a · New & Pause" as UI_12_a <<modal>> : Pause [PAUSE_FOLLOW_UP &\nreason & review date]
+
+UI_13 --> UI_13_M : Viewport [< 768 px]
+UI_13_M -u-> UI_13 : Viewport [>= 768 px]
+UI_13 --> UI_13_a : Approve or Reject\n[DECIDE_APPROVALS & approver != requester\n& within approver authority & version current]
+UI_13_a -u-> UI_13 : Confirm or Cancel
+UI_13 --> UI_13_b : Reassign [DECIDE_APPROVALS]
+UI_13_b -u-> UI_13 : Save or Cancel
+
+UI_11 --> UI_11_a : Allocate [candidate selected]
+UI_11_a -u-> UI_11 : Confirm or Cancel
+UI_11 --> UI_11_b : Reverse [REVERSE_RECONCILIATIONS]
+UI_11_b -u-> UI_11 : Confirm or Cancel
+UI_11 --> UI_12_a : Open issue [MANAGE_ISSUES]
+
+UI_10 --> UI_12_a : Report issue [MANAGE_ISSUES]
+UI_12 --> UI_12_a : New issue [MANAGE_ISSUES]
+UI_12_a -u-> UI_12 : Create or Cancel
 
 ' ============================================================================
 ' VIEW N3: FINANCE, PERIODS, STAFF ACCESS, CONFIGURATION, AUDIT & RECOVERY
@@ -353,84 +452,100 @@ UI_13 -u-> UI_09 : Open approved draft
 !elseif ($VIEW == "operations")
 
 title View N3 — Finance, Period Closing, Staff Access, Configuration, Audit & Recovery
-caption Covers UC-03, UC-12, UC-13, UC-14, UC-18, UC-21, UC-22 (+ observability of automated UC-06, UC-07, UC-08, UC-11).\nHighlights server-enforced SH-5 (403 even for SA without VIEW_FINANCIAL_REPORTS), read-only UI-17 -> UI-18 handoff, and L3 typed restore gate.
+caption Covers UC-03, UC-12, UC-13, UC-14, UC-18, UC-21, UC-22 (+ observability of UC-06/07/08/11).\nEnforces SH-5 (403 even for SA without VIEW_FINANCIAL_REPORTS), direct UC-18 period access, template-only UC-13 1b access, read-only UI-17 -> UI-18 handoff, and L3 restore.
 
 ' --- Row 1: Hub, 403 Guard & Jobs Tray ---
-state "SH-5 · 403 Access Denied" as SH_5 <<guard>> : Direct URL [cap missing]\nincl. SA w/o VIEW_FINANCIAL_REPORTS
-state "UI-01 · Daily Workspace" as UI_01 <<hub>> : Capability-filtered sidebar\nServer enforces all routes (P4)
+state "SH-5 · 403 Access Denied" as SH_5 <<guard>> : Direct URL [capability missing]\nincl. SA w/o VIEW_FINANCIAL_REPORTS
+state "UI-01 · Daily Workspace" as UI_01 <<hub>> : Capability-filtered sidebar\nServer enforces every route (P4)
 state "SH-3 · Jobs Tray" as SH_3 <<async>> : Async exports > 1,000\n(UC-12 7a) -> UI-01 alert
 
-UI_01 -l-> SH_5 : Direct URL [cap missing]
+UI_01 -l-> SH_5 : Direct URL [capability missing]
 SH_5 -r-> UI_01 : Back to workspace
-SH_3 -l-> UI_01 : Export ready alert
+SH_3 -u-> UI_01 : Export ready alert
 
-' --- Row 2: Finance & Periods (UI-14) ---
-state "UI-14.d · Periods" as UI_14_d : Open / Closed / Reopened
-state "UI-14.e · Close Gate (L2)" as UI_14_e <<gate>> : Checklist + reason\nBlocks UI-08 corr / UI-09
-state "UI-14.a · Finance KPIs" as UI_14_a : EUR & USD separate\nNo conversion / budgets
+' --- Row 2: Finance & Accounting Periods (UI-14) ---
+state "UI-14.d · Periods" as UI_14_d : Open · Closed · Reopened
+state "UI-14.e · Period Gate (L2)" as UI_14_e <<gate>> : Checklist + mandatory reason\nBlocks UI-08 corr & UI-09
+state "UI-14.a · Finance KPIs" as UI_14_a : EUR & USD separate\nNo conversion or budgets
 state "UI-14.b · Drill-Down" as UI_14_b : Explainable rows (BR-05)
 state "UI-14.c · Reports" as UI_14_c : Versioned · P7 no partial
-state "View N2\n(UI-10 Invoice)" as ExtN2 <<external>>
+state "View N2 · Issued Invoice\n(UI-10)" as ExtN2 <<external>>
 
 UI_01 --> UI_14_a : Finance [VIEW_FINANCIAL_REPORTS]
-UI_14_a -r-> UI_14_b : Click KPI / Back
-UI_14_b --> ExtN2 : Invoice -> UI-10
-UI_14_a --> UI_14_c : Reports tab / Dashboard
-UI_14_c --> SH_3 : Export [> 1000]
-UI_14_a -l-> UI_14_d : Periods tab
-UI_14_d --> UI_14_e : Close [CLOSE_PERIODS] /\nReopen [REOPEN_PERIODS]
-UI_14_e -u-> UI_14_d : Confirm [OK & reason] / Cancel
-UI_14_e --> UI_14_e : [blockers 4a/4b]
+UI_01 --> UI_14_d : Periods [CLOSE_PERIODS |\nREOPEN_PERIODS]
+UI_14_a --> UI_14_b : Click KPI
+UI_14_b -u-> UI_14_a : Back to dashboard
+UI_14_b --> ExtN2 : Open invoice -> UI-10
+ExtN2 -u-> UI_01 : Back to workspace
+UI_14_a --> UI_14_c : Reports tab
+UI_14_c -u-> UI_14_a : Dashboard tab
+UI_14_c --> SH_3 : Export [items > 1000]
+UI_14_a --> UI_14_d : Periods tab\n[CLOSE_PERIODS | REOPEN_PERIODS]
+UI_14_d -u-> UI_01 : Home
+UI_14_d --> UI_14_e : Close [CLOSE_PERIODS &\nperiod in {OPEN, REOPENED}]
+UI_14_d --> UI_14_e : Reopen [REOPEN_PERIODS &\nperiod=CLOSED]
+UI_14_e -u-> UI_14_d : Confirm [OK & reason]\nor Cancel
+UI_14_e --> UI_14_e : Reject [blockers 4a or 4b]
 
-' --- Row 3: Staff Access (UI-15) & Configuration (UI-16) ---
-state "UI-15.b · Invite/Role" as UI_15_b <<gate>> : Grantable roles only (3c)
-state "UI-15.a · Staff List" as UI_15_a : Active / Invite failed
+' --- Row 3: Configuration (UI-16) & Staff Access (UI-15) ---
+state "UI-16 · Configuration" as UI_16 : Billing · Policies · Calendar\nNo 'Run now' (P3)
+state "UI-16.a · Policy Gate (L2)" as UI_16_a <<gate>> : Prospective version (FR13.1.4)
+state "UI-16.b · ES/EN Templates" as UI_16_b : Token chips + test-to-self
+
+state "UI-15.a · Staff List" as UI_15_a : Active · Invite failed (8a)
+state "UI-15.b · Invite & Role" as UI_15_b <<gate>> : Grantable roles only (3c)
 state "UI-15.c · Assignments" as UI_15_c : Active users only (3b)
 state "UI-15.d · Delegations" as UI_15_d : Time-boxed (FR6.4)
 
-state "UI-16 · Configuration" as UI_16 : Billing / Policies\nNo 'Run now' (P3)
-state "UI-16.a · Policy Gate" as UI_16_a <<gate>> : Prospective (FR13.1.4)
-state "UI-16.b · ES/EN Tmpl" as UI_16_b : Tokens + test-to-self
-
-UI_14_b -[hidden]d-> UI_15_a
 UI_14_e -[hidden]d-> UI_16
-
-UI_01 --> UI_15_a : Staff [ASSIGN /\nMANAGE_ACCOUNTS]
-UI_15_a -l-> UI_15_b : Invite/Edit/Deact\n/ Save or Cancel
-UI_15_a --> UI_15_c : Assignments
-UI_15_c -r-> UI_15_d : Delegations
-UI_15_d -u-> UI_15_a : Staff
+UI_14_b -[hidden]d-> UI_15_a
 
 UI_01 --> UI_16 : Config [CONFIGURE_SYSTEM]
-UI_16 -r-> UI_16_a : Publish [CONFIGURE]\n/ Confirm or Cancel
-UI_16 --> UI_16_b : Templates [EDIT_TEMPLATES]\n/ Save or Switch
+UI_01 --> UI_16_b : Templates [EDIT_TEMPLATES]
+UI_16 --> UI_16_a : Publish [CONFIGURE_SYSTEM]
+UI_16_a -u-> UI_16 : Confirm or Cancel
+UI_16 --> UI_16_b : Templates [EDIT_TEMPLATES]
+UI_16_b -u-> UI_01 : Save or Home
+UI_16_b -u-> UI_16 : Back [CONFIGURE_SYSTEM]
 
-' --- Row 4: Audit (UI-17 Read-Only) & Backup / L3 Restore (UI-18) ---
-state "UI-17.a · Health Cards" as UI_17_a <<readonly>> : Gen / Queue / API / RPO
+UI_01 --> UI_15_a : Staff [ASSIGN_CUSTOMERS |\nMANAGE_ACCOUNTS]
+UI_15_a --> UI_15_b : Invite, Edit or Deactivate\n[MANAGE_ACCOUNTS]
+UI_15_b -u-> UI_15_a : Save or Cancel
+UI_15_a --> UI_15_c : Assignments [ASSIGN_CUSTOMERS]
+UI_15_c --> UI_15_d : Delegations [ASSIGN_CUSTOMERS]
+UI_15_d -u-> UI_15_a : Staff tab
+
+' --- Row 4: Read-Only Audit (UI-17, left) -> Backup & L3 Restore (UI-18, right) ---
+state "UI-17.a · Health Cards" as UI_17_a <<readonly>> : Gen · Queue · API · RPO
 state "UI-17.b · Runs Log" as UI_17_b <<readonly>> : Partial != Success (P7)
 state "UI-17.c · Audit Trail" as UI_17_c <<readonly>> : Append-only (FR9.1)
-state "UI-17.d · Event Drawer" as UI_17_d <<readonly>> : Corr ID & hash
+state "UI-17.d · Event Drawer" as UI_17_d <<readonly>> : Corr ID & payload hash
 
 state "UI-18 · Backups" as UI_18 : RPO <= 24h · Restore only\n[row.validity=VALID]
-state "UI-18.a · Manual Backup" as UI_18_a <<gate>> : Sole manual trigger (21)
-state "UI-18.b · L3 Restore" as UI_18_b <<gate>> : 4 steps · [typed=target] · 4h RTO\n[validation=FAIL]: billing BLOCKED (retry)
+state "UI-18.a · Manual Backup" as UI_18_a <<gate>> : Sole manual trigger (UC-21 1a)
+state "UI-18.b · L3 Restore" as UI_18_b <<gate>> : 4 steps · [typed=target] · 4h RTO\nBilling blocked until PASS
 
-UI_15_c -[hidden]d-> UI_17_a
-UI_16_b -[hidden]d-> UI_18
+UI_16_a -[hidden]d-> UI_17_a
+UI_15_c -[hidden]d-> UI_18
 
+UI_01 --> UI_17_a : Audit & health [INSPECT_AUDIT]
+UI_01 --> UI_18 : Backup & recovery\n[CREATE_BACKUPS | RESTORE_BACKUPS]
 UI_16 --> UI_17_a : View runs [INSPECT_AUDIT]
-UI_16 --> UI_18 : View backups [CREATE_BACKUPS]
+UI_16 --> UI_18 : View backups\n[CREATE_BACKUPS | RESTORE_BACKUPS]
 
-UI_17_a -r-> UI_17_b : Runs
-UI_17_b --> UI_17_c : Audit trail
-UI_17_c -r-> UI_17_d : Click row / Close
-UI_17_c -u-> UI_17_a : Health
-UI_17_a --> UI_18 : Go to Backup & recovery\n(UC-14 6a/6b handoff) [SA]
+UI_17_a --> UI_17_b : Runs tab
+UI_17_b --> UI_17_c : Audit trail tab
+UI_17_c --> UI_17_d : Click row
+UI_17_d -u-> UI_17_c : Close drawer
+UI_17_c -u-> UI_17_a : Health tab
+UI_17_a -r-> UI_18 : Go to Backup & recovery\n(UC-14 6a/6b)\n[CREATE_BACKUPS | RESTORE_BACKUPS]
 
-UI_18 -r-> UI_18_a : Create manual backup\n[CREATE_BACKUPS] / Cancel
+UI_18 --> UI_18_a : Create manual backup\n[CREATE_BACKUPS]
+UI_18_a -u-> UI_18 : Confirm or Cancel
 UI_18 --> UI_18_b : Restore...\n[RESTORE_BACKUPS &\nrow.validity=VALID]
-UI_18_b -u-> UI_18 : Cancel [step < 3] /\nDone [validation=PASS]
-UI_18_b -r-> UI_17_c : Inspect audit\n[validation=FAIL]
+UI_18_b --> UI_18_b : Retry [validation=FAIL]
+UI_18_b -u-> UI_18 : Cancel [step <= 3] or\nDone [validation=PASS]
+UI_18_b -l-> UI_17_c : Inspect audit\n[validation=FAIL]
 
 !endif
 @enduml

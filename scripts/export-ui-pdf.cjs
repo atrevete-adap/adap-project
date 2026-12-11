@@ -87,6 +87,7 @@ function mdToHtml(md, baseDir) {
   const lines = md.replace(/\r\n/g, '\n').split('\n');
   const out = [];
   let i = 0;
+  let inNavSheet = false;
 
   while (i < lines.length) {
     const line = lines[i];
@@ -95,6 +96,7 @@ function mdToHtml(md, baseDir) {
 
     // Horizontal rule
     if (/^---+\s*$/.test(line)) {
+      if (inNavSheet) { out.push('</div>'); inNavSheet = false; }
       out.push('<hr />');
       i++;
       continue;
@@ -104,7 +106,16 @@ function mdToHtml(md, baseDir) {
     const h = line.match(/^(#{1,4})\s+(.*)$/);
     if (h) {
       const level = h[1].length;
-      const cls = level === 3 && /^(?:UI-\d{2}|Nav-\d+)/.test(h[2]) ? ' class="screen-heading"'
+      if (inNavSheet && level <= 3) {
+        out.push('</div>');
+        inNavSheet = false;
+      }
+      const isNavHeading = level === 3 && /^Nav-\d/.test(h[2]);
+      if (isNavHeading) {
+        out.push('<div class="nav-sheet">');
+        inNavSheet = true;
+      }
+      const cls = level === 3 && /^(?:UI-\d{2}|Nav-\d)/.test(h[2]) ? ' class="screen-heading"'
         : level === 2 ? ' class="major-section"' : '';
       out.push(`<h${level}${cls}>${formatInline(h[2].trim(), baseDir)}</h${level}>`);
       i++;
@@ -124,7 +135,14 @@ function mdToHtml(md, baseDir) {
 
     // Markdown table
     if (line.trim().startsWith('|') && i + 1 < lines.length && /^\|\s*:?-{2,}/.test(lines[i + 1].trim())) {
-      const parseRow = r => r.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+      const parseRow = r =>
+        r
+          .trim()
+          .replace(/\\\|/g, '\u0001PIPE\u0001')
+          .replace(/^\|/, '')
+          .replace(/\|$/, '')
+          .split('|')
+          .map(c => c.replace(/\u0001PIPE\u0001/g, '|').trim());
       const headers = parseRow(line);
       const aligns = parseRow(lines[i + 1]).map(c =>
         c.startsWith(':') && c.endsWith(':') ? 'center' : c.endsWith(':') ? 'right' : 'left'
@@ -206,6 +224,7 @@ function mdToHtml(md, baseDir) {
     out.push(`<p>${formatInline(pLines.join(' '), baseDir)}</p>`);
   }
 
+  if (inNavSheet) out.push('</div>');
   return out.join('\n');
 }
 
@@ -219,6 +238,33 @@ function buildHtml(bodyHtml) {
   @page {
     size: A4 portrait;
     margin: 10mm 11mm 11mm 11mm;
+  }
+  @page nav {
+    size: A4 landscape;
+    margin: 8mm 9mm 8mm 9mm;
+  }
+  .nav-sheet {
+    page: nav;
+  }
+  .nav-sheet + .nav-sheet {
+    page-break-before: always;
+    break-before: page;
+  }
+  .nav-sheet h3.screen-heading {
+    page-break-before: auto;
+    break-before: auto;
+    margin-bottom: 3pt;
+  }
+  .nav-sheet p {
+    margin: 2pt 0 3.5pt;
+    font-size: 8.3pt;
+  }
+  .nav-sheet table {
+    font-size: 7.2pt;
+    margin: 3pt 0 4pt;
+  }
+  .nav-sheet th, .nav-sheet td {
+    padding: 2pt 4pt;
   }
   * { box-sizing: border-box; }
   body {
@@ -237,7 +283,7 @@ function buildHtml(bodyHtml) {
   }
   h2.major-section {
     font-size: 11.8pt;
-    margin: 11pt 0 5pt;
+    margin: 9.5pt 0 4.5pt;
     padding-bottom: 2.5pt;
     border-bottom: 1.5px solid #b8145d;
     color: #171c26;
@@ -265,8 +311,8 @@ function buildHtml(bodyHtml) {
   p { margin: 3pt 0 5pt; }
   ul, ol { margin: 3pt 0 5pt; padding-left: 15pt; }
   ul ul { margin: 2pt 0 2pt; }
-  li { margin: 1.5pt 0; }
-  hr { border: none; border-top: 1px solid #d0d7e2; margin: 7pt 0; }
+  li { margin: 1.2pt 0; }
+  hr { border: none; border-top: 1px solid #d0d7e2; margin: 6pt 0; }
   blockquote {
     margin: 5pt 0 6pt;
     padding: 5pt 8pt;
@@ -327,8 +373,15 @@ function buildHtml(bodyHtml) {
     border: 0.75pt solid #b8c2d1;
     border-radius: 3px;
   }
+  figure.nav-fig {
+    margin: 3pt 0 4pt;
+  }
   figure.nav-fig img {
-    max-height: 175mm;
+    max-width: 100%;
+    max-height: 100mm;
+  }
+  .nav-sheet:not(:has(table)) figure.nav-fig img {
+    max-height: 134mm;
   }
 </style>
 </head>
