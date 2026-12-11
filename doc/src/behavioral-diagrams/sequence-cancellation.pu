@@ -44,17 +44,22 @@ title Sequence Diagram — Record Subscription Cancellation (UC-10 with <<includ
 actor Admin as "Administrator"
 actor ExtApp as "External Application"
 
-box "Presentation Layer" #F5F7FA
+box "Client · staff browser" #F5F7FA
     participant UI as "webUI : Web UI" <<boundary>>
 end box
 
-box "Application Layer" #EBF0F5
-    participant CustCtrl as "custCtrl : CustomerSubscriptionController" <<control>>
-    participant RepCtrl as "repCtrl : ReportingOperationsController" <<control>>
+box "Server · presentation" #F5F7FA
+    participant Staff as "staffEndpoint : Staff Web Endpoint" <<boundary>>
+    participant API as "externalBilling : REST API" <<boundary>>
 end box
 
-box "Domain Layer" #FFFFFF
+box "Server · application" #EBF0F5
+    participant CustCtrl as "custCtrl : CustomerSubscriptionController" <<control>>
+    participant RepCtrl as "repCtrl : ReportingOperationsController" <<control>>
     participant Ctx as "ctx : ExecutionContext"
+end box
+
+box "Server · domain" #FFFFFF
     participant Customer as "customer : Customer"
     participant Sub as "subscription : Subscription"
     participant Canc as "cancellation : Cancellation"
@@ -67,52 +72,74 @@ end box
 
 autonumber "<b>[00]"
 
-== Step 1: Record the cancellation request (UC-10 steps 1-3) ==
+== External intake option (UC-10 1a) ==
 
-alt Main scenario: the Administrator records the request
-    Admin -> UI : enters subscription, reason and effective date
-    activate UI
-    UI -> CustCtrl : requestCancellation(ctx, subscription, reason, effectiveDate, INTERNAL)
-else Extension 1a: controlled request through the API
-    ExtApp -> CustCtrl : requestCancellation(ctx, subscription, reason, effectiveDate, EXTERNAL_API)
-    note right of ExtApp
-      The API client is authenticated and its
-      scope and call limit are checked first
-      (UC-10 1a, FR15).
+opt External application submits intake
+    ExtApp -> API : submit cancellation intake
+    activate API
+    API -> RepCtrl : authorizeExternalRequest(credential, customerReference, intakeScope, now)
+    activate RepCtrl
+    note right of RepCtrl
+      Authenticate the ApiClient, check allows(intakeScope)
+      and withinCallLimit(now), and resolve the scoped customer.
+      A failed check ends intake before any write.
     end note
+    RepCtrl --> API : scoped intake context
+    deactivate RepCtrl
+    API -> CustCtrl : requestCancellation(apiCtx, subscription, reason, effectiveDate, EXTERNAL_API)
+    activate CustCtrl
+    ref over CustCtrl, WorkRepo : Record pending cancellation and follow-up task
+    CustCtrl --> API : pending cancellation
+    deactivate CustCtrl
+    API --> ExtApp : accepted for staff review
+    deactivate API
 end
-activate CustCtrl
-CustCtrl -> Ctx : authorize(CANCEL_SUBSCRIPTIONS, customer)
-activate Ctx
-Ctx --> CustCtrl
-deactivate Ctx
-create Canc
-CustCtrl -> Canc : <<create>> Cancellation(requestDate, effectiveDate, reason, origin)
-note right of Canc
-  status = PENDING
-end note
-CustCtrl -> Customer : changeStatus(CANCELLATION_REQUESTED)
-CustCtrl -> CustRepo : save(customer)
-activate CustRepo
-CustRepo --> CustCtrl : customer
-deactivate CustRepo
-CustCtrl -> SubRepo : save(subscription)
-activate SubRepo
-SubRepo --> CustCtrl : subscription
-deactivate SubRepo
-CustCtrl -> WorkRepo : saveTask(task)
-activate WorkRepo
-WorkRepo --> CustCtrl : task
-deactivate WorkRepo
-note right of WorkRepo
-  Follow-up task for the
-  responsible user (FR4.3).
-end note
 
-== Step 2: <<include>> UC-11 Query outstanding obligations (UC-10 steps 4-5) ==
+== Step 1: Open or record a pending cancellation (UC-10 steps 1-3) ==
+
+Admin -> UI : enters cancellation details or opens an intake task
+activate UI
+UI -> Staff : show pending cancellation
+activate Staff
+alt New staff request
+    Staff -> CustCtrl : requestCancellation(staffCtx, subscription, reason, effectiveDate, INTERNAL)
+    activate CustCtrl
+    CustCtrl -> Ctx : authorize(CANCEL_SUBSCRIPTIONS, customer)
+    activate Ctx
+    Ctx --> CustCtrl : authorised
+    deactivate Ctx
+    create Canc
+    CustCtrl -> Canc : <<create>> Cancellation(requestDate, effectiveDate, reason, origin)
+    note right of Canc : status = PENDING
+    CustCtrl -> Customer : changeStatus(CANCELLATION_REQUESTED)
+    activate Customer
+    Customer --> CustCtrl
+    deactivate Customer
+    CustCtrl -> CustRepo : save(customer)
+    activate CustRepo
+    CustRepo --> CustCtrl : customer
+    deactivate CustRepo
+    CustCtrl -> SubRepo : save(subscription)
+    activate SubRepo
+    SubRepo --> CustCtrl : subscription
+    deactivate SubRepo
+    CustCtrl -> WorkRepo : saveTask(task)
+    activate WorkRepo
+    WorkRepo --> CustCtrl : task for responsible user
+    deactivate WorkRepo
+    CustCtrl --> Staff : pending cancellation
+    deactivate CustCtrl
+else Pending intake task
+    Staff -> RepCtrl : openWorkItem(staffCtx, task)
+    activate RepCtrl
+    RepCtrl --> Staff : authorised pending task
+    deactivate RepCtrl
+end
+
+== Step 2: Calculate obligations for staff review (UC-10 steps 4-5) ==
 
 group <<include>> UC-11: Query outstanding obligations (internal context)
-    CustCtrl -> RepCtrl : queryObligations(ctx, customer)
+    Staff -> RepCtrl : queryObligations(staffCtx, customer)
     activate RepCtrl
     RepCtrl -> InvRepo : findOutstanding(customer)
     activate InvRepo
@@ -122,58 +149,67 @@ group <<include>> UC-11: Query outstanding obligations (internal context)
     activate Customer
     Customer --> RepCtrl : debtSnapshot
     deactivate Customer
-    note right of Customer
-      Open debt per currency. The query never
-      changes billing or the cancellation.
-    end note
-    RepCtrl --> CustCtrl : debtSnapshot
+    RepCtrl --> Staff : current snapshot or explicit unavailable result
     deactivate RepCtrl
 end
-
-alt Main scenario
-    CustCtrl --> UI : cancellation, debtSnapshot
-    deactivate CustCtrl
-    UI --> Admin : shows the pending cancellation, current obligations and billing consequences
-else Extension 1a
-    CustCtrl --> ExtApp : pending cancellation
-    note right of ExtApp
-      Pending until the Administrator
-      confirms it at step 3 (UC-10 1a.4).
-    end note
-end
+Staff --> UI : cancellation and current obligations, or unavailable result
+deactivate Staff
+UI --> Admin : presents current obligations and billing consequences
+deactivate UI
 note over Admin, UI
-  Outstanding debt does not block the
-  cancellation (UC-10 5a, decision C4).
+  Unavailable obligations leave intake pending (UC-10 4a).
+  A successful current snapshot is required for confirmation.
+  Existing debt remains collectible (C4).
 end note
 
 == Step 3: Confirm the cancellation (UC-10 steps 6-9, FR4.1) ==
 
-Admin -> UI : confirms the effective date
-UI -> CustCtrl : confirmCancellation(ctx, cancellation, effectiveDate)
+Admin -> UI : confirms the effective date [current obligations available]
+activate UI
+UI -> Staff : confirm effective date
+activate Staff
+Staff -> CustCtrl : confirmCancellation(staffCtx, cancellation, effectiveDate)
 activate CustCtrl
 CustCtrl -> Ctx : authorize(CANCEL_SUBSCRIPTIONS, customer)
 activate Ctx
-Ctx --> CustCtrl
+Ctx --> CustCtrl : authorised
 deactivate Ctx
-CustCtrl -> Canc : confirm(effectiveDate)
-CustCtrl -> Sub : stopBillingFrom(effectiveDate)
-note right of Sub
-  FR4.1: no new recurring invoices from the
-  effective date. Issued invoices and their
-  collection continue until paid (C4).
-end note
-CustCtrl -> SubRepo : save(subscription)
-activate SubRepo
-SubRepo --> CustCtrl : subscription
-deactivate SubRepo
-CustCtrl -> AuditRepo : append(entry)
-note right of AuditRepo
-  Who confirmed which cancellation
-  and its effective date (NFR-05).
-end note
-CustCtrl --> UI : confirmed cancellation
+CustCtrl -> RepCtrl : queryObligations(staffCtx, customer)
+activate RepCtrl
+RepCtrl --> CustCtrl : refreshed obligations outcome
+deactivate RepCtrl
+alt Current obligations available and effective date valid
+    CustCtrl -> Canc : confirm(effectiveDate)
+    activate Canc
+    Canc --> CustCtrl
+    deactivate Canc
+    CustCtrl -> Sub : stopBillingFrom(effectiveDate)
+    activate Sub
+    Sub --> CustCtrl
+    deactivate Sub
+    CustCtrl -> SubRepo : save(subscription)
+    activate SubRepo
+    SubRepo --> CustCtrl : subscription
+    deactivate SubRepo
+    CustCtrl -> AuditRepo : append(entry)
+    activate AuditRepo
+    AuditRepo --> CustCtrl
+    deactivate AuditRepo
+    note right of Sub
+      Recurrence stops on the effective date.
+      Existing invoices stay in collection.
+    end note
+else Obligations unavailable or effective date invalid
+    note right of CustCtrl
+      Preserve pending cancellation and return the reason.
+      Future billing continues until confirmation succeeds.
+    end note
+end
+CustCtrl --> Staff : cancellation outcome
 deactivate CustCtrl
-UI --> Admin : shows the confirmed cancellation
+Staff --> UI : cancellation outcome
+deactivate Staff
+UI --> Admin : shows the confirmed or pending result
 deactivate UI
 
 @enduml

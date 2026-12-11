@@ -29,12 +29,12 @@ skinparam note {
 
 title Sequence Diagram - Monthly Invoice Generation (UC-06; FR2.1, FR14.3)
 
-box "Application Layer" #EBF0F5
+box "Server · application" #EBF0F5
     participant Sched as "scheduler : Scheduler" <<control>>
     participant Ctrl as "invoicingCtrl : InvoicingController" <<control>>
 end box
 
-box "Domain Layer" #FFFFFF
+box "Server · domain" #FFFFFF
     participant Run as "run : AutomationRun"
     participant SubRepo as "subscriptionRepo : SubscriptionRepository" <<interface>>
     participant Sub as "sub : Subscription"
