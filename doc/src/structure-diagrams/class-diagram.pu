@@ -8,7 +8,7 @@
 ' SINGLE DEFINITION. Every class, interface and enum is defined once in its home view
 ' package below (the first $tag on each header is its home view; extra $tags mark
 ' cross-view anchors). To render a view, set $VIEW below to:
-'   all | customers | invoicing | collections | access | operations | application | ports
+'   all | customers | invoicing | collections | access | operations | application | ports | patterns
 ' Reading guide, view map and traceability: class-diagram-traceability.md
 
 !$VIEW = "all"
@@ -46,7 +46,7 @@ skinparam arrow {
 ' ============================================================================
 !if ($VIEW == "all")
 title Complete Class Diagram Overview - TurbineH Invoicing & Collections System
-caption Complete overview grouped by the 7 modular views (V1-V7). See class-diagram-view-map.pu for cross-view navigation.
+caption Complete overview grouped by the 8 modular views (V1-V8). See class-diagram-view-map.pu for cross-view navigation.
 !elseif ($VIEW == "customers")
 title V1 - Customers and Subscriptions
 caption Responsibility: Customer onboarding, contacts, subscriptions, commercial exceptions, annual reviews and cancellations.\nAnchors (attributes only; full definition in home view): User -> V4 Access, Concept -> V2 Invoicing.
@@ -82,6 +82,13 @@ hide AccountingPeriod methods
 !elseif ($VIEW == "application")
 title V6 - Application Layer and Coordination
 caption Responsibility: Use-case controllers, execution context, internal Scheduler, SystemTimer and required domain ports.\nAnchors: Domain ports & repositories -> V7 Ports and Adapters (interfaces always show their full contract).
+!elseif ($VIEW == "patterns")
+title V8 - Design Patterns: State, Observer, Strategy and Adapter
+caption Four GoF patterns integrated into the model (Sessions 3.3-3.4). Notes show the key code.\nAnchors (attributes only; full definition in home view): Invoice -> V2, Subscription & CommercialException -> V1, Notification & AlertRule -> V4, ports and adapters -> V7.
+hide Invoice methods
+hide Subscription methods
+hide Notification methods
+hide WorkRepository methods
 !elseif ($VIEW == "ports")
 title V7 - Domain Ports and Infrastructure Adapters
 caption Responsibility: Dependency-inversion boundary — domain interfaces (ports), boundary DTOs and concrete infrastructure adapters.
@@ -144,7 +151,7 @@ package "V1: Customers and Subscriptions" {
         + applyValidRows(): List<Customer>
     }
 
-    class Subscription $customers $invoicing #FFF3C9 {
+    class Subscription $customers $invoicing $patterns #FFF3C9 {
         - startDate: Date
         - billingStartDate: Date
         - status: SubscriptionStatus
@@ -171,7 +178,7 @@ package "V1: Customers and Subscriptions" {
         + end(date: Date): void
     }
 
-    class CommercialException $customers $access {
+    class CommercialException $customers $access $patterns {
         - type: ExceptionType
         - value: Decimal
         - startDate: Date
@@ -181,6 +188,7 @@ package "V1: Customers and Subscriptions" {
         + isActiveOn(date: Date): Boolean
         + activate(approval: ApprovalRequest): void
         + currentProposal(): ProposalSnapshot
+        + pricingStrategy(): PricingStrategy
     }
 
     class RateTier $customers #FFF3C9 {
@@ -304,7 +312,7 @@ package "V1: Customers and Subscriptions" {
 !if ($VIEW == "all")
 package "V2: Invoicing and Fiscal Records" {
 !endif
-    class Invoice $invoicing $collections $access #FFF3C9 {
+    class Invoice $invoicing $collections $access $patterns #FFF3C9 {
         - type: InvoiceType
         - number: String [0..1]
         - status: InvoiceStatus
@@ -319,6 +327,7 @@ package "V2: Invoicing and Fiscal Records" {
         - disputed: Boolean
         - followUpReason: String [0..1]
         - reviewDate: Date [0..1]
+        - state: InvoiceState
         + {static} createDraft(proposal: InvoiceProposal): Invoice
         + addLine(line: InvoiceLine): void
         + removeLine(line: InvoiceLine): void
@@ -351,6 +360,7 @@ package "V2: Invoicing and Fiscal Records" {
         + markUncollectible(reason: String, approval: ApprovalRequest): void
         + scopeCustomer(): Customer
         + scopeInvoice(): Invoice [0..1]
+        ~ changeState(next: InvoiceState): void
     }
 
     class InvoiceLine $invoicing #FFF3C9 {
@@ -430,6 +440,7 @@ package "V2: Invoicing and Fiscal Records" {
         - currency: CurrencyCode
         + add(other: Money): Money
         + subtract(other: Money): Money
+        + multiply(factor: Decimal): Money
         + isZero(): Boolean
     }
 
@@ -764,7 +775,7 @@ package "V4: Access Control, Approvals and Workspace" {
         + complete(): void
     }
 
-    class Notification $access {
+    class Notification $access $patterns {
         - eventType: NotificationEvent
         - priority: Priority
         - read: Boolean
@@ -775,7 +786,7 @@ package "V4: Access Control, Approvals and Workspace" {
         + markHandled(): void
     }
 
-    class AlertRule $access {
+    class AlertRule $access $patterns {
         - condition: AlertCondition
         - threshold: Decimal
         - currency: CurrencyCode [0..1]
@@ -889,6 +900,7 @@ package "V4: Access Control, Approvals and Workspace" {
         PAUSE_EXPIRING
         AUTOMATION_FAILURE
         ALERT_RULE_MATCHED
+        PAYMENT_NEEDS_REVIEW
     }
 
     enum StaffNotificationChannel <<enumeration>> $access {
@@ -1307,12 +1319,12 @@ package "V6: Application Layer" {
 !if ($VIEW == "all")
 package "V7: Ports and Adapters" {
 !endif
-    interface PaymentGateway <<interface>> $ports $application #DDF0E0 {
+    interface PaymentGateway <<interface>> $ports $application $patterns #DDF0E0 {
         + queryTransactions(since: DateTime): List<TransactionEvidence>
         + verifyNotification(rawEvent: String): TransactionEvidence
     }
 
-    interface CommunicationService <<interface>> $ports $application #DDF0E0 {
+    interface CommunicationService <<interface>> $ports $application $patterns #DDF0E0 {
         + send(message: OutboundMessage, recipients: List<Contact>, channel: DeliveryChannel): DispatchReceipt
         + verifyDeliveryReport(channel: DeliveryChannel, rawReport: String): DeliveryEvidence [0..1]
         + queryStatus(channel: DeliveryChannel, providerMessageRef: String): DeliveryEvidence [0..1]
@@ -1392,7 +1404,7 @@ package "V7: Ports and Adapters" {
         + findAttachments(target: AnnotationTarget): List<Attachment>
     }
 
-    interface WorkRepository <<interface>> $ports $application #DDF0E0 {
+    interface WorkRepository <<interface>> $ports $application $patterns #DDF0E0 {
         + findWorkFor(user: User): List<WorkItem>
         + searchWork(query: String, filters: SearchFilters, user: User): List<WorkItem>
         + saveTask(task: WorkTask): WorkTask
@@ -1436,25 +1448,28 @@ package "V7: Ports and Adapters" {
         + saveRecovery(recovery: RecoveryExecution): RecoveryExecution
     }
 
-    class PaymentProviderAdapter $ports #E2E2E2 {
+    class PaymentProviderAdapter $ports $patterns #E2E2E2 {
         - baseUrl: String
         - webhookSecret: String
+        - api: PaymentProviderApi
         + queryTransactions(since: DateTime): List<TransactionEvidence>
         + verifyNotification(rawEvent: String): TransactionEvidence
     }
 
-    class EmailAdapter $ports #E2E2E2 {
+    class EmailAdapter $ports $patterns #E2E2E2 {
         - smtpHost: String
         - sender: String
         - reportSecret: String
+        - client: SmtpClient
         + send(message: OutboundMessage, recipients: List<Contact>, channel: DeliveryChannel): DispatchReceipt
         + verifyDeliveryReport(channel: DeliveryChannel, rawReport: String): DeliveryEvidence [0..1]
         + queryStatus(channel: DeliveryChannel, providerMessageRef: String): DeliveryEvidence [0..1]
     }
 
-    class WhatsAppAdapter $ports #E2E2E2 {
+    class WhatsAppAdapter $ports $patterns #E2E2E2 {
         - apiBaseUrl: String
         - reportSecret: String
+        - api: WhatsAppCloudApi
         + send(message: OutboundMessage, recipients: List<Contact>, channel: DeliveryChannel): DispatchReceipt
         + verifyDeliveryReport(channel: DeliveryChannel, rawReport: String): DeliveryEvidence [0..1]
         + queryStatus(channel: DeliveryChannel, providerMessageRef: String): DeliveryEvidence [0..1]
@@ -1538,6 +1553,146 @@ package "V7: Ports and Adapters" {
     class DocumentRef $ports #F0F0F0 {
         - location: String
         - checksum: String
+    }
+
+!if ($VIEW == "all")
+}
+!endif
+
+' ============================================================================
+' V8: DESIGN PATTERNS (#96; Sessions 3.3-3.4)
+' P1 State (Invoice lifecycle) - P2 Observer (FR7 events) - P3 Strategy
+' (FR5.2 commercial-exception pricing) - P4 Adapter (simulated providers).
+' ============================================================================
+!if ($VIEW == "all")
+package "V8: Design Patterns" {
+!endif
+    ' --- P1 State: Invoice is the Context
+    interface InvoiceState <<interface>> $patterns {
+        + status(): InvoiceStatus
+        + isCollectible(): Boolean
+        + editDraft(invoice: Invoice, proposal: InvoiceProposal, expectedVersion: Integer): void
+        + issue(invoice: Invoice, series: InvoiceSeries, issuedAt: DateTime): IssuedSnapshot
+        + refreshPaymentStatus(invoice: Invoice, now: DateTime): void
+        + createCorrection(invoice: Invoice, reason: String, proposal: InvoiceProposal): Invoice
+        + markUncollectible(invoice: Invoice, reason: String, approval: ApprovalRequest): void
+    }
+
+    class DraftState $patterns {
+        + status(): InvoiceStatus
+        + editDraft(invoice: Invoice, proposal: InvoiceProposal, expectedVersion: Integer): void
+        + issue(invoice: Invoice, series: InvoiceSeries, issuedAt: DateTime): IssuedSnapshot
+    }
+
+    class PendingApprovalState $patterns {
+        + status(): InvoiceStatus
+        + editDraft(invoice: Invoice, proposal: InvoiceProposal, expectedVersion: Integer): void
+        + issue(invoice: Invoice, series: InvoiceSeries, issuedAt: DateTime): IssuedSnapshot
+    }
+
+    abstract class IssuedInvoiceState $patterns {
+        + editDraft(invoice: Invoice, proposal: InvoiceProposal, expectedVersion: Integer): void
+        + issue(invoice: Invoice, series: InvoiceSeries, issuedAt: DateTime): IssuedSnapshot
+        + createCorrection(invoice: Invoice, reason: String, proposal: InvoiceProposal): Invoice
+    }
+
+    abstract class OpenInvoiceState $patterns {
+        + isCollectible(): Boolean
+        + refreshPaymentStatus(invoice: Invoice, now: DateTime): void
+        + markUncollectible(invoice: Invoice, reason: String, approval: ApprovalRequest): void
+    }
+
+    class IssuedState $patterns {
+        + status(): InvoiceStatus
+    }
+
+    class SentState $patterns {
+        + status(): InvoiceStatus
+    }
+
+    class OverdueState $patterns {
+        + status(): InvoiceStatus
+        + refreshPaymentStatus(invoice: Invoice, now: DateTime): void
+    }
+
+    class PaidState $patterns {
+        + status(): InvoiceStatus
+    }
+
+    class UncollectibleState $patterns {
+        + status(): InvoiceStatus
+    }
+
+    class RectifiedState $patterns {
+        + status(): InvoiceStatus
+        + createCorrection(invoice: Invoice, reason: String, proposal: InvoiceProposal): Invoice
+    }
+
+    ' --- P2 Observer: DomainEventPublisher is the Subject
+    class DomainEventPublisher $patterns $application {
+        - listeners: List<DomainEventListener>
+        + subscribe(listener: DomainEventListener): void
+        + unsubscribe(listener: DomainEventListener): void
+        + publish(event: DomainEvent): void
+    }
+
+    interface DomainEventListener <<interface>> $patterns {
+        + update(event: DomainEvent): void
+    }
+
+    class StaffNotifier $patterns {
+        + update(event: DomainEvent): void
+    }
+
+    class AlertRuleEvaluator $patterns {
+        + update(event: DomainEvent): void
+    }
+
+    class DomainEvent $patterns #F0F0F0 {
+        - type: NotificationEvent
+        - occurredAt: DateTime
+        - customer: Customer [0..1]
+        - invoice: Invoice [0..1]
+        - actor: User [0..1]
+    }
+
+    ' --- P3 Strategy: Subscription is the Context
+    interface PricingStrategy <<interface>> $patterns {
+        + price(baseRate: Money, period: YearMonth): Money
+    }
+
+    class StandardPricing $patterns {
+        + price(baseRate: Money, period: YearMonth): Money
+    }
+
+    class TimeLimitedDiscountPricing $patterns {
+        - percent: Decimal
+        + price(baseRate: Money, period: YearMonth): Money
+    }
+
+    class FreePeriodPricing $patterns {
+        + price(baseRate: Money, period: YearMonth): Money
+    }
+
+    class ExtraServicePricing $patterns {
+        - agreedExtra: Money
+        + price(baseRate: Money, period: YearMonth): Money
+    }
+
+    ' --- P4 Adapter: Adaptees (simulated external provider APIs, FR3, FR2.7.1)
+    class PaymentProviderApi $patterns $ports {
+        + fetchMovements(fromIsoDate: String): String
+        + checkSignature(payload: String, signature: String): Boolean
+    }
+
+    class SmtpClient $patterns $ports {
+        + sendMail(from: String, to: List<String>, subject: String, htmlBody: String): String
+        + fetchBounces(messageId: String): String
+    }
+
+    class WhatsAppCloudApi $patterns $ports {
+        + postTemplateMessage(phone: String, templateJson: String): String
+        + getMessageStatus(messageId: String): String
     }
 
 !if ($VIEW == "all")
@@ -1670,6 +1825,62 @@ Backup "0..*" --> "0..1 requestedBy" User
 Backup "0..*" --> "0..1 createdBy" AutomationRun
 RecoveryExecution "0..*" --> "1 backup" Backup
 RecoveryExecution "0..*" --> "1 confirmedBy" User
+!endif
+
+' --- V8: Design Patterns
+!if ($VIEW == "all" || $VIEW == "patterns")
+Invoice "0..*" o--> "1 state" InvoiceState
+DraftState ..|> InvoiceState
+PendingApprovalState ..|> InvoiceState
+IssuedInvoiceState ..|> InvoiceState
+OpenInvoiceState --|> IssuedInvoiceState
+IssuedState --|> OpenInvoiceState
+SentState --|> OpenInvoiceState
+OverdueState --|> OpenInvoiceState
+PaidState --|> IssuedInvoiceState
+UncollectibleState --|> IssuedInvoiceState
+RectifiedState --|> IssuedInvoiceState
+InvoiceState ..> InvoiceStatus : status()
+
+DomainEventPublisher "1" o--> "0..* listeners" DomainEventListener
+StaffNotifier ..|> DomainEventListener
+AlertRuleEvaluator ..|> DomainEventListener
+DomainEventPublisher ..> DomainEvent : publish
+StaffNotifier ..> Notification : create
+StaffNotifier ..> WorkRepository : saveNotification
+AlertRuleEvaluator ..> WorkRepository : findActiveAlertRules, saveNotification
+AlertRuleEvaluator ..> AlertRule : matches
+
+Subscription ..> PricingStrategy : price
+CommercialException ..> PricingStrategy : pricingStrategy()
+StandardPricing ..|> PricingStrategy
+TimeLimitedDiscountPricing ..|> PricingStrategy
+FreePeriodPricing ..|> PricingStrategy
+ExtraServicePricing ..|> PricingStrategy
+!endif
+!if ($VIEW == "patterns")
+' layout only: stack the four patterns top to bottom (State, Strategy, Observer, Adapter)
+InvoiceState -[hidden]down- Subscription
+PricingStrategy -[hidden]down- DomainEventPublisher
+Notification -[hidden]down- PaymentProviderAdapter
+AlertRule -[hidden]down- EmailAdapter
+DomainEventListener -[hidden]down- PaymentProviderAdapter
+Subscription "1" *--> "0..* exceptions" CommercialException
+PaymentProviderAdapter ..|> PaymentGateway
+EmailAdapter ..|> CommunicationService
+WhatsAppAdapter ..|> CommunicationService
+!endif
+!if ($VIEW == "all" || $VIEW == "patterns" || $VIEW == "ports")
+PaymentProviderAdapter "1" --> "1 api" PaymentProviderApi
+EmailAdapter "1" --> "1 client" SmtpClient
+WhatsAppAdapter "1" --> "1 api" WhatsAppCloudApi
+!endif
+!if ($VIEW == "all" || $VIEW == "application")
+CollectionsController ..> DomainEventPublisher : publish
+InvoicingController ..> DomainEventPublisher : publish
+CustomerSubscriptionController ..> DomainEventPublisher : publish
+ApprovalController ..> DomainEventPublisher : publish
+AuditBackupController ..> DomainEventPublisher : publish
 !endif
 
 ' ============================================================================
@@ -1872,6 +2083,8 @@ legend bottom right
   | ""A -- B"" | Bidirectional (B1-B4 only, justified in note, R3) |
   | ""A ..> B"" | Dependency (transient usage, R4) |
   | ""A ..&#124;> B"" | Interface realisation |
+  | ""A --&#124;> B"" | Generalisation (V8 State hierarchy) |
+  | ""A o--> B"" | Aggregation (shared part, V8) |
 endlegend
 
 ' ============================================================================
@@ -1988,6 +2201,74 @@ note bottom of AuditRepository
 end note
 !endif
 
+!if ($VIEW == "all" || $VIEW == "patterns")
+note top of InvoiceState
+  **P1 State** (Session 3.4, slides 26-34). Invoice (Context)
+  delegates every state-dependent operation:
+  // in Invoice:
+  private InvoiceState state = new DraftState();
+  public void applyDraftEdit(InvoiceProposal p, int v) {
+    state.editDraft(this, p, v); }
+  void changeState(InvoiceState next) {
+    state = next; status = next.status(); } // ER invoices.status
+end note
+
+note bottom of IssuedInvoiceState
+  Issued data is frozen (BR-06):
+  public void editDraft(Invoice i, InvoiceProposal p, int v) {
+    throw new ImmutableInvoiceException(); }
+end note
+
+note bottom of OpenInvoiceState
+  FR2.3.1: overdue and paid are set automatically.
+  public void refreshPaymentStatus(Invoice i, DateTime now) {
+    if (i.outstandingBalance().isZero()) i.changeState(new PaidState());
+    else if (now.isAfter(i.getDueDate())) i.changeState(new OverdueState()); }
+end note
+
+note left of DomainEventPublisher
+  **P2 Observer** (Session 3.4, slides 4-15). Subject:
+  public void publish(DomainEvent e) {
+    for (DomainEventListener l : listeners) l.update(e); }
+  // CollectionsController after a verified allocation:
+  events.publish(new DomainEvent(INVOICE_PAID, customer, invoice, now));
+  Audit (FR9.1) is NOT a listener: it is written in the
+  same transaction as the change (NFR-05: 100% audited).
+end note
+
+note bottom of StaffNotifier
+  FR7, FR7.1: the customer's responsible user,
+  on the channel they chose.
+  public void update(DomainEvent e) {
+    User u = e.getCustomer().getResponsible();
+    work.saveNotification(Notification.create(u, e.getType(), priorityOf(e))); }
+end note
+
+note top of PricingStrategy
+  **P3 Strategy** (Session 3.4, slides 16-25). FR5.2: one
+  algorithm per commercial exception type.
+  // Subscription.buildRecurringProposal(period):
+  PricingStrategy s = activeException(period) == null
+      ? new StandardPricing()
+      : activeException(period).pricingStrategy();
+  Money price = s.price(agreedRate, period);
+end note
+
+note bottom of TimeLimitedDiscountPricing
+  return baseRate.multiply(1 - percent / 100);
+  // stops automatically when the exception ends (FR5.2.2)
+end note
+
+note top of PaymentProviderApi
+  **P4 Adapter** (Session 3.3, slides 4-12). Adaptee:
+  the simulated provider's own JSON API (FR3).
+  // PaymentProviderAdapter implements PaymentGateway:
+  public List<TransactionEvidence> queryTransactions(DateTime since) {
+    String json = api.fetchMovements(since.toIsoDate());
+    return TransactionEvidence.parseAll(json); }
+end note
+!endif
+
 ' ============================================================================
 ' VIEWS: filter the single definition above; nothing is redefined. Packages exist
 ' only in the complete view, so the filtered views show no empty package boxes.
@@ -2000,6 +2281,7 @@ remove $access
 remove $operations
 remove $application
 remove $ports
+remove $patterns
 !endif
 !if ($VIEW == "customers")
 restore $customers
@@ -2015,6 +2297,8 @@ restore $operations
 restore $application
 !elseif ($VIEW == "ports")
 restore $ports
+!elseif ($VIEW == "patterns")
+restore $patterns
 !endif
 
 @enduml
