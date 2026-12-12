@@ -30,6 +30,7 @@ end box
 
 box "Server · application" #EBF0F5
   participant Collections as "collectionsCtrl : CollectionsController" <<control>>
+  participant Events as "events : DomainEventPublisher"
 end box
 
 box "Server · domain" #FFFFFF
@@ -39,7 +40,6 @@ box "Server · domain" #FFFFFF
   participant PaymentEntity as "payment : Payment"
   participant InvoiceEntity as "invoice : Invoice"
   participant Audit as "auditRepo : AuditRepository" <<interface>>
-  participant Work as "workRepo : WorkRepository" <<interface>>
 end box
 
 Provider -> API: send payment notification (rawEvent)
@@ -145,10 +145,14 @@ else Verified settled transaction evidence
           allocations settle the invoice balance.
         end note
 
-        Collections -> Work: saveNotification(Notification.create(...))
-        activate Work
-        Work --> Collections
-        deactivate Work
+        Collections -> Events: publish(DomainEvent(INVOICE_PAID, ...))
+        activate Events
+        note right of Events
+          Observer (#96): StaffNotifier and
+          AlertRuleEvaluator react (FR7, FR7.2).
+        end note
+        Events --> Collections
+        deactivate Events
 
         note right of Collections: Outcome: automatically reconciled
 
@@ -176,10 +180,10 @@ else Verified settled transaction evidence
         activate Audit
         Audit --> Collections
         deactivate Audit
-        Collections -> Work: saveNotification(Notification.create(...))
-        activate Work
-        Work --> Collections
-        deactivate Work
+        Collections -> Events: publish(DomainEvent(PAYMENT_NEEDS_REVIEW, ...))
+        activate Events
+        Events --> Collections
+        deactivate Events
 
         note right of Collections: Outcome: pending manual reconciliation
       end
