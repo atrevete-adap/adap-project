@@ -900,6 +900,7 @@ package "V4: Access Control, Approvals and Workspace" {
         PAUSE_EXPIRING
         AUTOMATION_FAILURE
         ALERT_RULE_MATCHED
+        PAYMENT_NEEDS_REVIEW
     }
 
     enum StaffNotificationChannel <<enumeration>> $access {
