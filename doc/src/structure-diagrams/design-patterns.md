@@ -25,7 +25,7 @@ Submission 3 asks for at least four design patterns integrated into the Submissi
 
 Without the pattern, each of these `Invoice` methods needs its own `if (status == ...)` chain. That is the "conditional state-handling" problem of slide 27: the checks are scattered, and adding a state means editing every method.
 
-**Structure.**
+#### Structure
 
 ![State pattern in V8](../img/pattern-state.svg)
 
@@ -45,10 +45,10 @@ What each state allows:
 | `editDraft` | yes | yes (returns to Draft, approval no longer valid) | no (BR-06) | no | no |
 | `issue` | yes (to Pending approval if approval is needed) | only with a current approval | no | no | no |
 | `refreshPaymentStatus` | no effect | no effect | to Overdue or Paid (FR2.3.1) | no effect | no effect |
-| `createCorrection` | no | no | yes, original becomes Rectified (FR2.8) | yes | no |
+| `createCorrection` | no | no | yes (FR2.8); the original becomes Rectified only if its balance reaches 0, otherwise it keeps Sent/Overdue and reminders continue (decision 13) | yes, a corrective invoice for the issued data; Paid/Uncollectible stays unless the balance changes | no |
 | `markUncollectible` | no | no | yes, with approval (FR11) | no | no |
 
-**Code example.**
+#### Code example
 
 ```java
 public class Invoice {                         // Context
@@ -88,14 +88,14 @@ abstract class OpenInvoiceState extends IssuedInvoiceState {
 
 **Intent.** Define a one-to-many dependency, so that when one object changes state, all its dependents are notified automatically (Session 3.4, slide 15).
 
-**Motivation.** FR7 and the `NotificationEvent` enumeration define eleven events: invoice paid, follow-up sent, overdue, bounced delivery, dispute opened, annual review pending, approval rejected, and others. Different controllers raise them: collections, invoicing, subscriptions, approvals and automation. Each event must:
+**Motivation.** FR7 and the `NotificationEvent` enumeration define twelve events: invoice paid, follow-up sent, overdue, bounced delivery, dispute opened, annual review pending, approval rejected, and others. Different controllers raise them: collections, invoicing, subscriptions, approvals and automation. Each event must:
 
 - notify the customer's responsible user on the channel they chose (FR7, FR7.1), and
 - be checked against the administrators' alert rules (FR7.2).
 
 If every controller creates notifications and evaluates rules itself, each new event or new kind of recipient means editing several controllers.
 
-**Structure.**
+#### Structure
 
 ![Observer pattern in V8](../img/pattern-observer.svg)
 
@@ -109,7 +109,7 @@ If every controller creates notifications and evaluates rules itself, each new e
 | State passed to subscribers | `DomainEvent` (event type, time, customer, invoice, actor) |
 | Clients that publish | `CollectionsController`, `InvoicingController`, `CustomerSubscriptionController`, `ApprovalController`, `AuditBackupController` |
 
-**Code example.**
+#### Code example
 
 ```java
 public class DomainEventPublisher {                      // Subject
@@ -143,7 +143,7 @@ events.publish(new DomainEvent(INVOICE_PAID, customer, invoice, now));
 
 **Motivation.** FR5.2 allows three temporary commercial exceptions on a subscription: a time-limited discount, a free period and an extra service with an agreed price. Each one changes the price of the monthly recurring invoice in a different way, and a discount stops applying when it ends (FR5.2.2). This is the course's own example (slide 17): a price that depends on a discount policy. Without the pattern, `Subscription.buildRecurringProposal` would need a `switch` on `ExceptionType`, and every new exception type would change it.
 
-**Structure.**
+#### Structure
 
 ![Strategy pattern in V8](../img/pattern-strategy.svg)
 
@@ -156,7 +156,7 @@ events.publish(new DomainEvent(INVOICE_PAID, customer, invoice, now));
 | Concrete strategies | `StandardPricing` (no exception), `TimeLimitedDiscountPricing`, `FreePeriodPricing`, `ExtraServicePricing` |
 | Who chooses | `CommercialException.pricingStrategy()`, one class per `ExceptionType` |
 
-**Code example.**
+#### Code example
 
 ```java
 // Subscription.buildRecurringProposal(period)
@@ -187,7 +187,7 @@ class FreePeriodPricing implements PricingStrategy {
 
 **Motivation.** The payment provider is a simulated Stripe (FR3), and the email and WhatsApp providers may be simulated too (FR2.7.1). They must be replaceable by real providers without touching the domain, which also supports external API integration (NFR-07). Each has its own API: the payment provider returns JSON movements and signs its notifications; SMTP sends raw mail and reports bounces; WhatsApp sends template messages. The domain must not know any of this. It only needs `PaymentGateway` (check payments) and `CommunicationService` (send messages and read delivery reports).
 
-**Structure.**
+#### Structure
 
 ![Adapter pattern in V8](../img/pattern-adapter.svg)
 
@@ -200,7 +200,7 @@ class FreePeriodPricing implements PricingStrategy {
 | Adaptee (incompatible existing API) | `PaymentProviderApi`, `SmtpClient`, `WhatsAppCloudApi` |
 | Client | `CollectionsController`, `InvoicingController` (through the target interfaces) |
 
-**Code example.**
+#### Code example
 
 ```java
 public class PaymentProviderAdapter implements PaymentGateway {   // Adapter

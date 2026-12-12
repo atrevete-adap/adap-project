@@ -46,6 +46,8 @@ skinparam arrow {
 ' ============================================================================
 !if ($VIEW == "all")
 title Complete Class Diagram Overview - TurbineH Invoicing & Collections System
+' fit the raster export inside PLANTUML_LIMIT_SIZE (16384 px) instead of clipping V6-V8
+scale max 16000 width
 caption Complete overview grouped by the 8 modular views (V1-V8). See class-diagram-view-map.pu for cross-view navigation.
 !elseif ($VIEW == "customers")
 title V1 - Customers and Subscriptions
@@ -81,17 +83,16 @@ hide ApiClient methods
 hide AccountingPeriod methods
 !elseif ($VIEW == "application")
 title V6 - Application Layer and Coordination
-caption Responsibility: Use-case controllers, execution context, internal Scheduler, SystemTimer and required domain ports.\nAnchors: Domain ports & repositories -> V7 Ports and Adapters (interfaces always show their full contract).
+caption Responsibility: Use-case controllers, execution context, internal Scheduler, SystemTimer and required domain ports.\nAnchors: Domain ports & repositories -> V7 Ports and Adapters (interfaces always show their full contract); DomainEventPublisher -> V8 (Observer).
 !elseif ($VIEW == "patterns")
 title V8 - Design Patterns: State, Observer, Strategy and Adapter
-caption Four GoF patterns integrated into the model (Sessions 3.3-3.4). Notes show the key code.\nAnchors (attributes only; full definition in home view): Invoice -> V2, Subscription & CommercialException -> V1, Notification & AlertRule -> V4, ports and adapters -> V7.
+caption Four GoF patterns integrated into the model (Sessions 3.3-3.4). Notes show the key code.\nAnchors (full definition in home view): Invoice -> V2 and Subscription -> V1 show attributes only, Notification -> V4 without methods; CommercialException (V1), AlertRule (V4), ports and adapters (V7) in full, because their operations take part in the pattern.
 hide Invoice methods
 hide Subscription methods
 hide Notification methods
-hide WorkRepository methods
 !elseif ($VIEW == "ports")
 title V7 - Domain Ports and Infrastructure Adapters
-caption Responsibility: Dependency-inversion boundary — domain interfaces (ports), boundary DTOs and concrete infrastructure adapters.
+caption Responsibility: Dependency-inversion boundary — domain interfaces (ports), boundary DTOs and concrete infrastructure adapters.\nAnchors: adaptees PaymentProviderApi, SmtpClient, WhatsAppCloudApi -> V8 (Adapter).
 !endif
 
 ' ============================================================================

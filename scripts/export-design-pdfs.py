@@ -100,6 +100,16 @@ PATTERN_FIGURES = {
 }
 
 
+# Keeps each code block with its label, keeps short lists together and stops
+# operation names in the State table from wrapping mid-word.
+PATTERNS_STYLE = '''
+pre { break-before: avoid; break-inside: avoid; }
+h4 { color: #18395a; font-size: 10.5pt; margin: 1em 0 .35em; break-after: avoid; }
+ul { break-inside: avoid; }
+td:first-child code { white-space: nowrap; }
+'''
+
+
 def pattern_figures(svg_path, pad=16):
     import re
     svg = svg_path.read_text(encoding='utf-8')
@@ -152,7 +162,7 @@ def print_pdf(destination, title, body, base=SRC, style=''):
     print(destination.relative_to(ROOT), flush=True)
 
 
-def diagram_pdf(destination, title, diagrams, introduction='', base=SRC):
+def diagram_pdf(destination, title, diagrams, introduction='', base=SRC, extra_style=''):
     pages = [introduction] if introduction else []
     style = []
     for index, diagram in enumerate(diagrams, 1):
@@ -167,7 +177,7 @@ def diagram_pdf(destination, title, diagrams, introduction='', base=SRC):
         pages.append(f'<section class="diagram" style="page:{page_name}">'
                      f'<img src="{diagram.as_uri()}" style="width:{width * scale:.1f}pt" '
                      f'alt="{html.escape(diagram.stem)}"></section>')
-    print_pdf(destination, title, '\n'.join(pages), base=base, style='\n'.join(style))
+    print_pdf(destination, title, '\n'.join(pages), base=base, style='\n'.join(style) + extra_style)
 
 
 def main():
@@ -207,7 +217,7 @@ def main():
         pattern_figures(out / 'class-diagram-patterns.svg')
         diagram_pdf(DOC / 'structure-diagrams' / 'design-patterns.pdf', 'Design patterns',
                     [SRC / 'img' / f'pattern-{key}.svg' for key in PATTERN_FIGURES],
-                    markdown(structure / 'design-patterns.md'), base=structure)
+                    markdown(structure / 'design-patterns.md'), base=structure, extra_style=PATTERNS_STYLE)
         sequence_guide = '''<section class="sequence-guide"><h1>Behavioral sequence diagrams</h1>
         <p>Four TurbineH workflows show the messages and responsibilities across the runtime boundaries.</p>
         <ol><li>Monthly invoice generation</li><li>Draft, issue and send an invoice</li>

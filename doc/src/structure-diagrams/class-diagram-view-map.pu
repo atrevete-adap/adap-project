@@ -70,6 +70,7 @@ V8 ..> V2 : InvoiceState (State)
 V8 ..> V1 : PricingStrategy (Strategy)
 V8 ..> V4 : Notification, AlertRule (Observer)
 V8 ..> V7 : adaptees (Adapter)
+V6 ..> V8 : DomainEventPublisher (Observer)
 
 note right of V7
   **Overview page (all)**
