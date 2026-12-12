@@ -1226,6 +1226,7 @@ package "V6: Application Layer" {
         + openWorkItem(ctx: ExecutionContext, item: WorkItem): WorkItem
         + markNotification(ctx: ExecutionContext, notification: Notification, handled: Boolean): Notification
         ' UC-11
+        + authorizeExternalRequest(credential: String, customerReference: String, scope: String, now: DateTime): ExecutionContext
         + queryObligations(ctx: ExecutionContext, customer: Customer): DebtSnapshot
         + queryObligationsViaApi(credential: String, customerReference: String): DebtSnapshot
         ' UC-12
@@ -1712,6 +1713,7 @@ Scheduler ..> AuditBackupController : createBackup
 Scheduler ..> ExecutionContext : system identity
 
 AccessController ..> UserRepository
+AccessController ..> AuditRepository
 AccessController ..> PasswordHasher
 CustomerSubscriptionController ..> CustomerRepository
 CustomerSubscriptionController ..> SubscriptionRepository
@@ -1735,6 +1737,7 @@ CollectionsController ..> InvoiceRepository
 CollectionsController ..> IssueRepository
 CollectionsController ..> DocumentStorage
 CollectionsController ..> CommunicationService
+CollectionsController ..> ConfigurationRepository
 CollectionsController ..> AuditRepository
 CollectionsController ..> WorkRepository
 ApprovalController ..> ApprovalRepository
@@ -1743,7 +1746,15 @@ ReportingOperationsController ..> ReportRepository
 ReportingOperationsController ..> AccountingPeriodRepository
 ReportingOperationsController ..> PdfRenderer
 ReportingOperationsController ..> InvoiceRepository
+ReportingOperationsController ..> UserRepository
+ReportingOperationsController ..> CustomerRepository
+ReportingOperationsController ..> PasswordHasher
+ReportingOperationsController ..> AuditRepository
+ReportingOperationsController ..> DocumentStorage
+ReportingOperationsController ..> CommunicationService
 ConfigurationController ..> ConfigurationRepository
+ConfigurationController ..> AuditRepository
+ConfigurationController ..> CommunicationService
 AuditBackupController ..> AuditRepository
 AuditBackupController ..> AutomationRunRepository
 AuditBackupController ..> BackupRepository

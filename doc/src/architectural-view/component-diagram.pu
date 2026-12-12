@@ -1,233 +1,539 @@
-@startuml component-diagram
-' TurbineH — Internal Invoicing & Payment Tracking System (Submission 2, task #46)
-' UML component diagram of the layered architecture in architecture.md (#43):
-' Presentation <<boundary>> -> Application <<control>> -> Domain -> Infrastructure
-' <<infrastructure>> -> External systems <<external>>.
-' Provided interfaces are lollipops (solid line); required interfaces are dashed
-' <<requires>> dependencies. Domain ports are provided by infrastructure adapters
-' (dependency inversion) and required by the application controllers, as in the
-' course case study (Session 2.1, slide 21) and the class diagram (PR #66).
+' TurbineH component model · four coordinated views
+' Views 2 and 4 span several sheets. See component-allocation.md for ownership.
 
+@startuml component-diagram
 skinparam componentStyle uml2
 skinparam shadowing false
-skinparam nodesep 40
-skinparam ranksep 55
-skinparam defaultFontSize 12
-
-skinparam component {
-    BackgroundColor #FFFFFF
-    BorderColor #2B3E6A
-    FontColor #000000
+skinparam defaultFontName DejaVu Sans
+skinparam defaultFontSize 13
+skinparam nodesep 30
+skinparam ranksep 45
+skinparam componentBorderColor #233957
+skinparam componentBackgroundColor #FFFFFF
+skinparam interfaceBorderColor #233957
+skinparam arrowColor #385571
+skinparam noteBackgroundColor #FFF3D6
+skinparam noteBorderColor #B98C49
+top to bottom direction
+title 1. Runtime boundaries and ingress
+rectangle "Client · staff browser" #EFF5FA {
+  component "Web UI" as WebUI
 }
-skinparam interface {
-    BackgroundColor #FFFFFF
-    BorderColor #2B3E6A
+rectangle "Server · TurbineH application process" #EFF5FA {
+  package "Presentation" #F7FAFC {
+    component "Staff Web Endpoint" as StaffEndpoint
+    component "REST API" as RestAPI
+    component "Integration Endpoint" as IntegrationEndpoint
+    interface "StaffWorkspaceAPI" as StaffWorkspaceAPI
+    interface "ExternalBillingAPI" as ExternalBillingAPI
+    interface "ProviderEventIngress" as ProviderEventIngress
+    StaffEndpoint -up- StaffWorkspaceAPI
+    RestAPI -up- ExternalBillingAPI
+    IntegrationEndpoint -up- ProviderEventIngress
+  }
+  package "Application" #F7FAFC {
+    component "Workflow Services" as Workflows
+    component "Scheduler" as Scheduler
+    interface "ApplicationOperations" as ApplicationOperations
+    interface "JobTrigger" as JobTrigger
+    Workflows -- ApplicationOperations
+    Scheduler -- JobTrigger
+  }
+  package "Domain" #F7FAFC {
+    component "Business Model" as BusinessModel
+  }
+  package "Infrastructure" #F7FAFC {
+    component "Persistence Adapter" as PersistenceAdapter
+    component "Provider Adapters" as ProviderAdapters
+    component "System Timer" as SystemTimer
+  }
 }
-skinparam rectangle {
-    BorderColor #2B3E6A
-    FontColor #2B3E6A
-}
-skinparam note {
-    BackgroundColor #FDE2B8
-    BorderColor #2B3E6A
-    FontColor #000000
-}
-skinparam arrow {
-    Color #2B3E6A
-    FontSize 10
-}
-
-title Component diagram - TurbineH Invoicing & Collections System
-
-' ============================================================================
-' PRESENTATION LAYER
-' ============================================================================
-rectangle "Presentation Layer" #F5F7FA {
-    component "Web UI" as WebUI <<boundary>>
-    component "REST API" as RestAPI <<boundary>>
-}
-
-' ============================================================================
-' APPLICATION LAYER (one controller per group of use cases)
-' ============================================================================
-rectangle "Application Layer" #EBF0F5 {
-    component "Access and Users\n(UC-01, UC-03)" as AccessCtrl <<control>>
-    component "Customers and Subscriptions\n(UC-02, UC-04, UC-10)" as CustomerCtrl <<control>>
-    component "Invoicing\n(UC-05, UC-06, UC-15, UC-19, UC-20)" as InvoicingCtrl <<control>>
-    component "Collections\n(UC-07, UC-08, UC-16)" as CollectionsCtrl <<control>>
-    component "Approvals\n(UC-17)" as ApprovalCtrl <<control>>
-    component "Reporting and Operations\n(UC-09, UC-11, UC-12, UC-18)" as ReportingCtrl <<control>>
-    component "Configuration\n(UC-13)" as ConfigCtrl <<control>>
-    component "Audit and Backup\n(UC-14, UC-21, UC-22)" as AuditCtrl <<control>>
-    component "Scheduler" as Scheduler <<control>>
-}
-
-interface "AccessAPI" as IAccess
-interface "CustomerAPI" as ICustomer
-interface "InvoicingAPI" as IInvoicing
-interface "CollectionsAPI" as ICollections
-interface "ApprovalAPI" as IApproval
-interface "ReportingAPI" as IReporting
-interface "ConfigurationAPI" as IConfig
-interface "AuditBackupAPI" as IAudit
-
-AccessCtrl -up- IAccess
-CustomerCtrl -up- ICustomer
-InvoicingCtrl -up- IInvoicing
-CollectionsCtrl -up- ICollections
-ApprovalCtrl -up- IApproval
-ReportingCtrl -up- IReporting
-ConfigCtrl -up- IConfig
-AuditCtrl -up- IAudit
-
-' The Web UI uses every controller; the REST API only the operations open to
-' external applications (FR15): debt query (UC-11) and cancellation intake (UC-10).
-WebUI ..> IAccess : <<requires>>
-WebUI ..> ICustomer : <<requires>>
-WebUI ..> IInvoicing : <<requires>>
-WebUI ..> ICollections : <<requires>>
-WebUI ..> IApproval : <<requires>>
-WebUI ..> IReporting : <<requires>>
-WebUI ..> IConfig : <<requires>>
-WebUI ..> IAudit : <<requires>>
-RestAPI ..> IAccess : <<requires>>\nauthenticate client
-RestAPI ..> ICustomer : <<requires>>\ncancellation intake
-RestAPI ..> IReporting : <<requires>>\ndebt query
-
-' ============================================================================
-' DOMAIN LAYER (concepts of the domain model, #42)
-' ============================================================================
-rectangle "Domain Layer" #FFFFFF {
-    component "Customers and Subscriptions" as DomCustomers
-    component "Invoicing and Collection" as DomInvoicing
-    component "Governance and Automation" as DomGovernance
-}
-
-interface "CustomerModel" as ICustomerModel
-interface "InvoiceModel" as IInvoiceModel
-interface "GovernanceModel" as IGovernanceModel
-
-DomCustomers -up- ICustomerModel
-DomInvoicing -up- IInvoiceModel
-DomGovernance -up- IGovernanceModel
-
-AccessCtrl ..> IGovernanceModel
-CustomerCtrl ..> ICustomerModel
-CustomerCtrl ..> IInvoiceModel : outstanding debt
-InvoicingCtrl ..> IInvoiceModel
-InvoicingCtrl ..> ICustomerModel
-CollectionsCtrl ..> IInvoiceModel
-ApprovalCtrl ..> IGovernanceModel
-ApprovalCtrl ..> IInvoiceModel
-ReportingCtrl ..> IInvoiceModel
-ReportingCtrl ..> IGovernanceModel
-ConfigCtrl ..> IGovernanceModel
-AuditCtrl ..> IGovernanceModel
-
-' Every controller records audit entries and checks permissions through the
-' governance model; only the main dependency of each controller is drawn.
-
-' ============================================================================
-' INFRASTRUCTURE LAYER (implements the domain ports)
-' ============================================================================
-rectangle "Infrastructure Layer" #F5F7FA {
-    component "Persistence" as Persistence <<infrastructure>>
-    component "Payment Provider Adapter" as PayAdapter <<infrastructure>>
-    component "Email Adapter" as EmailAdapter <<infrastructure>>
-    component "WhatsApp Adapter" as WhatsAppAdapter <<infrastructure>>
-    component "PDF Generator" as PdfAdapter <<infrastructure>>
-    component "Document Storage" as StorageAdapter <<infrastructure>>
-    component "Backup Adapter" as BackupAdapter <<infrastructure>>
-    component "Password Hasher" as HasherAdapter <<infrastructure>>
-    component "Annual Revenue Adapter\n(simulated)" as RevenueAdapter <<infrastructure>>
-    component "System Timer" as Timer <<infrastructure>>
-}
-
-interface "Repositories" as IRepos
-interface "PaymentGateway" as IPayment
-interface "CommunicationService" as IComm
-interface "PdfRenderer" as IPdf
-interface "DocumentStorage" as IStorage
-interface "BackupEngine" as IBackup
-interface "PasswordHasher" as IHasher
-interface "AnnualRevenueProvider" as IRevenue
-interface "JobTrigger" as ITrigger
-
-Persistence -up- IRepos
-PayAdapter -up- IPayment
-EmailAdapter -up- IComm
-WhatsAppAdapter -up- IComm
-PdfAdapter -up- IPdf
-StorageAdapter -up- IStorage
-BackupAdapter -up- IBackup
-HasherAdapter -up- IHasher
-RevenueAdapter -up- IRevenue
-Scheduler -down- ITrigger
-
-' Domain components only depend on the repositories. The other ports are
-' domain interfaces called by the application controllers, so entities stay
-' free of infrastructure calls (same as the class diagram, PR #66).
-DomCustomers ..> IRepos : <<requires>>
-DomInvoicing ..> IRepos : <<requires>>
-DomGovernance ..> IRepos : <<requires>>
-AccessCtrl ..> IHasher : <<requires>>
-CustomerCtrl ..> IRevenue : <<requires>>\nannual revenue (FR5.3)
-InvoicingCtrl ..> IPdf : <<requires>>
-InvoicingCtrl ..> IStorage : <<requires>>\noriginal PDFs
-InvoicingCtrl ..> IComm : <<requires>>\nsend invoices
-CollectionsCtrl ..> IPayment : <<requires>>\npayment evidence
-CollectionsCtrl ..> IComm : <<requires>>\nreminders
-CollectionsCtrl ..> IStorage : <<requires>>\nattachments
-ReportingCtrl ..> IPdf : <<requires>>\nreports
-AuditCtrl ..> IBackup : <<requires>>\ncreate / restore
-Timer .up.> ITrigger : <<requires>>\ndue occurrence
-
-' The Scheduler runs automatic jobs through the same controllers as users.
-Scheduler ..> IInvoicing : monthly invoices (UC-06)
-Scheduler ..> ICollections : reminders (UC-08),\npayment queries (UC-07)
-Scheduler ..> IAudit : backups (UC-21)
-Scheduler ..> ICustomer : annual review tasks (UC-04)
-Scheduler ..> IReporting : scheduled summaries (UC-12)
-
-' ============================================================================
-' EXTERNAL SYSTEMS
-' ============================================================================
-component "Database Server" as DB <<external>>
-component "Payment Provider\n(Stripe / Revolut, simulated)" as ExtPay <<external>>
-component "Email Service / SMTP\n(simulated)" as ExtEmail <<external>>
-component "WhatsApp Business\n(simulated)" as ExtWhatsApp <<external>>
-component "Brain and other\nAPI clients" as ExtClients <<external>>
-
-interface "SQL" as ISql
-interface "PaymentsAPI" as IExtPay
-interface "SendEmail" as IExtEmail
-interface "SendMessage" as IExtWhatsApp
-interface "HTTPS / JSON" as IRest
-
-DB -up- ISql
-ExtPay -up- IExtPay
-ExtEmail -up- IExtEmail
-ExtWhatsApp -up- IExtWhatsApp
-RestAPI -up- IRest
-
-Persistence ..> ISql : <<requires>>
-PayAdapter ..> IExtPay : <<requires>>
-EmailAdapter ..> IExtEmail : <<requires>>
-WhatsAppAdapter ..> IExtWhatsApp : <<requires>>
-ExtClients ..> IRest : <<requires>>
-
-note right of Scheduler
-  Replaces the old Time actor (#27).
-  Contains no business logic: when an
-  occurrence is due it calls the same
-  controller a user would, and records
-  an AutomationRun.
+component "External Application" as Brain
+component "External Providers" as Providers
+component "Database Server" as Database
+interface "RelationalStore" as RelationalStore
+interface "ProviderOperations" as ProviderOperations
+WebUI ..> StaffWorkspaceAPI
+Brain ..> ExternalBillingAPI
+Providers ..> ProviderEventIngress
+StaffEndpoint ..> ApplicationOperations
+RestAPI ..> ApplicationOperations
+IntegrationEndpoint ..> ApplicationOperations
+Scheduler ..> ApplicationOperations : scheduled actions
+SystemTimer ..> JobTrigger : tick
+Workflows ..> BusinessModel : apply rules
+Workflows ..> PersistenceAdapter : repository ports
+Workflows ..> ProviderAdapters : integration ports
+PersistenceAdapter ..> RelationalStore
+Database -- RelationalStore
+ProviderAdapters ..> ProviderOperations : query and dispatch
+Providers -- ProviderOperations
+note bottom of Workflows
+  View 2 names the application contracts.
+  Views 3 and 4 identify the individual ports.
 end note
+@enduml
 
-note bottom of PayAdapter
-  Simulated services: replacing them
-  with real providers only changes
-  this layer (NFR-07).
+@startuml component-application
+skinparam componentStyle uml2
+skinparam shadowing false
+skinparam defaultFontName DejaVu Sans
+skinparam defaultFontSize 13
+skinparam nodesep 30
+skinparam ranksep 45
+skinparam componentBorderColor #233957
+skinparam componentBackgroundColor #FFFFFF
+skinparam interfaceBorderColor #233957
+skinparam arrowColor #385571
+skinparam noteBackgroundColor #FFF3D6
+skinparam noteBorderColor #B98C49
+top to bottom direction
+title 2a. Staff and external billing workflows
+package "Server · Presentation" #F7FAFC {
+  component "Staff Web Endpoint" as StaffEndpoint
+  component "REST API" as RestAPI
+  component "Integration Endpoint" as IntegrationEndpoint
+}
+package "Server · Application" #EFF5FA {
+  package "Access" #FFFFFF {
+    component "Authentication" as Auth
+    interface "StaffSessionService" as StaffSessionService
+    Auth -up- StaffSessionService
+    component "Staff Administration" as StaffAdmin
+    interface "StaffAdministrationService" as StaffAdministrationService
+    StaffAdmin -up- StaffAdministrationService
+    component "External Access" as ExternalAccess
+    interface "ExternalAccessService" as ExternalAccessService
+    ExternalAccess -up- ExternalAccessService
+  }
+  package "Customers" #FFFFFF {
+    component "Customer Registry" as Registry
+    interface "CustomerRegistryService" as CustomerRegistryService
+    Registry -up- CustomerRegistryService
+    component "Subscription Lifecycle" as Subscriptions
+    interface "SubscriptionLifecycleService" as SubscriptionLifecycleService
+    Subscriptions -up- SubscriptionLifecycleService
+    component "Annual Rate Review" as RateReview
+    interface "AnnualRateReviewService" as AnnualRateReviewService
+    RateReview -up- AnnualRateReviewService
+    component "Debt Inquiry" as Debt
+    interface "DebtSnapshotService" as DebtSnapshotService
+    Debt -up- DebtSnapshotService
+  }
+  package "Invoicing" #FFFFFF {
+    component "Invoice Issuance" as Issuance
+    interface "InvoiceIssuanceService" as InvoiceIssuanceService
+    Issuance -up- InvoiceIssuanceService
+    component "Invoice Delivery" as Delivery
+    interface "InvoiceDeliveryService" as InvoiceDeliveryService
+    Delivery -up- InvoiceDeliveryService
+    component "Financial Approval" as Approval
+    interface "FinancialApprovalService" as FinancialApprovalService
+    Approval -up- FinancialApprovalService
+  }
+}
+StaffEndpoint ..> StaffSessionService
+StaffEndpoint ..> StaffAdministrationService
+StaffEndpoint ..> CustomerRegistryService
+StaffEndpoint ..> SubscriptionLifecycleService
+StaffEndpoint ..> AnnualRateReviewService
+StaffEndpoint ..> InvoiceIssuanceService
+StaffEndpoint ..> InvoiceDeliveryService
+StaffEndpoint ..> FinancialApprovalService
+RestAPI ..> SubscriptionLifecycleService
+RestAPI ..> DebtSnapshotService
+RestAPI ..> ExternalAccessService
+IntegrationEndpoint ..> InvoiceDeliveryService
+Subscriptions ..> DebtSnapshotService : queryObligations
+Debt ..> ExternalAccessService : authorizeExternalRequest
+Issuance ..> FinancialApprovalService : requestApproval
+Issuance ..> InvoiceDeliveryService : sendInvoice
+StaffEndpoint ..> DebtSnapshotService : queryObligations
+@enduml
+
+@startuml component-application-operations
+skinparam componentStyle uml2
+skinparam shadowing false
+skinparam defaultFontName DejaVu Sans
+skinparam defaultFontSize 13
+skinparam nodesep 30
+skinparam ranksep 45
+skinparam componentBorderColor #233957
+skinparam componentBackgroundColor #FFFFFF
+skinparam interfaceBorderColor #233957
+skinparam arrowColor #385571
+skinparam noteBackgroundColor #FFF3D6
+skinparam noteBorderColor #B98C49
+top to bottom direction
+title 2b. Collections and operational workflows
+package "Server · Presentation" #F7FAFC {
+  component "Staff Web Endpoint" as StaffEndpoint
+  component "Integration Endpoint" as IntegrationEndpoint
+}
+package "Server · Application" #EFF5FA {
+  component "Scheduler" as Scheduler
+  package "Collections" #FFFFFF {
+    component "Payment Reconciliation" as Reconcile
+    interface "PaymentReconciliationService" as PaymentReconciliationService
+    Reconcile -up- PaymentReconciliationService
+    component "Reminder Processing" as Reminders
+    interface "ReminderService" as ReminderService
+    Reminders -up- ReminderService
+    component "Billing Support" as Support
+    interface "BillingSupportService" as BillingSupportService
+    Support -up- BillingSupportService
+  }
+  package "Financial operations" #FFFFFF {
+    component "Daily Workspace" as Workspace
+    interface "DailyWorkspaceService" as DailyWorkspaceService
+    Workspace -up- DailyWorkspaceService
+    component "Financial Reporting" as Reporting
+    interface "FinancialReportingService" as FinancialReportingService
+    Reporting -up- FinancialReportingService
+    component "Period Closing" as PeriodClose
+    interface "PeriodClosingService" as PeriodClosingService
+    PeriodClose -up- PeriodClosingService
+  }
+  package "Administration" #FFFFFF {
+    component "Billing Configuration" as BillingConfig
+    interface "BillingConfigurationService" as BillingConfigurationService
+    BillingConfig -up- BillingConfigurationService
+    component "Audit Monitoring" as Audit
+    interface "AuditMonitoringService" as AuditMonitoringService
+    Audit -up- AuditMonitoringService
+    component "Backup Management" as Backup
+    interface "BackupService" as BackupService
+    Backup -up- BackupService
+  }
+}
+StaffEndpoint ..> PaymentReconciliationService
+StaffEndpoint ..> BillingSupportService
+StaffEndpoint ..> DailyWorkspaceService
+StaffEndpoint ..> FinancialReportingService
+StaffEndpoint ..> PeriodClosingService
+StaffEndpoint ..> BillingConfigurationService
+StaffEndpoint ..> AuditMonitoringService
+StaffEndpoint ..> BackupService
+IntegrationEndpoint ..> PaymentReconciliationService
+Scheduler ..> ReminderService : runReminders
+@enduml
+
+@startuml component-application-scheduler
+skinparam componentStyle uml2
+skinparam shadowing false
+skinparam defaultFontName DejaVu Sans
+skinparam defaultFontSize 13
+skinparam nodesep 30
+skinparam ranksep 45
+skinparam componentBorderColor #233957
+skinparam componentBackgroundColor #FFFFFF
+skinparam interfaceBorderColor #233957
+skinparam arrowColor #385571
+skinparam noteBackgroundColor #FFF3D6
+skinparam noteBorderColor #B98C49
+top to bottom direction
+title 2c. Scheduling and job ownership
+component "System Timer" as SystemTimer
+package "Server · Application" #EFF5FA {
+  component "Scheduler" as Scheduler
+  interface "JobTrigger" as JobTrigger
+  Scheduler -up- JobTrigger
+  component "Invoice Issuance" as Issuance
+  interface "InvoiceIssuanceService" as InvoiceIssuanceService
+  Issuance -up- InvoiceIssuanceService
+  component "Payment Reconciliation" as Reconcile
+  interface "PaymentReconciliationService" as PaymentReconciliationService
+  Reconcile -up- PaymentReconciliationService
+  component "Reminder Processing" as Reminders
+  interface "ReminderService" as ReminderService
+  Reminders -up- ReminderService
+  component "Annual Rate Review" as RateReview
+  interface "AnnualRateReviewService" as AnnualRateReviewService
+  RateReview -up- AnnualRateReviewService
+  component "Daily Workspace" as Workspace
+  interface "DailyWorkspaceService" as DailyWorkspaceService
+  Workspace -up- DailyWorkspaceService
+  component "Financial Reporting" as Reporting
+  interface "FinancialReportingService" as FinancialReportingService
+  Reporting -up- FinancialReportingService
+  component "Backup Management" as Backup
+  interface "BackupService" as BackupService
+  Backup -up- BackupService
+}
+SystemTimer ..> JobTrigger : onTick
+Scheduler ..> InvoiceIssuanceService : generateMonthlyInvoices
+Scheduler ..> PaymentReconciliationService : synchronizePayments
+Scheduler ..> ReminderService : runReminders
+Scheduler ..> AnnualRateReviewService : createDueReviews
+Scheduler ..> DailyWorkspaceService : sendDailyDigests, evaluateAlertRules
+Scheduler ..> FinancialReportingService : runScheduledSummaries
+Scheduler ..> BackupService : createBackup
+@enduml
+
+@startuml component-ports
+skinparam componentStyle uml2
+skinparam shadowing false
+skinparam defaultFontName DejaVu Sans
+skinparam defaultFontSize 13
+skinparam nodesep 30
+skinparam ranksep 45
+skinparam componentBorderColor #233957
+skinparam componentBackgroundColor #FFFFFF
+skinparam interfaceBorderColor #233957
+skinparam arrowColor #385571
+skinparam noteBackgroundColor #FFF3D6
+skinparam noteBorderColor #B98C49
+left to right direction
+title 3. Integration ports
+package "Application consumers" #EFF5FA {
+  component "Authentication" as Auth
+  component "Annual Rate Review" as RateReview
+  component "Invoice Issuance" as Issuance
+  component "Invoice Delivery" as Delivery
+  component "Payment Reconciliation" as Reconcile
+  component "Reminder Processing" as Reminders
+  component "Billing Support" as Support
+  component "External Access" as ExternalAccess
+  component "Financial Reporting" as Reporting
+  component "Billing Configuration" as BillingConfig
+  component "Backup Management" as Backup
+}
+
+interface "PaymentGateway" as PaymentGateway
+interface "CommunicationService" as CommunicationService
+interface "PdfRenderer" as PdfRenderer
+interface "DocumentStorage" as DocumentStorage
+interface "BackupEngine" as BackupEngine
+interface "PasswordHasher" as PasswordHasher
+interface "AnnualRevenueProvider" as AnnualRevenueProvider
+
+package "Infrastructure providers" #F7FAFC {
+  component "Payment Provider Adapter" as PaymentProviderAdapter
+  component "Email Adapter" as EmailAdapter
+  component "WhatsApp Adapter" as WhatsAppAdapter
+  component "PDF Generator" as PdfGeneratorAdapter
+  component "Document Storage" as DocumentStorageAdapter
+  component "Backup Adapter" as BackupAdapter
+  component "Password Hasher" as PasswordHasherAdapter
+  component "Annual Revenue Adapter (simulated)" as AnnualRevenueAdapter
+}
+
+Auth ..> PasswordHasher
+RateReview ..> AnnualRevenueProvider
+Issuance ..> PdfRenderer
+Issuance ..> DocumentStorage
+Delivery ..> CommunicationService
+Delivery ..> DocumentStorage
+Reconcile ..> PaymentGateway
+Reminders ..> CommunicationService
+Support ..> DocumentStorage
+ExternalAccess ..> PasswordHasher
+Reporting ..> CommunicationService
+Reporting ..> PdfRenderer
+Reporting ..> DocumentStorage
+BillingConfig ..> CommunicationService
+Backup ..> BackupEngine
+PaymentProviderAdapter -- PaymentGateway
+EmailAdapter -- CommunicationService
+WhatsAppAdapter -- CommunicationService
+PdfGeneratorAdapter -- PdfRenderer
+DocumentStorageAdapter -- DocumentStorage
+BackupAdapter -- BackupEngine
+PasswordHasherAdapter -- PasswordHasher
+AnnualRevenueAdapter -- AnnualRevenueProvider
+
+package "External systems (simulated)" #F8F3ED {
+  component "Payment Provider" as PayProvider
+  component "Email Provider" as EmailProvider
+  component "WhatsApp Provider" as WhatsAppProvider
+}
+interface "PaymentEvidenceAPI" as PaymentEvidenceAPI
+PayProvider -- PaymentEvidenceAPI
+PaymentProviderAdapter ..> PaymentEvidenceAPI
+interface "EmailDispatchAPI" as EmailDispatchAPI
+EmailProvider -- EmailDispatchAPI
+EmailAdapter ..> EmailDispatchAPI
+interface "WhatsAppDispatchAPI" as WhatsAppDispatchAPI
+WhatsAppProvider -- WhatsAppDispatchAPI
+WhatsAppAdapter ..> WhatsAppDispatchAPI
+note bottom of PaymentGateway
+  Evidence queries and verification only.
+  Consumers and owning classes are listed in the allocation table.
 end note
+@enduml
 
+@startuml component-repositories
+skinparam componentStyle uml2
+skinparam shadowing false
+skinparam defaultFontName DejaVu Sans
+skinparam defaultFontSize 13
+skinparam nodesep 30
+skinparam ranksep 45
+skinparam componentBorderColor #233957
+skinparam componentBackgroundColor #FFFFFF
+skinparam interfaceBorderColor #233957
+skinparam arrowColor #385571
+skinparam noteBackgroundColor #FFF3D6
+skinparam noteBorderColor #B98C49
+left to right direction
+title 4a. Persistence ports · customer, invoice and payment records
+package "Application consumers" #EFF5FA {
+  component "Customer Registry" as Registry
+  component "Subscription Lifecycle" as Subscriptions
+  component "Annual Rate Review" as RateReview
+  component "Invoice Issuance" as Issuance
+  component "Invoice Delivery" as Delivery
+  component "Financial Approval" as Approval
+  component "Payment Reconciliation" as Reconcile
+  component "Reminder Processing" as Reminders
+  component "Billing Support" as Support
+  component "Daily Workspace" as Workspace
+  component "Debt Inquiry" as Debt
+  component "External Access" as ExternalAccess
+  component "Financial Reporting" as Reporting
+  component "Period Closing" as PeriodClose
+}
+
+interface "CustomerRepository" as CustomerRepository
+interface "SubscriptionRepository" as SubscriptionRepository
+interface "InvoiceRepository" as InvoiceRepository
+interface "PaymentRepository" as PaymentRepository
+interface "ApprovalRepository" as ApprovalRepository
+interface "AccountingPeriodRepository" as AccountingPeriodRepository
+
+package "Infrastructure providers" #F7FAFC {
+  component "Persistence Adapter" as PersistenceAdapter
+}
+
+Registry ..> CustomerRepository
+Subscriptions ..> CustomerRepository
+Subscriptions ..> SubscriptionRepository
+RateReview ..> SubscriptionRepository
+Issuance ..> SubscriptionRepository
+Issuance ..> InvoiceRepository
+Issuance ..> AccountingPeriodRepository
+Delivery ..> InvoiceRepository
+Approval ..> ApprovalRepository
+Reconcile ..> InvoiceRepository
+Reconcile ..> PaymentRepository
+Reminders ..> InvoiceRepository
+Support ..> InvoiceRepository
+Workspace ..> InvoiceRepository
+Debt ..> InvoiceRepository
+ExternalAccess ..> CustomerRepository
+Reporting ..> InvoiceRepository
+Reporting ..> AccountingPeriodRepository
+PeriodClose ..> AccountingPeriodRepository
+PersistenceAdapter -- CustomerRepository
+PersistenceAdapter -- SubscriptionRepository
+PersistenceAdapter -- InvoiceRepository
+PersistenceAdapter -- PaymentRepository
+PersistenceAdapter -- ApprovalRepository
+PersistenceAdapter -- AccountingPeriodRepository
+
+interface "RelationalStore" as RelationalStore
+component "Database Server" as Database
+PersistenceAdapter ..> RelationalStore
+Database -- RelationalStore
+note bottom of Database
+  The physical ER diagram specifies tables and constraints.
+  Consumers and owning classes are listed in the allocation table.
+end note
+@enduml
+
+@startuml component-repositories-operations
+skinparam componentStyle uml2
+skinparam shadowing false
+skinparam defaultFontName DejaVu Sans
+skinparam defaultFontSize 13
+skinparam nodesep 30
+skinparam ranksep 45
+skinparam componentBorderColor #233957
+skinparam componentBackgroundColor #FFFFFF
+skinparam interfaceBorderColor #233957
+skinparam arrowColor #385571
+skinparam noteBackgroundColor #FFF3D6
+skinparam noteBorderColor #B98C49
+left to right direction
+title 4b. Persistence ports · staff and operations
+package "Application consumers" #EFF5FA {
+  component "Authentication" as Auth
+  component "Staff Administration" as StaffAdmin
+  component "Customer Registry" as Registry
+  component "Subscription Lifecycle" as Subscriptions
+  component "Annual Rate Review" as RateReview
+  component "Invoice Issuance" as Issuance
+  component "Invoice Delivery" as Delivery
+  component "Payment Reconciliation" as Reconcile
+  component "Reminder Processing" as Reminders
+  component "Billing Support" as Support
+  component "Daily Workspace" as Workspace
+  component "Debt Inquiry" as Debt
+  component "External Access" as ExternalAccess
+  component "Financial Reporting" as Reporting
+  component "Period Closing" as PeriodClose
+  component "Billing Configuration" as BillingConfig
+  component "Audit Monitoring" as Audit
+  component "Backup Management" as Backup
+}
+
+interface "UserRepository" as UserRepository
+interface "IssueRepository" as IssueRepository
+interface "WorkRepository" as WorkRepository
+interface "AuditRepository" as AuditRepository
+interface "ConfigurationRepository" as ConfigurationRepository
+interface "ReportRepository" as ReportRepository
+interface "AutomationRunRepository" as AutomationRunRepository
+interface "BackupRepository" as BackupRepository
+
+package "Infrastructure providers" #F7FAFC {
+  component "Persistence Adapter" as PersistenceAdapter
+}
+
+Auth ..> UserRepository
+StaffAdmin ..> UserRepository
+StaffAdmin ..> AuditRepository
+Registry ..> AuditRepository
+Subscriptions ..> WorkRepository
+Subscriptions ..> AuditRepository
+RateReview ..> WorkRepository
+Issuance ..> AuditRepository
+Issuance ..> ConfigurationRepository
+Issuance ..> AutomationRunRepository
+Delivery ..> ConfigurationRepository
+Reconcile ..> WorkRepository
+Reconcile ..> AuditRepository
+Reminders ..> ConfigurationRepository
+Support ..> IssueRepository
+Support ..> WorkRepository
+Support ..> AuditRepository
+Workspace ..> WorkRepository
+Debt ..> AuditRepository
+ExternalAccess ..> UserRepository
+Reporting ..> ReportRepository
+PeriodClose ..> AuditRepository
+BillingConfig ..> AuditRepository
+BillingConfig ..> ConfigurationRepository
+Audit ..> AuditRepository
+Audit ..> AutomationRunRepository
+Audit ..> BackupRepository
+Backup ..> AutomationRunRepository
+Backup ..> BackupRepository
+PersistenceAdapter -- UserRepository
+PersistenceAdapter -- IssueRepository
+PersistenceAdapter -- WorkRepository
+PersistenceAdapter -- AuditRepository
+PersistenceAdapter -- ConfigurationRepository
+PersistenceAdapter -- ReportRepository
+PersistenceAdapter -- AutomationRunRepository
+PersistenceAdapter -- BackupRepository
+
+interface "RelationalStore" as RelationalStore
+component "Database Server" as Database
+PersistenceAdapter ..> RelationalStore
+Database -- RelationalStore
+note bottom of Database
+  The physical ER diagram specifies tables and constraints.
+  Consumers and owning classes are listed in the allocation table.
+end note
 @enduml
