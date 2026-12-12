@@ -48,23 +48,25 @@ API -> Collections: receivePaymentNotification(rawEvent)
 activate Collections
 
 Collections -> Gateway: verifyNotification(rawEvent)
+activate Gateway
+Gateway --> Collections: evidence: TransactionEvidence, or validation failure
+deactivate Gateway
 
 alt Invalid, unverified or unsettled notification
-  Gateway --> Collections: validation fails
-  Collections --> API: reject (no Payment created)
-  deactivate Collections
-  API --> Provider: rejected
-  deactivate API
+  note over Collections, Gateway: Reject: no Payment is created.
 
 else Verified settled transaction evidence
-  Gateway --> Collections: evidence: TransactionEvidence
 
   Collections -> Payments: isEventProcessed(evidence.eventId)
+  activate Payments
   Payments --> Collections: processed?
+  deactivate Payments
 
   alt Event already processed
     Collections -> Payments: findByProviderTransaction(evidence.providerTransactionId)
+    activate Payments
     Payments --> Collections: previously recorded Payment
+    deactivate Payments
 
     note over Collections,Payments
       Return the previously recorded outcome;
@@ -73,7 +75,9 @@ else Verified settled transaction evidence
 
   else New event
     Collections -> Payments: findByProviderTransaction(evidence.providerTransactionId)
+    activate Payments
     Payments --> Collections: existing Payment or none
+    deactivate Payments
 
     alt Transaction already recorded
       note over Collections,Payments
@@ -82,30 +86,44 @@ else Verified settled transaction evidence
       end note
 
     else New transaction
-      Collections -> PaymentEntity: fromEvidence(evidence)
-      PaymentEntity --> Collections: payment: Payment
+      create PaymentEntity
+      Collections -> PaymentEntity: <<create>> fromEvidence(evidence)
 
       Collections -> Collections: reconcileAutomatically(systemCtx, payment)
       activate Collections
 
       Collections -> Invoices: findOpenByReference(evidence.reference)
+      activate Invoices
       Invoices --> Collections: eligible open invoice candidates
+      deactivate Invoices
 
       opt Exactly one candidate
         Collections -> PaymentEntity: matchesExactly(invoice)
+        activate PaymentEntity
         PaymentEntity --> Collections: exactMatch: Boolean
+        deactivate PaymentEntity
       end
 
       alt One candidate AND matching reference, amount and currency
         group Atomic allocation and persistence
           Collections -> PaymentEntity: allocateTo(invoice, evidence.amount, true, null, null)
+          activate PaymentEntity
           PaymentEntity --> Collections: reconciliation: Reconciliation
+          deactivate PaymentEntity
 
           Collections -> InvoiceEntity: outstandingBalance()
+          activate InvoiceEntity
           InvoiceEntity --> Collections: remaining balance
+          deactivate InvoiceEntity
           Collections -> InvoiceEntity: refreshPaymentStatus(now)
+          activate InvoiceEntity
+          InvoiceEntity --> Collections
+          deactivate InvoiceEntity
 
           Collections -> Payments: save(payment)
+          activate Payments
+          Payments --> Collections: payment
+          deactivate Payments
 
           note right of Payments
             Persist Payment and its Reconciliation
@@ -113,7 +131,13 @@ else Verified settled transaction evidence
           end note
 
           Collections -> Invoices: save(invoice)
+          activate Invoices
+          Invoices --> Collections: invoice
+          deactivate Invoices
           Collections -> Audit: append(AuditEntry.record(...))
+          activate Audit
+          Audit --> Collections
+          deactivate Audit
         end
 
         note over PaymentEntity,InvoiceEntity
@@ -122,6 +146,9 @@ else Verified settled transaction evidence
         end note
 
         Collections -> Work: saveNotification(Notification.create(...))
+        activate Work
+        Work --> Collections
+        deactivate Work
 
         note right of Collections: Outcome: automatically reconciled
 
@@ -129,9 +156,15 @@ else Verified settled transaction evidence
 
         opt One candidate, same currency, different amount
           Collections -> PaymentEntity: recordDiscrepancy(difference)
+          activate PaymentEntity
+          PaymentEntity --> Collections
+          deactivate PaymentEntity
         end
 
         Collections -> Payments: save(payment)
+        activate Payments
+        Payments --> Collections: payment
+        deactivate Payments
 
         note over Payments,Invoices
           Payment stays PENDING_REVIEW.
@@ -140,7 +173,13 @@ else Verified settled transaction evidence
         end note
 
         Collections -> Audit: append(AuditEntry.record(...))
+        activate Audit
+        Audit --> Collections
+        deactivate Audit
         Collections -> Work: saveNotification(Notification.create(...))
+        activate Work
+        Work --> Collections
+        deactivate Work
 
         note right of Collections: Outcome: pending manual reconciliation
       end
@@ -149,10 +188,11 @@ else Verified settled transaction evidence
     end
   end
 
-  Collections --> API: recorded Payment / prior outcome
-  deactivate Collections
-  API --> Provider: acknowledged
-  deactivate API
 end
+
+Collections --> API: rejection, recorded Payment or prior outcome
+deactivate Collections
+API --> Provider: rejected or acknowledged
+deactivate API
 
 @enduml

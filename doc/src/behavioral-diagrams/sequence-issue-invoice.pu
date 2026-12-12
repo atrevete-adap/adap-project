@@ -219,15 +219,21 @@ else ready to issue
     create Doc
     Ctrl -> Doc : <<create>> InvoiceDocument(documentRef)
     Ctrl -> Inv : attachOriginalDocument(document)
+    activate Inv
+    Inv --> Ctrl
+    deactivate Inv
     Ctrl -> InvRepo : save(invoice)
     activate InvRepo
     InvRepo --> Ctrl : invoice
     deactivate InvRepo
     Ctrl -> AuditRepo : append(entry)
+    activate AuditRepo
     note right of AuditRepo
       entry = AuditEntry.record(...):
       who issued which number (NFR-05).
     end note
+    AuditRepo --> Ctrl
+    deactivate AuditRepo
 
     == Step 3: Send the invoice (UC-20) ==
 
@@ -256,6 +262,9 @@ else ready to issue
     Comm --> Ctrl : receipt
     deactivate Comm
     Ctrl -> Att : recordDispatch(receipt)
+    activate Att
+    Att --> Ctrl
+    deactivate Att
     Ctrl -> InvRepo : save(invoice)
     activate InvRepo
     InvRepo --> Ctrl : invoice
