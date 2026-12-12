@@ -256,8 +256,12 @@ function buildHtml(bodyHtml) {
     margin-bottom: 3pt;
   }
   .nav-sheet p {
-    margin: 2pt 0 3.5pt;
-    font-size: 8.3pt;
+    margin: 2pt 0 3pt;
+    font-size: 8.2pt;
+  }
+  .nav-sheet ul {
+    margin: 2pt 0 3pt;
+    font-size: 8.1pt;
   }
   .nav-sheet table {
     font-size: 7.2pt;
@@ -283,7 +287,7 @@ function buildHtml(bodyHtml) {
   }
   h2.major-section {
     font-size: 11.8pt;
-    margin: 9.5pt 0 4.5pt;
+    margin: 8pt 0 4pt;
     padding-bottom: 2.5pt;
     border-bottom: 1.5px solid #b8145d;
     color: #171c26;
@@ -292,7 +296,7 @@ function buildHtml(bodyHtml) {
   }
   h3 {
     font-size: 10pt;
-    margin: 8pt 0 3.5pt;
+    margin: 7pt 0 3pt;
     color: #171c26;
     page-break-after: avoid;
     break-after: avoid;
@@ -308,10 +312,10 @@ function buildHtml(bodyHtml) {
     border-radius: 3px;
     font-size: 10.5pt;
   }
-  p { margin: 3pt 0 5pt; }
-  ul, ol { margin: 3pt 0 5pt; padding-left: 15pt; }
-  ul ul { margin: 2pt 0 2pt; }
-  li { margin: 1.2pt 0; }
+  p { margin: 2.5pt 0 4.2pt; }
+  ul, ol { margin: 2.5pt 0 4pt; padding-left: 15pt; }
+  ul ul { margin: 1.5pt 0 1.5pt; }
+  li { margin: 0.9pt 0; }
   hr { border: none; border-top: 1px solid #d0d7e2; margin: 6pt 0; }
   blockquote {
     margin: 5pt 0 6pt;
@@ -341,8 +345,8 @@ function buildHtml(bodyHtml) {
   table {
     width: 100%;
     border-collapse: collapse;
-    margin: 4.5pt 0 6pt;
-    font-size: 7.75pt;
+    margin: 4pt 0 5.5pt;
+    font-size: 7.55pt;
     page-break-inside: auto;
   }
   thead { display: table-header-group; }
@@ -350,13 +354,13 @@ function buildHtml(bodyHtml) {
   th {
     background: #eceff4;
     border: 0.75pt solid #b8c2d1;
-    padding: 3pt 5pt;
+    padding: 2.5pt 4.5pt;
     font-weight: 700;
     color: #1f2735;
   }
   td {
     border: 0.75pt solid #cfd6e0;
-    padding: 2.8pt 5pt;
+    padding: 2.4pt 4.5pt;
     vertical-align: top;
   }
   figure.wf-fig {
@@ -378,10 +382,10 @@ function buildHtml(bodyHtml) {
   }
   figure.nav-fig img {
     max-width: 100%;
-    max-height: 100mm;
+    max-height: 98mm;
   }
   .nav-sheet:not(:has(table)) figure.nav-fig img {
-    max-height: 134mm;
+    max-height: 124mm;
   }
 </style>
 </head>

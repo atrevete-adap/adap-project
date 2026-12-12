@@ -2,7 +2,7 @@
 'use strict';
 
 /**
- * Reproducible renderer for all 5 modular $VIEW PNG diagrams in
+ * Reproducible renderer for all 6 modular $VIEW PNG diagrams in
  * doc/src/ui-design/navigation-model.pu -> doc/src/img/ui-nav*.png.
  *
  * Usage:
@@ -28,6 +28,7 @@ const VIEWS = [
   ['auth-workspace', 'ui-nav-auth-workspace.png'],
   ['customers', 'ui-nav-customers.png'],
   ['invoicing', 'ui-nav-invoicing.png'],
+  ['collections-approvals', 'ui-nav-collections-approvals.png'],
   ['operations', 'ui-nav-operations.png'],
 ];
 
@@ -49,6 +50,8 @@ if (!fs.existsSync(puSrc)) {
 
 const srcLines = fs.readFileSync(puSrc, 'utf8').replace(/\r\n/g, '\n').split('\n');
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'turbineh-nav-'));
+const spawnEnv = { ...process.env, PLANTUML_LIMIT_SIZE: '8192' };
+const useShell = !jarPath && process.platform === 'win32';
 
 try {
   for (const [view, pngName] of VIEWS) {
@@ -59,13 +62,18 @@ try {
     const cmd = jarPath ? 'java' : 'plantuml';
     const cmdArgs = jarPath
       ? ['-Djava.awt.headless=true', '-DPLANTUML_LIMIT_SIZE=8192', '-jar', jarPath, '-tpng', '-o', tmpDir, tmpPu]
-      : ['-DPLANTUML_LIMIT_SIZE=8192', '-tpng', '-o', tmpDir, tmpPu];
+      : ['-tpng', '-o', tmpDir, tmpPu];
 
-    const res = spawnSync(cmd, cmdArgs, { stdio: 'inherit' });
+    const res = spawnSync(cmd, cmdArgs, {
+      stdio: 'inherit',
+      env: spawnEnv,
+      shell: useShell,
+    });
     if (res.error || res.status !== 0) {
       console.error(`PlantUML failed for view "${view}" (status=${res.status}).`);
       if (res.error) console.error(res.error.message);
-      process.exit(res.status || 1);
+      process.exitCode = res.status || 1;
+      break;
     }
 
     const genPng = fs.existsSync(path.join(tmpDir, 'navigation-model.png'))
