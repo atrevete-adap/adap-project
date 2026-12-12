@@ -22,7 +22,7 @@ COMPONENTS = (
     'component-application-scheduler', 'component-ports',
     'component-repositories', 'component-repositories-operations',
 )
-CLASS_VIEWS = ('customers', 'invoicing', 'collections', 'access', 'operations', 'application', 'ports')
+CLASS_VIEWS = ('customers', 'invoicing', 'collections', 'access', 'operations', 'application', 'ports', 'patterns')
 
 PRINT_STYLE = '''
 @page { size: A4; margin: 18mm 16mm 17mm;
@@ -86,6 +86,50 @@ def class_sources(work):
     return sources
 
 
+# V8 design-pattern figures: one vector crop per pattern, cut from the rendered V8 view.
+PATTERN_FIGURES = {
+    'state': (('Invoice', 'InvoiceState', 'DraftState', 'PendingApprovalState', 'IssuedInvoiceState', 'OpenInvoiceState',
+               'IssuedState', 'SentState', 'OverdueState', 'PaidState', 'UncollectibleState', 'RectifiedState'),
+              ('P1 State', 'Issued data is frozen', 'FR2.3.1: overdue')),
+    'observer': (('DomainEventPublisher', 'DomainEventListener', 'StaffNotifier', 'AlertRuleEvaluator', 'DomainEvent',
+                  'Notification', 'WorkRepository', 'AlertRule'), ('P2 Observer', 'FR7, FR7.1')),
+    'strategy': (('Subscription', 'CommercialException', 'PricingStrategy', 'StandardPricing', 'TimeLimitedDiscountPricing',
+                  'FreePeriodPricing', 'ExtraServicePricing'), ('P3 Strategy', 'return baseRate.multiply')),
+    'adapter': (('PaymentGateway', 'CommunicationService', 'PaymentProviderAdapter', 'EmailAdapter', 'WhatsAppAdapter',
+                 'PaymentProviderApi', 'SmtpClient', 'WhatsAppCloudApi'), ('P4 Adapter',)),
+}
+
+
+def pattern_figures(svg_path, pad=16):
+    import re
+    svg = svg_path.read_text(encoding='utf-8')
+    boxes = {}
+    for name, body in re.findall(r'<g id="elem_([^"]+)">(.*?)</g>', svg, re.S):
+        xs, ys = [], []
+        for tag in re.finditer(r'<(rect|text)\b([^>]*)>', body):
+            attr = lambda key: (re.search(r'\s' + key + r'="([\d.]+)"', tag.group(2)) or [None, None])[1]
+            if attr('x') is None:
+                continue
+            x, y = float(attr('x')), float(attr('y'))
+            xs.append(x + float(attr('width') or attr('textLength') or 0))
+            xs.append(x)
+            ys += [y, y + float(attr('height') or 0) if tag.group(1) == 'rect' else y - 12]
+        texts = re.findall(r'>([^<]{3,})</text>', body)
+        if xs:
+            boxes[name] = (min(xs), min(ys), max(xs), max(ys), texts[0] if texts else '')
+    for key, (classes, notes) in PATTERN_FIGURES.items():
+        chosen = [boxes[c] for c in classes if c in boxes]
+        chosen += [b for b in boxes.values() if any(b[4].startswith(n) for n in notes)]
+        x0, y0 = min(b[0] for b in chosen) - pad, min(b[1] for b in chosen) - pad
+        width, height = max(b[2] for b in chosen) + pad - x0, max(b[3] for b in chosen) + pad - y0
+        header = re.search(r'<svg\b[^>]*>', svg).group(0)
+        new = re.sub(r'viewBox="[^"]*"', f'viewBox="{x0:.0f} {y0:.0f} {width:.0f} {height:.0f}"', header)
+        new = re.sub(r'\bwidth="[^"]*"', f'width="{width:.0f}px"', new)
+        new = re.sub(r'\bheight="[^"]*"', f'height="{height:.0f}px"', new)
+        new = re.sub(r'style="[^"]*"', f'style="width:{width:.0f}px;height:{height:.0f}px;background:#FFFFFF;"', new)
+        (SRC / 'img' / f'pattern-{key}.svg').write_text(svg.replace(header, new, 1), encoding='utf-8')
+
+
 def markdown(*paths):
     return subprocess.check_output([
         'pandoc', '--from=markdown+gfm_auto_identifiers', '--to=html5', '--section-divs',
@@ -108,7 +152,7 @@ def print_pdf(destination, title, body, base=SRC, style=''):
     print(destination.relative_to(ROOT), flush=True)
 
 
-def diagram_pdf(destination, title, diagrams, introduction=''):
+def diagram_pdf(destination, title, diagrams, introduction='', base=SRC):
     pages = [introduction] if introduction else []
     style = []
     for index, diagram in enumerate(diagrams, 1):
@@ -123,7 +167,7 @@ def diagram_pdf(destination, title, diagrams, introduction=''):
         pages.append(f'<section class="diagram" style="page:{page_name}">'
                      f'<img src="{diagram.as_uri()}" style="width:{width * scale:.1f}pt" '
                      f'alt="{html.escape(diagram.stem)}"></section>')
-    print_pdf(destination, title, '\n'.join(pages), style='\n'.join(style))
+    print_pdf(destination, title, '\n'.join(pages), base=base, style='\n'.join(style))
 
 
 def main():
@@ -160,6 +204,10 @@ def main():
                   markdown(arch / 'architecture.md', arch / 'component-allocation.md'), arch)
         print_pdf(DOC / 'structure-diagrams' / 'class-diagram-traceability.pdf', 'Class model reading guide',
                   markdown(structure / 'class-diagram-traceability.md'), structure)
+        pattern_figures(out / 'class-diagram-patterns.svg')
+        diagram_pdf(DOC / 'structure-diagrams' / 'design-patterns.pdf', 'Design patterns',
+                    [SRC / 'img' / f'pattern-{key}.svg' for key in PATTERN_FIGURES],
+                    markdown(structure / 'design-patterns.md'), base=structure)
         sequence_guide = '''<section class="sequence-guide"><h1>Behavioral sequence diagrams</h1>
         <p>Four TurbineH workflows show the messages and responsibilities across the runtime boundaries.</p>
         <ol><li>Monthly invoice generation</li><li>Draft, issue and send an invoice</li>

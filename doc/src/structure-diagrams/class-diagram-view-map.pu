@@ -28,12 +28,14 @@ skinparam arrow {
     FontSize 11
 }
 
-title Class Diagram View Map - Responsibilities and Interconnections (V1-V7)
+title Class Diagram View Map - Responsibilities and Interconnections (V1-V8)
 caption Every class has exactly one home view (shown with full attributes & methods).\nCross-view references appear as anchors (attributes only; home view named in each diagram's caption).\nFour hub classes carry almost every domain link between views: Customer (V1), Invoice (V2), User (V4) and AutomationRun (V5).
 
 rectangle "<b>V6: Application Layer</b>\n<i>Who coordinates each use case?</i>\n----\nControllers (8), Scheduler,\nExecutionContext, SystemTimer,\nValidationResult, Preview" as V6 #D9E4F7
 
 rectangle "<b>V7: Ports and Adapters</b>\n<i>How is the outside world plugged in?</i>\n----\n7 Service Ports, 14 Repositories,\n9 Infrastructure Adapters,\n6 Boundary DTOs" as V7 #DDF0E0
+
+rectangle "<b>V8: Design Patterns</b>\n<i>Which GoF patterns shape the design?</i>\n----\nState (Invoice lifecycle),\nObserver (FR7 events),\nStrategy (FR5.2 pricing),\nAdapter (simulated providers)" as V8 #FFFFFF
 
 rectangle "<b>Domain Model Views (V1 - V5)</b>" as DomainGroup #F5F7FA {
     rectangle "<b>V1: Customers & Subscriptions</b>\n<i>What has each customer contracted?</i>\n----\n<b>Hub: Customer</b>\nContact, CustomerContact, CustomerImport,\nSubscription, SubscriptionPause,\nCommercialException, RateTier,\nAnnualReview, Cancellation" as V1 #FFF9E6
@@ -64,12 +66,16 @@ V4 --> V1 : Customer, CommercialException, AnnualReview
 V4 --> V2 : Invoice (approvals [B4])
 V5 --> V2 : AccountingPeriod
 V5 --> V4 : User, ApiClient
+V8 ..> V2 : InvoiceState (State)
+V8 ..> V1 : PricingStrategy (Strategy)
+V8 ..> V4 : Notification, AlertRule (Observer)
+V8 ..> V7 : adaptees (Adapter)
 
 note right of V7
   **Overview page (all)**
-  Combines V1-V7 in a single zoomable
+  Combines V1-V8 in a single zoomable
   vector page using the exact same
-  package names (V1 .. V7).
+  package names (V1 .. V8).
 end note
 
 @enduml

@@ -1,0 +1,239 @@
+# Design Patterns
+
+Submission 3 asks for at least four design patterns integrated into the Submission 2 class diagram, with a justification for each, a complete overview diagram and code where it helps. TurbineH uses four GoF patterns from Sessions 3.3 and 3.4:
+
+| # | Pattern | Type | Problem it solves in TurbineH | Requirements | Course |
+| --- | --- | --- | --- | --- | --- |
+| P1 | **State** | Behavioral | What an invoice may do depends on its status | BR-06, FR2.3, FR2.3.1, FR2.8 | Session 3.4, slides 26–34 |
+| P2 | **Observer** | Behavioral | Many business events must reach users and alert rules | FR7, FR7.1, FR7.2 | Session 3.4, slides 4–15 |
+| P3 | **Strategy** | Behavioral | A commercial exception changes how a recurring invoice is priced | FR5.2, FR5.2.2 | Session 3.4, slides 16–25 |
+| P4 | **Adapter** | Structural | External providers have APIs the domain cannot use directly | FR3, FR2.7.1, NFR-07 | Session 3.3, slides 4–12 |
+
+**Where to find them.** All four are in [class-diagram.pu](class-diagram.pu): view **V8 Design Patterns** (page 10 of `class-diagram.pdf`) shows them with notes containing code, and the **Overview** (page 2) shows the complete system with the patterns in place. Each pattern is described below with the anatomy from Session 3.1 (slide 11): intent, motivation, structure and a code example. Design decisions 15–18 in the [reading guide](class-diagram-traceability.md) summarise them.
+
+---
+
+## P1 State: the invoice lifecycle
+
+**Intent.** Let an object change its behaviour when its internal state changes, so that it looks as if it changed its class (Session 3.4, slide 34).
+
+**Motivation.** An invoice moves through `DRAFT`, `PENDING_APPROVAL`, `ISSUED`, `SENT`, `OVERDUE`, `PAID`, `UNCOLLECTIBLE` and `RECTIFIED` (FR2.3). The same operation means different things in each state:
+
+- A draft can be edited; an issued invoice cannot, because issued fiscal data is frozen (BR-06).
+- `refreshPaymentStatus()` must move an open invoice to `OVERDUE` or `PAID` automatically (FR2.3.1), but must do nothing on a draft.
+- A correction can start from any issued invoice except one that is already rectified (FR2.8).
+
+Without the pattern, each of these `Invoice` methods needs its own `if (status == ...)` chain. That is the "conditional state-handling" problem of slide 27: the checks are scattered, and adding a state means editing every method.
+
+**Structure.**
+
+![State pattern in V8](../img/pattern-state.svg)
+
+*Preview. The full-size vector figure is at the end of the PDF; the same classes are on page 10 of `class-diagram.pdf`.*
+
+| Course role (slide 29) | TurbineH class |
+| --- | --- |
+| Context | `Invoice`, with `- state: InvoiceState` and `changeState(next)` |
+| State interface | `InvoiceState` |
+| Shared intermediate classes (slide 31) | `IssuedInvoiceState` (issued data is frozen) and `OpenInvoiceState` (the invoice can still be collected) |
+| Concrete states | `DraftState`, `PendingApprovalState`, `IssuedState`, `SentState`, `OverdueState`, `PaidState`, `UncollectibleState`, `RectifiedState` |
+
+What each state allows:
+
+| Operation | Draft | Pending approval | Issued / Sent / Overdue | Paid / Uncollectible | Rectified |
+| --- | --- | --- | --- | --- | --- |
+| `editDraft` | yes | yes (returns to Draft, approval no longer valid) | no (BR-06) | no | no |
+| `issue` | yes (to Pending approval if approval is needed) | only with a current approval | no | no | no |
+| `refreshPaymentStatus` | no effect | no effect | to Overdue or Paid (FR2.3.1) | no effect | no effect |
+| `createCorrection` | no | no | yes, original becomes Rectified (FR2.8) | yes | no |
+| `markUncollectible` | no | no | yes, with approval (FR11) | no | no |
+
+**Code example.**
+
+```java
+public class Invoice {                         // Context
+    private InvoiceStatus status;              // persisted (ER invoices.status)
+    private InvoiceState state = new DraftState();
+
+    public void applyDraftEdit(InvoiceProposal p, int expectedVersion) {
+        state.editDraft(this, p, expectedVersion);
+    }
+    void changeState(InvoiceState next) {      // called only by the states
+        state = next;
+        status = next.status();
+    }
+}
+
+abstract class IssuedInvoiceState implements InvoiceState {
+    public void editDraft(Invoice i, InvoiceProposal p, int v) {
+        throw new ImmutableInvoiceException(); // BR-06: issued data is frozen
+    }
+}
+
+abstract class OpenInvoiceState extends IssuedInvoiceState {
+    public void refreshPaymentStatus(Invoice i, DateTime now) {   // FR2.3.1
+        if (i.outstandingBalance().isZero()) i.changeState(new PaidState());
+        else if (now.isAfter(i.getDueDate())) i.changeState(new OverdueState());
+    }
+}
+```
+
+**Why it is a good fit.** Each rule lives in one place: immutability in `IssuedInvoiceState`, automatic transitions in `OpenInvoiceState`. A new state is a new class, so the existing ones are not edited (open/closed principle). It also uses the clean lifecycle from decision 14: "with discrepancy" and "disputed" are conditions, not states, so they do not become state classes.
+
+**Limits.** `InvoiceStatus` is still stored. The database keeps the enum value, and the state object is rebuilt from it when an invoice is loaded. Each state class adds a box to the diagram, which is why V8 hides the methods of the anchor classes.
+
+---
+
+## P2 Observer: business events to notifications and alert rules
+
+**Intent.** Define a one-to-many dependency, so that when one object changes state, all its dependents are notified automatically (Session 3.4, slide 15).
+
+**Motivation.** FR7 and the `NotificationEvent` enumeration define eleven events: invoice paid, follow-up sent, overdue, bounced delivery, dispute opened, annual review pending, approval rejected, and others. Different controllers raise them: collections, invoicing, subscriptions, approvals and automation. Each event must:
+
+- notify the customer's responsible user on the channel they chose (FR7, FR7.1), and
+- be checked against the administrators' alert rules (FR7.2).
+
+If every controller creates notifications and evaluates rules itself, each new event or new kind of recipient means editing several controllers.
+
+**Structure.**
+
+![Observer pattern in V8](../img/pattern-observer.svg)
+
+*Preview. The full-size vector figure is at the end of the PDF; the same classes are on page 10 of `class-diagram.pdf`.*
+
+| Course role (slide 13) | TurbineH class |
+| --- | --- |
+| Publisher (subject) | `DomainEventPublisher` (`subscribe`, `unsubscribe`, `publish`) |
+| Subscriber interface | `DomainEventListener` (`update(event)`) |
+| Concrete subscribers | `StaffNotifier` (FR7, FR7.1), `AlertRuleEvaluator` (FR7.2) |
+| State passed to subscribers | `DomainEvent` (event type, time, customer, invoice, actor) |
+| Clients that publish | `CollectionsController`, `InvoicingController`, `CustomerSubscriptionController`, `ApprovalController`, `AuditBackupController` |
+
+**Code example.**
+
+```java
+public class DomainEventPublisher {                      // Subject
+    private final List<DomainEventListener> listeners = new ArrayList<>();
+    public void subscribe(DomainEventListener l) { listeners.add(l); }
+    public void publish(DomainEvent e) {
+        for (DomainEventListener l : listeners) l.update(e);
+    }
+}
+
+public class StaffNotifier implements DomainEventListener {
+    public void update(DomainEvent e) {                  // FR7, FR7.1
+        User owner = e.getCustomer().getResponsible();
+        work.saveNotification(Notification.create(owner, e.getType(), priorityOf(e)));
+    }
+}
+
+// CollectionsController, after a verified automatic allocation (UC-07):
+events.publish(new DomainEvent(INVOICE_PAID, customer, invoice, now));
+```
+
+**Why it is a good fit.** Controllers depend only on the publisher, not on who reacts to an event. Adding a listener (for example a future daily digest) does not change any controller (open/closed principle), and each listener has one job (single responsibility).
+
+**A deliberate exception: audit.** The audit trail (FR9.1) is not a listener. NFR-05 requires an audit record for 100% of the critical operations in FR9.1. We guarantee that by writing the entry in the same transaction as the change, so a change can never be saved without its entry. With Observer, the entry would be written afterwards by a separate object, and could be lost if that step failed. Controllers therefore keep calling `AuditRepository.append` directly.
+
+---
+
+## P3 Strategy: pricing commercial exceptions
+
+**Intent.** Define a family of algorithms, put each one in its own class and make them interchangeable (Session 3.4, slide 25).
+
+**Motivation.** FR5.2 allows three temporary commercial exceptions on a subscription: a time-limited discount, a free period and an extra service with an agreed price. Each one changes the price of the monthly recurring invoice in a different way, and a discount stops applying when it ends (FR5.2.2). This is the course's own example (slide 17): a price that depends on a discount policy. Without the pattern, `Subscription.buildRecurringProposal` would need a `switch` on `ExceptionType`, and every new exception type would change it.
+
+**Structure.**
+
+![Strategy pattern in V8](../img/pattern-strategy.svg)
+
+*Preview. The full-size vector figure is at the end of the PDF; the same classes are on page 10 of `class-diagram.pdf`.*
+
+| Course role (slide 18) | TurbineH class |
+| --- | --- |
+| Context | `Subscription` (uses the strategy in `buildRecurringProposal`) |
+| Strategy interface | `PricingStrategy` (`price(baseRate, period)`) |
+| Concrete strategies | `StandardPricing` (no exception), `TimeLimitedDiscountPricing`, `FreePeriodPricing`, `ExtraServicePricing` |
+| Who chooses | `CommercialException.pricingStrategy()`, one class per `ExceptionType` |
+
+**Code example.**
+
+```java
+// Subscription.buildRecurringProposal(period)
+CommercialException ex = activeException(period);        // isActiveOn(), FR5.2.2
+PricingStrategy pricing = (ex == null) ? new StandardPricing() : ex.pricingStrategy();
+Money price = pricing.price(agreedRate, period);
+
+class TimeLimitedDiscountPricing implements PricingStrategy {
+    private BigDecimal percent;
+    public Money price(Money baseRate, YearMonth period) {
+        return baseRate.multiply(BigDecimal.ONE.subtract(percent.movePointLeft(2)));
+    }
+}
+class FreePeriodPricing implements PricingStrategy {
+    public Money price(Money baseRate, YearMonth period) {
+        return baseRate.multiply(BigDecimal.ZERO);   // nothing to pay
+    }
+}
+```
+
+**Why it is a good fit.** Each pricing rule is a small class that can be tested on its own. A new exception type means a new strategy and a new `ExceptionType` value, and `Subscription` does not change (open/closed principle). The approval flow (FR11) is unchanged: an exception only applies after `CommercialException.activate(approval)`.
+
+---
+
+## P4 Adapter: simulated external providers
+
+**Intent.** Let classes with incompatible interfaces work together by converting the interface of one class into the interface the client expects (Session 3.3, slide 12).
+
+**Motivation.** The payment provider is a simulated Stripe (FR3), and the email and WhatsApp providers may be simulated too (FR2.7.1). They must be replaceable by real providers without touching the domain, which also supports external API integration (NFR-07). Each has its own API: the payment provider returns JSON movements and signs its notifications; SMTP sends raw mail and reports bounces; WhatsApp sends template messages. The domain must not know any of this. It only needs `PaymentGateway` (check payments) and `CommunicationService` (send messages and read delivery reports).
+
+**Structure.**
+
+![Adapter pattern in V8](../img/pattern-adapter.svg)
+
+*Preview. The full-size vector figure is at the end of the PDF; the same classes are on page 10 of `class-diagram.pdf`.*
+
+| Course role (slide 10) | TurbineH classes |
+| --- | --- |
+| Target (interface the client expects) | `PaymentGateway`, `CommunicationService` |
+| Adapter | `PaymentProviderAdapter`, `EmailAdapter`, `WhatsAppAdapter` |
+| Adaptee (incompatible existing API) | `PaymentProviderApi`, `SmtpClient`, `WhatsAppCloudApi` |
+| Client | `CollectionsController`, `InvoicingController` (through the target interfaces) |
+
+**Code example.**
+
+```java
+public class PaymentProviderAdapter implements PaymentGateway {   // Adapter
+    private final PaymentProviderApi api;                          // Adaptee
+
+    public List<TransactionEvidence> queryTransactions(DateTime since) {
+        String json = api.fetchMovements(since.toIsoDate());  // provider format
+        return TransactionEvidence.parseAll(json);                 // domain's format
+    }
+    public TransactionEvidence verifyNotification(String rawEvent) {
+        if (!api.checkSignature(payload(rawEvent), signature(rawEvent)))
+            throw new InvalidNotificationException();
+        return TransactionEvidence.parse(rawEvent);
+    }
+}
+```
+
+**Why it is a good fit.** The domain depends on the target interfaces, not on any provider (dependency inversion). Changing provider means writing a new adapter. The Submission 2 diagram already had the targets and the adapters; what was missing were the adaptees and the translation. Without them the pattern was incomplete, so this submission adds both.
+
+---
+
+## Patterns considered and not used
+
+| Pattern | Where it could apply | Why it is not used |
+| --- | --- | --- |
+| Template Method (Session 3.4, slides 35–41) | The scheduled jobs all open a run, select items, process them and close the run | A good fit, but it would restructure the monthly-generation and reconciliation sequence diagrams days before the deadline. Recorded as a future improvement. |
+| Factory Method (Session 3.2, slides 9–19) | Creating a sender per delivery channel (the slide 10 notification example) | Overlaps with Adapter: each channel already has one adapter behind `CommunicationService`. |
+| Builder (Session 3.2, slides 31–39) | Building invoice proposals | `InvoiceProposal` is already a simple value object; a builder would add classes without removing complexity. |
+| Singleton (Session 3.2, slides 4–8) | `DomainEventPublisher`, `Scheduler` | One instance is enough, but it is created once by the application. A global access point would hide dependencies and make testing harder. |
+
+## Effect on the other design artifacts
+
+- **Class diagram:** new view V8 (page 10). The overview shows the new classes in package `V8: Design Patterns`. `Invoice` gains `state` and `changeState`, `CommercialException` gains `pricingStrategy()`, and `Money` gains `multiply`.
+- **Physical ER diagram:** unchanged. The invoice still stores `status`; state objects are not persisted.
+- **Sequence diagrams:** with Observer, the reconciliation and monthly-generation diagrams publish a `DomainEvent` instead of creating a `Notification` directly.
+- **Component diagram:** unchanged. `DomainEventPublisher` and the listeners belong to the existing application component.
