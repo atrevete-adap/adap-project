@@ -176,7 +176,9 @@ deactivate Staff
 alt invalid data, missing approval or closed period
     UI --> User : shows why issuance is blocked
     note right of User
-      Missing approval -> UC-17.
+      Missing approval -> UC-17
+      (submitForApproval: DRAFT ->
+      PENDING_APPROVAL).
       Closed period -> UC-18.
       The draft stays unnumbered.
     end note
@@ -265,6 +267,11 @@ else ready to issue
     activate Att
     Att --> Ctrl
     deactivate Att
+    Ctrl -> Inv : markSent()
+    activate Inv
+    note right of Inv : ISSUED -> SENT (State, #96)
+    Inv --> Ctrl
+    deactivate Inv
     Ctrl -> InvRepo : save(invoice)
     activate InvRepo
     InvRepo --> Ctrl : invoice

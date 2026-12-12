@@ -1,6 +1,6 @@
 @startuml class-diagram-view-map
 ' TurbineH - Internal Invoicing & Payment Tracking System (#81)
-' View Map: shows the responsibility of each modular class diagram view (V1-V7)
+' View Map: shows the responsibility of each modular class diagram view (V1-V8)
 ' and how the views interconnect through shared anchor (hub) classes.
 ' Note: class names are listed as text inside view packages so no box looks like
 ' an empty UML class. Full class definitions live in class-diagram.pu.
@@ -50,7 +50,7 @@ rectangle "<b>Domain Model Views (V1 - V5)</b>" as DomainGroup #F5F7FA {
 }
 
 ' Application -> Ports (dependency inversion) & Domain
-V6 ..> V7 : 35 controller -> port\n& repository dependencies
+V6 ..> V7 : 45 controller -> port\n& repository dependencies
 V6 ..> DomainGroup : coordinates domain classes\n(domain never depends on V6)
 
 ' Cross-view domain connections (tail view -> anchor home view)
@@ -66,10 +66,11 @@ V4 --> V1 : Customer, CommercialException, AnnualReview
 V4 --> V2 : Invoice (approvals [B4])
 V5 --> V2 : AccountingPeriod
 V5 --> V4 : User, ApiClient
-V8 ..> V2 : InvoiceState (State)
-V8 ..> V1 : PricingStrategy (Strategy)
+V2 --> V8 : InvoiceState (State)
+V1 ..> V8 : PricingStrategy (Strategy)
 V8 ..> V4 : Notification, AlertRule (Observer)
-V8 ..> V7 : adaptees (Adapter)
+V7 --> V8 : adaptees (Adapter)
+V8 ..> V7 : WorkRepository, UserRepository (Observer)
 V6 ..> V8 : DomainEventPublisher (Observer)
 
 note right of V7

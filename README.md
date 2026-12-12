@@ -41,7 +41,7 @@ This project models and designs an **independent, internal responsive web applic
 - `doc/` — Final deliverables in PDF format, organized by view:
   - `doc/architectural-view/` — `architecture.pdf`, `component-diagram.pdf` (runtime boundaries, application contracts, integration ports and repositories).
   - `doc/user-manual/` — `user-manual.pdf` (role-based guidance with annotated wireframes).
-  - `doc/structure-diagrams/` — `domain-model.pdf`, `class-diagram.pdf` (View Map, complete Overview and seven modular views V1–V7), `class-diagram-traceability.pdf` (Reading Guide and Traceability).
+  - `doc/structure-diagrams/` — `domain-model.pdf`, `class-diagram.pdf` (View Map, complete Overview and eight modular views V1–V8, V8 = design patterns), `class-diagram-traceability.pdf` (Reading Guide and Traceability), `design-patterns.pdf` (the four GoF patterns: State, Observer, Strategy, Adapter).
   - `doc/behavioral-diagrams/` — `use-case-diagram.pdf`, `use-case-specification.pdf`, `sequence-diagrams.pdf` (four scenarios).
   - `doc/data-design/` — `er-diagram.pdf`.
   - `doc/ui-design/` — `ui-design.pdf` (annotated GUI wireframes traced to `UC-01`–`UC-22`, role/capability matrix, `NFR-01`/`NFR-02` rationale and out-of-scope guardrails; navigation model to be added in `#95`).
@@ -50,13 +50,13 @@ This project models and designs an **independent, internal responsive web applic
 - `doc/src/` — Editable source files, mirroring the same view folders:
   - `doc/src/architectural-view/` — `architecture.md`, `component-diagram.pu` and `component-allocation.md` (workflow modules, classes and ports).
   - `doc/src/user-manual/` — editable user manual aligned with the UI screen IDs.
-  - `doc/src/structure-diagrams/` — `domain-model.pu`, `class-diagram-view-map.pu`, `class-diagram.pu` (one source, Overview + V1–V7 modular views) and `class-diagram-traceability.md` (Reading Guide and Traceability).
+  - `doc/src/structure-diagrams/` — `domain-model.pu`, `class-diagram-view-map.pu`, `class-diagram.pu` (one source, Overview + V1–V8 modular views), `class-diagram-traceability.md` (Reading Guide and Traceability) and `design-patterns.md` (pattern rationale and code examples).
   - `doc/src/behavioral-diagrams/` — `use-case-diagram.pu`, [`use-cases/`](doc/src/behavioral-diagrams/use-cases/README.md) (Cockburn contracts UC-01 to UC-22 with index and traceability; `use-case-specification.md` redirects to this index), and `sequence-*.pu`.
   - `doc/src/data-design/` — `er-diagram.pu`.
   - `doc/src/ui-design/` — [`ui-design.md`](doc/src/ui-design/ui-design.md) and `wireframes/` (25 editable mid-fidelity HTML wireframes sharing `wireframe.css`).
   - `doc/src/requirements/` — `requirements.md` (Business, User, Functional with sub-requirements and MoSCoW priorities, Non-Functional Requirements, contradictions and out-of-scope items).
   - `doc/src/scrum-reports/` — `scrum-report.md` (Submission 1) and `scrum-report-delivery-2.md` (Submission 2).
-  - `doc/src/img/` — Exported diagram images, rendered UI wireframes (`ui-*.png`), and GitHub Projects board screenshots.
+  - `doc/src/img/` — Exported diagram images (including the `pattern-*.svg` figures), rendered UI wireframes (`ui-*.png`), and GitHub Projects board screenshots.
 - `notes/` — Coordination and review notes; not part of the deliverables.
 - `scripts/validate-use-cases.cjs` — `node scripts/validate-use-cases.cjs` checks the use case contracts' structure, links and traceability against the requirements.
 - `scripts/validate-class-diagram.cjs` — `node scripts/validate-class-diagram.cjs` checks the class diagram's consistency with the domain model and the use cases.
