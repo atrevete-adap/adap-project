@@ -107,6 +107,7 @@ UI_02 -l-> UI_05 : Import CSV\n[IMPORT_CUSTOMERS]
 UI_05 --> UI_02 : Done or Cancel
 UI_02 -r-> UI_03 : New customer\n[MANAGE_CUSTOMERS]
 UI_02 --> UI_04 : Open row
+UI_04 -u-> UI_02 : Directory
 UI_03 --> UI_04 : Save [valid]
 UI_03 -l-> UI_02 : Cancel
 UI_04 -u-> UI_03 : Edit [MANAGE_CUSTOMERS]
@@ -374,7 +375,9 @@ state "UI-07 · Invoices List" as UI_07 : Drafts · Pending · Issued · Overdue
 state "View N1b · Customers & Subs\n(UI-03 Tax/Contact · UI-04)" as ExtN1b <<external>>
 
 UI_01 --> UI_07 : Invoices or Overdue
-UI_07 --> UI_01 : Home
+UI_07 -l-> UI_01 : Home
+ExtN1b -l-> UI_01 : Home
+UI_07 -[hidden]d-> ExtN1b
 
 ' --- Column 2: Draft & Corrective Composer (UI-08) ---
 state "UI-08 · Invoice Composer" as UI_08 : Draft & Corrective (Series R)\n30s autosave · amber >50%

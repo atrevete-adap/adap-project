@@ -204,7 +204,7 @@ if (fs.existsSync(uiDocAbs)) {
       overview: [
         ['UI_08', 'UI_09'], ['UI_09', 'UI_10'], ['UI_10', 'UI_08'], ['UI_10', 'UI_07'],
         ['UI_08', 'UI_07'], ['UI_12', 'UI_10'], ['UI_13', 'UI_09'], ['UI_13', 'UI_08'],
-        ['UI_17', 'UI_18'], ['UI_02', 'UI_01'], ['UI_07', 'UI_01'],
+        ['UI_17', 'UI_18'], ['UI_02', 'UI_01'], ['UI_04', 'UI_02'], ['UI_07', 'UI_01'],
         ['UI_14', 'ShellNav'], ['UI_16', 'ShellNav'], ['UI_17', 'ShellNav'],
       ],
       'auth-workspace': [
@@ -218,7 +218,7 @@ if (fs.existsSync(uiDocAbs)) {
       invoicing: [
         ['UI_01', 'UI_08'], ['UI_01', 'UI_09'], ['UI_01', 'UI_10'],
         ['UI_08', 'UI_09'], ['UI_09', 'UI_10'], ['UI_10', 'UI_08'],
-        ['UI_10', 'UI_07'], ['UI_08', 'UI_07'],
+        ['UI_10', 'UI_07'], ['UI_08', 'UI_07'], ['ExtN1b', 'UI_01'],
       ],
       'collections-approvals': [
         ['UI_01', 'UI_11'], ['UI_01', 'UI_12'], ['UI_01', 'UI_13'],
@@ -250,14 +250,16 @@ if (fs.existsSync(uiDocAbs)) {
         if (body) validateGuardTokens(body, viewName, `state ${id} body`);
       }
 
-      // Build forward & reverse adjacency maps
+      // Build forward, reverse & capability-free reverse adjacency maps
       const adj = new Map();
       const revAdj = new Map();
+      const revCapFreeAdj = new Map();
       const outNonSelf = new Map();
       const viewEdgeSet = new Set();
       for (const id of states.keys()) {
         adj.set(id, []);
         revAdj.set(id, []);
+        revCapFreeAdj.set(id, []);
         outNonSelf.set(id, 0);
       }
       adj.set('[*]', []);
@@ -269,8 +271,13 @@ if (fs.existsSync(uiDocAbs)) {
         check(states.has(e.to), `[${viewName}] Transition target "${e.to}" is not a declared state.`);
         if (!adj.has(e.from)) adj.set(e.from, []);
         adj.get(e.from).push(e.to);
+        const normLabel = e.label.replace(/\\n/g, ' ');
+        const edgeGuards = (normLabel.match(/\[[^\]]+\]/g) || []).join(' ');
+        const edgeGuardTokens = edgeGuards.match(/\b[A-Z][A-Z0-9_]{1,}\b/g) || [];
+        const hasCapGuard = edgeGuardTokens.some(tok => validCapabilities.has(tok));
         if (e.from !== '[*]' && revAdj.has(e.to)) {
           revAdj.get(e.to).push(e.from);
+          if (!hasCapGuard) revCapFreeAdj.get(e.to).push(e.from);
         }
         if (e.from !== e.to && outNonSelf.has(e.from)) {
           outNonSelf.set(e.from, outNonSelf.get(e.from) + 1);
@@ -311,10 +318,30 @@ if (fs.existsSync(uiDocAbs)) {
         }
       }
 
+      // Capability-free reverse BFS back to UI_01 for authenticated states (zero RBAC exit traps)
+      const UNAUTH_STATES = new Set(['Unauth', 'UI_00', 'UI_00_a', 'UI_00_b', 'UI_00_c']);
+      const capFreeRevVisited = new Set(['UI_01']);
+      const capFreeQueue = ['UI_01'];
+      while (capFreeQueue.length) {
+        const cur = capFreeQueue.shift();
+        for (const prev of (revCapFreeAdj.get(cur) || [])) {
+          if (!capFreeRevVisited.has(prev)) {
+            capFreeRevVisited.add(prev);
+            capFreeQueue.push(prev);
+          }
+        }
+      }
+
       for (const id of states.keys()) {
         check(fwdVisited.has(id), `[${viewName}] Unreachable state node "${id}" from ${rootNode}.`);
         check((outNonSelf.get(id) || 0) >= 1, `[${viewName}] Dead-end state node "${id}" has no outgoing exit transition.`);
         check(revVisited.has(id), `[${viewName}] Sink state node "${id}" has no directed return path back to UI_01.`);
+        if (!UNAUTH_STATES.has(id)) {
+          check(
+            capFreeRevVisited.has(id),
+            `[${viewName}] Capability exit trap on "${id}": no capability-free return path back to UI_01.`
+          );
+        }
       }
 
       // Per-view mandatory contract edge check
