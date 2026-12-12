@@ -12,9 +12,9 @@ For staff using TurbineH to manage customers, invoices and payments. The numbere
 
 Use the sidebar to open the sections available to your account. On mobile, use **Home**, **Customers**, **Invoices**, **Approvals** and **More**. If an action is disabled, check the reason shown. If a link opens **403 Access denied**, choose **Back to workspace** and ask the responsible administrator whether you need that access.
 
-- **Operational User:** Start at [Daily workspace](#ui-01--daily-workspace-and-notifications), then see [Customers](#ui-02--find-customers), [Invoices](#ui-07--find-invoices) or [Reconciliation](#ui-11--reconcile-or-reverse-a-payment).
-- **Administrator:** See [Subscriptions](#ui-06--manage-subscriptions-and-cancellation), [Approvals](#ui-13--decide-or-track-approvals) and [Staff assignments](#ui-15--staff-assignments-and-delegations).
-- **Super Administrator:** See [Policies and templates](#ui-16--change-policies-and-templates), [Audit and automation](#ui-17--inspect-audit-and-automation-health) and [Backup and recovery](#ui-18--create-a-backup-and-restore-safely).
+- **Operational User:** Start at [Daily workspace](#ui-01--daily-workspace-and-notifications), then see [Customers](#ui-02--find-customers), [Invoices](#ui-07--find-invoices), [Reconciliation](#ui-11--reconcile-or-reverse-a-payment) or [Billing issues](#ui-12--handle-billing-or-delivery-issues).
+- **Administrator:** See [Subscriptions](#ui-06--manage-subscriptions-and-cancellation), [Approvals](#ui-13--decide-or-track-approvals), [Finance and periods](#ui-14--use-finance-and-manage-accounting-periods) and [Staff assignments](#ui-15--staff-assignments-and-delegations).
+- **Super Administrator:** See [Finance and periods](#ui-14--use-finance-and-manage-accounting-periods), [Policies and templates](#ui-16--change-policies-and-templates), [Audit and automation](#ui-17--inspect-audit-and-automation-health) and [Backup and recovery](#ui-18--create-a-backup-and-restore-safely).
 
 ## UI-00 · Sign in and password recovery
 
@@ -30,7 +30,7 @@ Use the sidebar to open the sections available to your account. On mobile, use *
 
 **All staff · UC-09**
 
-1. Review the work queue (④). Open a ready draft to issue it, a failed delivery to inspect the invoice, or a task for reconciliation, billing issues, approvals, annual reviews or pending cancellations. The available shortcuts depend on your permissions.
+1. Review the work queue (④): **Due soon**, **Overdue**, **To reconcile**, **Delivery problems**, **Approvals**, **Annual reviews** and **My tasks**. Open the relevant card, or open a ready draft to review it for issuance. The available actions depend on your permissions.
 2. Use **Mark read** or **Mark handled** in notifications (⑤). Reading an overdue alert leaves the invoice overdue. Resolve the underlying task on its own screen.
 3. Add favourites or use recent items (⑥) and saved views to return to frequent work. Administrators with broader scope can use **Global inbox**. External cancellation requests appear as pending tasks.
 
@@ -82,7 +82,7 @@ Check the status, tags, assigned staff and any temporary delegation in the heade
 
 1. In the customer record, open **Subscription**. Check terms, start date and any prorated charge. Complete missing fiscal details before confirming.
 2. Select **Pause subscription** to record a reason and dates. For an exception or annual review, verify the evidence and effective date. Keep the current rate until any required approval is applied.
-3. Choose **Record cancellation** on the customer or subscription, or open the pending workspace task. Check the reason, date and **Current Obligations** timestamp and currencies. If unavailable, choose **Retry query** or **Keep pending**.
+3. With `CANCEL_SUBSCRIPTIONS`, choose **Record cancellation** or open the pending task in **My tasks**. Check the reason, date and **Current Obligations**. If unavailable, choose **Retry query** or **Keep pending**.
 4. Choose **Confirm cancellation** after a successful check. Debt triggers a warning but does not stop confirmation. Future recurring billing stops from the effective date; past invoices remain collectible.
 
 ![UI-06. Terms (①–②), proration (③–④), pause and annual review controls (⑤–⑦).](../img/ui-06-subscription.png)
@@ -141,7 +141,7 @@ Choose **Invoices** and use the **Drafts**, **Pending approval**, **Issued**, **
 
 **Staff with `MANAGE_ISSUES`; pause requires `PAUSE_FOLLOW_UP` · UC-16, UC-08**
 
-1. Open the workspace's billing issues queue or choose **Issues** in the sidebar and select **+ New issue**. You can also use **Report issue** on a customer or invoice, or **Open issue** from reconciliation. Verify the linked record, owner, priority and review date.
+1. To inspect an existing issue, open **Issues** in the sidebar or follow the issue from an **Overdue** or **Delivery problems** card. To log a new issue, choose **+ New issue**, **Report issue** on a customer or invoice, or **Open issue** in reconciliation. Check the linked record, owner, priority and review date.
 2. Add internal comments or permitted files. Use restricted notes only when authorised. Request a fresh link when an attachment link has expired and you still have access.
 3. If follow-up must pause, record a reason and review date. The balance remains unpaid. Select **Resume reminders** when appropriate. Use **Close issue** after recording the resolution.
 
@@ -152,8 +152,8 @@ Choose **Invoices** and use the **Drafts**, **Pending approval**, **Issued**, **
 **Requesters see My requests; AD and SA decide within their authority · UC-17**
 
 1. Open **Approvals** from the workspace, then **To decide**. Check **Why pending**, the proposal version, financial impact and evidence. Above-threshold proposals go to the authorised Super Administrator.
-2. When eligible, enter a comment and choose **Approve** or **Reject**. If you submitted the proposal, a different eligible person must decide. Reload a changed proposal before deciding. Open an approved invoice draft to return to the issue preview (UI-09).
-3. Track requests in **My requests**. Use permitted reassignment when an eligible substitute is needed.
+2. When eligible, enter a comment and choose **Approve** or **Reject**. If you submitted the proposal, a different eligible person must decide. Reload a changed proposal before deciding.
+3. Track requests in **My requests**. Open an approved invoice draft to return to the issue preview (UI-09). For a rejected invoice draft, choose **Revise** to return to the invoice editor (UI-08). Use reassignment if you have permission and an eligible substitute is needed.
 
 ![UI-13. Pending queue (①–②), proposal diff (③), separation of duties and decision (④–⑤).](../img/ui-13-approvals.png)
 
@@ -163,7 +163,7 @@ Choose **Invoices** and use the **Drafts**, **Pending approval**, **Issued**, **
 
 1. Open **Finance**. Choose the date range and filters. Read totals per currency. Open a figure to inspect its underlying records or switch the chart to **Data table**.
 2. In **Reports & exports**, request the CSV, PDF report or accounting package. For exports of more than 1,000 items, check **Jobs**. Download the file while the link is valid and you still have access.
-3. Open **Accounting periods** in Finance, or use the workspace's periods shortcut if you manage periods without access to financial reports. Choose **Close** for an open or reopened period, or **Reopen** for a closed period if you have that permission. Review the checklist, record the reason and confirm. Issued invoices stay unchanged.
+3. Open **Accounting periods** in Finance. If you only have period permissions, choose **Periods** in the sidebar or under **More** on mobile. Select **Close** for an open or reopened period, or **Reopen** for a closed period if authorised. Review the checklist and enter a reason. Confirm with **Close period** or **Reopen period**. Issued invoices stay unchanged.
 
 ![UI-14. Filters and currency totals (①–②), metrics, exports and periods (③–⑤).](../img/ui-14-finance.png)
 
@@ -184,7 +184,7 @@ Choose **Invoices** and use the **Drafts**, **Pending approval**, **Issued**, **
 **Policies: SA with `CONFIGURE_SYSTEM` · Templates: staff with `EDIT_TEMPLATES` · UC-13**
 
 1. In **Configuration**, select the permitted section and compare current and proposed policy. Preview its scope, verify the effective date and give a reason before applying a version.
-2. Open **Communication & templates**. If you can edit templates without access to system policies, use the workspace's templates shortcut. Choose the language, check the required tokens and use **Send test to myself**. After reviewing the test, save the template version. Changes apply to future work.
+2. Open **Communication & templates** in Configuration. If you can edit templates but cannot change system policies, choose **Templates** in the sidebar or under **More** on mobile. Choose the language, check the required tokens and use **Send test to myself**. Review the test and save the version for future work.
 
 ![UI-16. Policy sections (①), schedule preview (②) and version controls (③–⑥).](../img/ui-16-configuration.png)
 
@@ -192,7 +192,7 @@ Choose **Invoices** and use the **Drafts**, **Pending approval**, **Issued**, **
 
 **SA with `INSPECT_AUDIT` · UC-14**
 
-1. Open **Audit & health** from the sidebar, or use a run or health link in **Configuration** if you have both permissions. Check recurring invoice runs, pending dispatch, integration errors and the last verified backup. For a run with errors, inspect the counts and affected stages.
+1. Open **Audit & health** from the sidebar, or use a run or health link in **Configuration** if you have both permissions. Check recurring invoice runs, pending dispatch, integration errors and the last verified backup. For a run marked **Completed with errors**, inspect the counts and affected stages.
 2. Filter the audit trail and open an event to see the action, result and correlation ID. The audit trail is read-only. Use **Go to Backup & recovery** to manage backups when you have the required access.
 
 ![UI-17. Health cards (①), run history (②) and append-only audit records (③–④).](../img/ui-17-audit-health.png)
@@ -203,7 +203,7 @@ Choose **Invoices** and use the **Drafts**, **Pending approval**, **Issued**, **
 
 1. Open **Backup & recovery**. To create a manual copy, choose **Create manual backup**, review the scope and confirm. Check that the copy is verified. A failed or invalid copy leaves the last valid recovery point available.
 2. To restore, choose **Restore** on a **Valid** backup and select the approved target. Review the scope and effects. You can cancel before confirming without changing the target. Enter a reason and type the exact target name to enable **Restore backup**.
-3. Wait for validation of the snapshot, invoice/PDF links, balances, permissions and audit. If any check fails, keep billing blocked. Inspect the audit trail if you have access and coordinate a retry with the authorised recovery operator.
+3. Wait for the validation checks. If a check fails, the status is **Recovery incomplete** and billing stays blocked. Choose **Close** to return to **Backup & recovery**, or **Inspect audit** if you have permission.
 
 ![UI-18. Backup status, verified inventory and manual backup gate (①–③).](../img/ui-18-backup-recovery.png)
 
@@ -222,5 +222,5 @@ Choose **Invoices** and use the **Drafts**, **Pending approval**, **Issued**, **
 | PDF pending or delivery bounced (UI-10) | Check the document stage and eligible contact. Resume document generation or resend the existing issued document. |
 | Payment has no verified match (UI-11) | Leave it for review. Check amount, currency and reference before allocating. |
 | Self-approval blocked (UI-13) | Ask a different eligible approver to review the current proposal. |
-| `403 Access denied` on Finance (UI-14) | Check that your account has `VIEW_FINANCIAL_REPORTS`, even if you are a Super Administrator. If you only manage periods, go back to the workspace and open the periods shortcut. |
-| Restore validation failed (UI-18.b) | Leave billing blocked, inspect the failed stage and escalate to the authorised recovery operator. |
+| `403 Access denied` on Finance (UI-14) | Reports require `VIEW_FINANCIAL_REPORTS`, even for a Super Administrator. If you only manage periods, choose **Back to workspace** and open **Periods** in the sidebar or under **More** on mobile. |
+| **Recovery incomplete** (UI-18.b) | Keep billing blocked. Choose **Close**, or **Inspect audit** if permitted, and contact the authorised recovery operator. |

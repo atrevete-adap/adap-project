@@ -87,7 +87,7 @@ Status as of 12/12/2026. Work addresses the Submission 2 evaluation feedback (#7
 | UI: graphical user interface wireframes traced to use cases (UC-01 to UC-22) | #94 | Done (PR #101) |
 | UI: navigation modeling diagram (screens, transitions, and guard conditions) | #95 | Done (PR #104) |
 | Design Patterns: integrate >=4 GoF patterns into UML class diagram and document rationale | #96 | Open |
-| Documentation: create User Manual for TurbineH (`.pdf`) | #97 | Manual in PR #102; navigation check and second review pending |
+| Documentation: create User Manual for TurbineH (`.pdf`) | #97 | Manual aligned with the final navigation and reviewed by Víctor; follow-up in PR #107 |
 | Update README for Submission 3 | #85 | Done (PR #92) |
 | Scrum Report – Submission 3 | #86 | Open |
 | Export Submission 3 artifacts to PDF in `doc/` | #87 | Open |
