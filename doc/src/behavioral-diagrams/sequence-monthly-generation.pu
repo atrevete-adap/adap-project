@@ -32,6 +32,7 @@ title Sequence Diagram - Monthly Invoice Generation (UC-06; FR2.1, FR14.3)
 box "Server · application" #EBF0F5
     participant Sched as "scheduler : Scheduler" <<control>>
     participant Ctrl as "invoicingCtrl : InvoicingController" <<control>>
+    participant Events as "events : DomainEventPublisher"
 end box
 
 box "Server · domain" #FFFFFF
@@ -43,7 +44,6 @@ box "Server · domain" #FFFFFF
     participant Config as "configRepo : ConfigurationRepository" <<interface>>
     participant Pdf as "pdfRenderer : PdfRenderer" <<interface>>
     participant Storage as "storage : DocumentStorage" <<interface>>
-    participant Notif as "alert : Notification"
     participant RunRepo as "runRepo : AutomationRunRepository" <<interface>>
 end box
 
@@ -142,8 +142,14 @@ loop for each subscription
 end
 
 opt any item failed
-    create Notif
-    Ctrl -> Notif : <<create>> create(staff, AUTOMATION_FAILURE, HIGH)
+    Ctrl -> Events : publish(DomainEvent(AUTOMATION_FAILURE, ...))
+    activate Events
+    note right of Events
+      Observer (#96): StaffNotifier informs
+      the administrators (FR7).
+    end note
+    Events --> Ctrl
+    deactivate Events
 end
 
 Ctrl -> Run : finish(now)
