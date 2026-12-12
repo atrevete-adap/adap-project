@@ -75,6 +75,9 @@ loop for each subscription
 
     alt already invoiced (FR14.3, no duplicates)
         Ctrl -> Run : recordItem(ref, "issuance", SKIPPED, "already invoiced")
+        activate Run
+        Run --> Ctrl
+        deactivate Run
     else not invoiced yet
         Ctrl -> Sub : buildRecurringProposal(period)
         activate Sub
@@ -90,6 +93,9 @@ loop for each subscription
 
         alt draft not valid
             Ctrl -> Run : recordItem(ref, "draft", FAILED, messages)
+            activate Run
+            Run --> Ctrl
+            deactivate Run
         else draft valid
             Ctrl -> Config : activeSeries(RECURRING)
             activate Config
@@ -113,13 +119,24 @@ loop for each subscription
             Storage --> Ctrl : documentRef
             deactivate Storage
             Ctrl -> Inv : attachOriginalDocument(document)
+            activate Inv
+            Inv --> Ctrl
+            deactivate Inv
             Ctrl -> InvRepo : save(invoice)
+            activate InvRepo
+            InvRepo --> Ctrl : invoice
+            deactivate InvRepo
             Ctrl -> Ctrl : sendInvoice(ctx, invoice)
+            activate Ctrl
             note right of Ctrl
               UC-20: email to the
               eligible recipients.
             end note
+            deactivate Ctrl
             Ctrl -> Run : recordItem(ref, "delivery", CREATED)
+            activate Run
+            Run --> Ctrl
+            deactivate Run
         end
     end
 end
@@ -130,7 +147,13 @@ opt any item failed
 end
 
 Ctrl -> Run : finish(now)
+activate Run
+Run --> Ctrl
+deactivate Run
 Ctrl -> RunRepo : save(run)
+activate RunRepo
+RunRepo --> Ctrl : run
+deactivate RunRepo
 Ctrl --> Sched : run
 deactivate Ctrl
 deactivate Sched
