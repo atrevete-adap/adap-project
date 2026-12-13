@@ -41,6 +41,7 @@ box "Server · domain" #FFFFFF
     participant Sub as "sub : Subscription"
     participant InvRepo as "invoiceRepo : InvoiceRepository" <<interface>>
     participant Inv as "invoice : Invoice"
+    participant Doc as "document : InvoiceDocument"
     participant Config as "configRepo : ConfigurationRepository" <<interface>>
     participant Pdf as "pdfRenderer : PdfRenderer" <<interface>>
     participant Storage as "storage : DocumentStorage" <<interface>>
@@ -92,7 +93,7 @@ loop for each subscription
         deactivate Inv
 
         alt draft not valid
-            Ctrl -> Run : recordItem(ref, "draft", FAILED, messages)
+            Ctrl -> Run : recordItem(ref, "draft", FAILED, join(validation.messages))
             activate Run
             Run --> Ctrl
             deactivate Run
@@ -118,6 +119,8 @@ loop for each subscription
             activate Storage
             Storage --> Ctrl : documentRef
             deactivate Storage
+            create Doc
+            Ctrl -> Doc : <<create>> InvoiceDocument(documentRef)
             Ctrl -> Inv : attachOriginalDocument(document)
             activate Inv
             Inv --> Ctrl
@@ -133,7 +136,7 @@ loop for each subscription
               eligible recipients.
             end note
             deactivate Ctrl
-            Ctrl -> Run : recordItem(ref, "delivery", CREATED)
+            Ctrl -> Run : recordItem(ref, "delivery", CREATED, null)
             activate Run
             Run --> Ctrl
             deactivate Run
@@ -165,10 +168,13 @@ deactivate Ctrl
 deactivate Sched
 
 note over Sched, InvRepo
-  Recovery (1a): after an outage the Scheduler calls
-  generateMonthlyInvoices() again for the missed period.
-  Step [06] skips invoices already issued, so only the
-  missing ones are created.
+  Recovery (UC-06 1a / UC-19): after an outage the Scheduler calls
+  generateMonthlyInvoices() again for the missed period. Step [06]
+  skips subscriptions already issued and preserved, so only the
+  missing invoices are created. If an invoice was issued (number and
+  IssuedSnapshot persisted) before PDF preservation or delivery failed,
+  recovery retains the issued number/snapshot and resumes only the
+  missing stage via resumeDocumentStage() / sendInvoice().
 end note
 
 @enduml

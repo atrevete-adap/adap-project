@@ -267,11 +267,13 @@ else ready to issue
     activate Att
     Att --> Ctrl
     deactivate Att
-    Ctrl -> Inv : markSent()
-    activate Inv
-    note right of Inv : ISSUED -> SENT (State, #96)
-    Inv --> Ctrl
-    deactivate Inv
+    opt [receipt.status in {SENT, DELIVERED}]
+        Ctrl -> Inv : markSent()
+        activate Inv
+        note right of Inv : ISSUED -> SENT (State, #96;\nQUEUED waits for delivery report)
+        Inv --> Ctrl
+        deactivate Inv
+    end
     Ctrl -> InvRepo : save(invoice)
     activate InvRepo
     InvRepo --> Ctrl : invoice

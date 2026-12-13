@@ -56,8 +56,8 @@ What each state allows ("refused" = the default exception):
 | `submitForApproval` | to Pending approval (UC-17) | refused | refused | refused | refused | refused | refused |
 | `issue` | yes, if no approval is needed | yes, with a current approval | refused | refused | refused | refused | refused |
 | `recordSent` | no effect | no effect | to Sent | no effect | no effect | no effect | no effect |
-| `refreshPaymentStatus` | no effect | no effect | balance 0 → Paid; past due → Overdue | same as Issued | balance > 0 again (reversal, B2) → Sent or Overdue | no effect | balance > 0 again → Sent or Overdue; balance 0 → stays Rectified |
-| `correctionIssued` | no effect | no effect | balance 0 → Rectified, otherwise Sent or Overdue (decision 13) | same as Issued | same as Issued | no effect | same as Issued |
+| `refreshPaymentStatus` | no effect | no effect | balance 0 → Paid; past due → Overdue | same as Issued | balance > 0 again (reversal, B2) → Issued, Sent or Overdue | no effect | balance > 0 again → Issued, Sent or Overdue; balance 0 → stays Rectified |
+| `correctionIssued` | no effect | no effect | balance 0 → Rectified, otherwise Issued, Sent or Overdue (decision 13) | same as Issued | same as Issued | no effect | same as Issued |
 | `createCorrection` | refused | refused | linked corrective draft (FR2.8) | same | same | same | same (a further correction of the same original, decision 1) |
 | `markUncollectible` | refused | refused | yes, with approval (FR3.5, FR11) | yes, with approval | refused | refused | refused |
 
@@ -85,6 +85,7 @@ public interface InvoiceState {
     default void editDraft(Invoice i, InvoiceProposal p, int v) { throw refused("editDraft"); }
     default void recordSent(Invoice i) { }                        // no effect
     default void refreshPaymentStatus(Invoice i, DateTime now) { } // no effect
+    default void correctionIssued(Invoice i, DateTime now) { }    // no effect
     // ... issue, submitForApproval, createCorrection, markUncollectible: refused
 }
 
@@ -246,7 +247,7 @@ class FreePeriodPricing implements PricingStrategy {
 | Target (interface the client expects) | `PaymentGateway`, `CommunicationService` |
 | Adapter | `PaymentProviderAdapter`, `EmailAdapter`, `WhatsAppAdapter` |
 | Adaptee (incompatible existing API) | `PaymentProviderApi`, `SmtpClient`, `WhatsAppCloudApi` |
-| Client | `CollectionsController`, `InvoicingController`, `ReportingOperationsController`, `ConfigurationController` (through the target interfaces) |
+| Client | `AccessController`, `CollectionsController`, `InvoicingController`, `ReportingOperationsController`, `ConfigurationController` (through the target interfaces) |
 
 #### Code example
 
@@ -284,7 +285,7 @@ public class PaymentProviderAdapter implements PaymentGateway {   // Adapter
 
 ## Effect on the other design artifacts
 
-- **Class diagram:** new view V8 (page 10). The overview shows the new classes in package `V8: Design Patterns`. `Invoice` gains `state`, `changeState`, `submitForApproval` and `markSent`; `CommercialException` gains `pricingStrategy(currency)`; `Subscription` declares `activeException`; `Money` gains `multiply`; `Notification` stores the chosen channel; `UserRepository` gains `findAdministrators`.
-- **Physical ER diagram:** unchanged. The invoice still stores `status`; state objects are not persisted.
-- **Sequence diagrams:** with Observer, the reconciliation and monthly-generation diagrams publish a `DomainEvent` instead of creating a `Notification` directly. The issue-invoice diagram calls `markSent()` after the first dispatch.
-- **Component diagram:** unchanged. `DomainEventPublisher` and the listeners belong to the existing Workflow Services component.
+- **Class diagram:** new view V8 (page 10). The overview shows the new classes in package `V8: Design Patterns`. `Invoice` gains `state`, `changeState`, `submitForApproval` and `markSent`; `CommercialException` gains `pricingStrategy(currency)`; `Subscription` declares `activeException`; `Money` gains `multiply`; `Notification` stores the chosen channel; `NotificationEvent` gains `PAYMENT_NEEDS_REVIEW`; `UserRepository` gains `findAdministrators`.
+- **Physical ER diagram:** `notifications.channel`, `notification_preferences` (for `User.channelFor`) and `issued_snapshots` (for fiscal recovery) were added to `er-diagram.pu`. The invoice still stores `status`; V8 state, strategy, observer and adaptee classes are not persisted.
+- **Sequence diagrams:** with Observer, the reconciliation and monthly-generation diagrams publish a `DomainEvent` instead of creating a `Notification` directly. The issue-invoice diagram calls `markSent()` after a successful dispatch.
+- **Component diagram & allocation:** `DomainEventPublisher`, `StaffNotifier` and `AlertRuleEvaluator` belong to `Workflow Services` (documented in `component-allocation.md` and annotated in View 4b of `component-diagram.pu`), and V8 adaptees are mapped to their adapter components.
