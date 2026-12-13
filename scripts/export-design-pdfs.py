@@ -4,13 +4,11 @@
 import argparse
 import copy
 import html
-import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
-from xml.etree import ElementTree
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -100,7 +98,7 @@ PATTERN_FIGURES = {
                'RectifiedState'),
               ('P1 State', 'FR2.3.1, B2, decision 13')),
     'observer': (('DomainEventPublisher', 'DomainEventListener', 'StaffNotifier', 'AlertRuleEvaluator', 'DomainEvent',
-                  'Notification', 'WorkRepository', 'UserRepository', 'AlertRule'),
+                  'Notification', 'WorkRepository', 'UserRepository', 'InvoiceRepository', 'AlertRule'),
                  ('P2 Observer', 'FR7, FR7.1, FR7.1.2', 'FR7.2, event-driven')),
     'strategy': (('Subscription', 'CommercialException', 'PricingStrategy', 'StandardPricing', 'TimeLimitedDiscountPricing',
                   'FreePeriodPricing', 'ExtraServicePricing'), ('P3 Strategy', 'return baseRate.multiply')),
@@ -205,7 +203,7 @@ def diagram_pdf(destination, title, diagrams, introduction='', base=SRC, extra_s
     pages = [introduction] if introduction else []
     style = []
     for index, diagram in enumerate(diagrams, 1):
-        svg = ElementTree.parse(diagram).getroot()
+        svg = ET.parse(diagram).getroot()
         _, _, width, height = map(float, svg.attrib['viewBox'].split())
         # Preserve readable vector text on the large class and sequence sheets.
         scale = min(0.72, 13200 / max(width, height))
@@ -239,12 +237,18 @@ def main():
         arch = SRC / 'architectural-view'
         structure = SRC / 'structure-diagrams'
         behavior = SRC / 'behavioral-diagrams'
+        data = SRC / 'data-design'
         class_files = class_sources(work)
         class_names = ['class-diagram-view-map', *(p.stem for p in class_files if p.stem != 'class-diagram-view-map')]
-        plantuml(args.plantuml_jar.resolve(), [arch / 'component-diagram.pu',
-                  *(behavior / f'{n}.pu' for n in SEQUENCES), *class_files], out)
+        plantuml(args.plantuml_jar.resolve(), [
+            arch / 'component-diagram.pu',
+            *(behavior / f'{n}.pu' for n in SEQUENCES),
+            structure / 'domain-model.pu',
+            data / 'er-diagram.pu',
+            *class_files,
+        ], out)
 
-        for name in (*COMPONENTS, *SEQUENCES, *class_names):
+        for name in (*COMPONENTS, *SEQUENCES, *class_names, 'domain-model', 'er-diagram'):
             shutil.copyfile(out / f'{name}.png', SRC / 'img' / f'{name}.png')
         for name in SEQUENCES:
             shutil.copyfile(out / f'{name}.svg', SRC / 'img' / f'{name}.svg')
@@ -265,7 +269,9 @@ def main():
         for destination, title, diagrams, guide in (
             (DOC / 'architectural-view' / 'component-diagram.pdf', 'Component views', COMPONENTS, ''),
             (DOC / 'behavioral-diagrams' / 'sequence-diagrams.pdf', 'Sequence diagrams', SEQUENCES, sequence_guide),
+            (DOC / 'structure-diagrams' / 'domain-model.pdf', 'Domain model', ('domain-model',), ''),
             (DOC / 'structure-diagrams' / 'class-diagram.pdf', 'Class diagram', class_names, ''),
+            (DOC / 'data-design' / 'er-diagram.pdf', 'Physical ER diagram', ('er-diagram',), ''),
         ):
             diagram_pdf(destination, title, [out / f'{n}.svg' for n in diagrams], guide)
 
