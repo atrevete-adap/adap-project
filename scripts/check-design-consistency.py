@@ -314,10 +314,14 @@ known_interfaces = all_ports_cd | contracts.keys() | entry_interfaces
 
 # --- V8 Observer & Design Pattern allocation checks
 v8_allocated_ports = set()
+v8_documented_classes = set()
+v8_class_ports = {}
 v8_section_matches = list(re.finditer(
     r'^##\s+([^\n]*(?:V8|Design Pattern|Domain Events|Workflow Services)[^\n]*)\n([\s\S]*?)(?=^##\s+|\Z)',
     allocation, re.M | re.I,
 ))
+if not v8_section_matches:
+    problems.append('[allocation] missing V8 Domain Events & Design Pattern Allocation section in component-allocation.md')
 for sec_match in v8_section_matches:
     sec_title = sec_match.group(1).strip()
     sec_body = sec_match.group(2)
@@ -352,30 +356,50 @@ for sec_match in v8_section_matches:
                         for tok in re.findall(r'\b([A-Z][A-Za-z0-9]*)\b', val):
                             if tok in all_ports_cd:
                                 row_ports.append(tok)
+            if row_classes:
+                v8_documented_classes.update(row_classes)
             if row_classes and row_ports:
                 for p in row_ports:
                     if not any((c, p) in class_dependencies or (c, p) in class_realizations for c in row_classes):
                         problems.append(
                             f'[allocation:{sec_title}] port {p} listed for {", ".join(row_classes)} has no class dependency or realization'
                         )
+                for c in row_classes:
+                    v8_class_ports.setdefault(c, set()).update(row_ports)
                 comp_cell = cells[0].strip('` ')
                 for p in row_ports:
                     v8_allocated_ports.add((comp_cell, p))
 
+required_v8_observer_classes = ('DomainEventPublisher', 'StaffNotifier', 'AlertRuleEvaluator')
+v8_observer_port_deps = (
+    ('StaffNotifier', 'WorkRepository'),
+    ('StaffNotifier', 'UserRepository'),
+    ('AlertRuleEvaluator', 'WorkRepository'),
+    ('AlertRuleEvaluator', 'InvoiceRepository'),
+)
 for sub, sup in (
     ('StaffNotifier', 'DomainEventListener'),
     ('AlertRuleEvaluator', 'DomainEventListener'),
 ):
     if (sub, sup) not in class_realizations:
         problems.append(f'[v8] missing realization {sub} ..|> {sup} in class diagram')
-for src_cls, dst_port in (
-    ('StaffNotifier', 'WorkRepository'),
-    ('StaffNotifier', 'UserRepository'),
-    ('AlertRuleEvaluator', 'WorkRepository'),
-    ('AlertRuleEvaluator', 'InvoiceRepository'),
-):
+for src_cls, dst_port in v8_observer_port_deps:
     if (src_cls, dst_port) not in class_dependencies:
         problems.append(f'[v8] missing dependency {src_cls} ..> {dst_port} in class diagram')
+if v8_section_matches:
+    for cls_name in required_v8_observer_classes:
+        if cls_name not in v8_documented_classes:
+            problems.append(f'[allocation:V8] missing required V8 Observer class {cls_name} in component-allocation.md')
+    expected_v8_observer_ports = set(v8_observer_port_deps) | {
+        (src_cls, dst_port)
+        for src_cls, dst_port in class_dependencies
+        if src_cls in required_v8_observer_classes and dst_port in all_ports_cd
+    }
+    for src_cls, dst_port in sorted(expected_v8_observer_ports):
+        if dst_port not in v8_class_ports.get(src_cls, set()):
+            problems.append(
+                f'[allocation:V8] {src_cls} is missing documented port dependency {dst_port} in component-allocation.md'
+            )
 
 v8_label_sources = {'StaffNotifier', 'AlertRuleEvaluator', 'DomainEventPublisher', 'InvoiceState',
                     'Subscription', 'CommercialException', 'SystemTimer', 'Scheduler'}
@@ -538,10 +562,15 @@ def pluralize_table(snake):
     return snake + 's'
 
 
+# Minimal explicit alias map for role-named FKs whose column name does not end in parent PK:
+# (child_alias, fk_column) -> parent_alias
+ER_FK_PARENT_ALIASES = {}
+
+
 def validate_er_diagram(path):
     er_name = os.path.basename(path)
     er_txt = open(path, encoding='utf-8').read()
-    entities = {}  # alias -> {'table', 'pks': list, 'cols': dict(col->(nn, tags)), 'fks': list((col, nn))}
+    entities = {}  # alias -> {'table', 'pks': list, 'cols': dict(col->(nn, tags)), 'fks': list((col, nn, tags))}
     edges = []     # (ln, parent, child, parent_card, child_card, label)
     cur_ent = None
     in_note = False
@@ -589,7 +618,7 @@ def validate_er_diagram(path):
                 if 'PK' in tags:
                     entities[cur_ent]['pks'].append(col)
                 if 'FK' in tags:
-                    entities[cur_ent]['fks'].append((col, not_null))
+                    entities[cur_ent]['fks'].append((col, not_null, tags))
             continue
         rm = ER_EDGE.match(raw)
         if rm:
@@ -620,7 +649,7 @@ def validate_er_diagram(path):
     for alias, info in sorted(entities.items()):
         fks = info['fks']
         inc = incoming[alias]
-        nn_fks = sum(1 for _, nn in fks if nn)
+        nn_fks = sum(1 for _, nn, _ in fks if nn)
         null_fks = len(fks) - nn_fks
         mand_edges = sum(1 for _, _, pcard, _, _ in inc if pcard == '||')
         opt_edges = sum(1 for _, _, pcard, _, _ in inc if 'o' in pcard)
@@ -633,32 +662,62 @@ def validate_er_diagram(path):
                 f'[{er_name}] {alias} FK nullability mismatch: {nn_fks} NOT NULL (*) / {null_fks} nullable FK(s) '
                 f'vs {mand_edges} mandatory (||) / {opt_edges} optional (|o) incoming edge(s)'
             )
-        else:
-            # Per-parent optionality check whenever each FK uniquely matches a parent PK suffix
-            parent_fk_counts = {}
-            all_matched = True
-            inc_parents = {p for _, p, _, _, _ in inc}
-            for col, nn in fks:
+
+        # Match every [FK] column to an incoming parent PK (exact or _<pk> suffix, or explicit alias)
+        # and verify per-parent nullability and child-side cardinality for single-column UNIQUE / sole-PK FKs.
+        inc_parents = {p for _, p, _, _, _ in inc}
+        parent_fk_counts = {}
+        unique_fks_by_parent = {}
+        all_matched = True
+        for col, nn, tags in fks:
+            alias_target = ER_FK_PARENT_ALIASES.get((alias, col))
+            if alias_target is not None:
+                cands = [alias_target] if alias_target in inc_parents else []
+            else:
                 cands = [p for p in inc_parents if any(col == pk or col.endswith('_' + pk) for pk in entities[p]['pks'])]
-                if len(cands) != 1:
-                    all_matched = False
-                    break
-                p = cands[0]
-                nn_c, null_c = parent_fk_counts.get(p, (0, 0))
-                parent_fk_counts[p] = (nn_c + (1 if nn else 0), null_c + (0 if nn else 1))
-            if all_matched:
-                parent_edge_counts = {}
-                for _, p, pcard, _, _ in inc:
-                    m_c, o_c = parent_edge_counts.get(p, (0, 0))
-                    parent_edge_counts[p] = (m_c + (1 if pcard == '||' else 0), o_c + (1 if 'o' in pcard else 0))
-                for p in sorted(inc_parents):
-                    fk_pair = parent_fk_counts.get(p, (0, 0))
-                    edge_pair = parent_edge_counts.get(p, (0, 0))
-                    if fk_pair != edge_pair:
-                        problems.append(
-                            f'[{er_name}] {p} -> {alias} FK nullability mismatch: '
-                            f'FKs(NOT NULL={fk_pair[0]}, nullable={fk_pair[1]}) vs edges(||={edge_pair[0]}, |o={edge_pair[1]})'
-                        )
+            if len(cands) != 1:
+                all_matched = False
+                if len(cands) == 0:
+                    problems.append(
+                        f'[{er_name}] {alias}.{col} [FK] does not match any incoming parent PK '
+                        f'(incoming parents: {", ".join(sorted(inc_parents)) or "none"})'
+                    )
+                else:
+                    problems.append(
+                        f'[{er_name}] {alias}.{col} [FK] ambiguously matches multiple incoming parents: '
+                        f'{", ".join(sorted(cands))}'
+                    )
+                continue
+            p = cands[0]
+            nn_c, null_c = parent_fk_counts.get(p, (0, 0))
+            parent_fk_counts[p] = (nn_c + (1 if nn else 0), null_c + (0 if nn else 1))
+            if 'UNIQUE' in tags or ('PK' in tags and len(info['pks']) == 1):
+                unique_fks_by_parent.setdefault(p, []).append(col)
+
+        if all_matched and len(fks) == len(inc) and nn_fks == mand_edges and null_fks == opt_edges:
+            parent_edge_counts = {}
+            for _, p, pcard, _, _ in inc:
+                m_c, o_c = parent_edge_counts.get(p, (0, 0))
+                parent_edge_counts[p] = (m_c + (1 if pcard == '||' else 0), o_c + (1 if 'o' in pcard else 0))
+            for p in sorted(inc_parents):
+                fk_pair = parent_fk_counts.get(p, (0, 0))
+                edge_pair = parent_edge_counts.get(p, (0, 0))
+                if fk_pair != edge_pair:
+                    problems.append(
+                        f'[{er_name}] {p} -> {alias} FK nullability mismatch: '
+                        f'FKs(NOT NULL={fk_pair[0]}, nullable={fk_pair[1]}) vs edges(||={edge_pair[0]}, |o={edge_pair[1]})'
+                    )
+
+        for p, u_cols in sorted(unique_fks_by_parent.items()):
+            p_edges = [(ln, ccard) for ln, ep, _, ccard, _ in inc if ep == p]
+            one_to_one_edges = [e for e in p_edges if '{' not in e[1] and '}' not in e[1]]
+            many_edges = [e for e in p_edges if '{' in e[1] or '}' in e[1]]
+            if len(one_to_one_edges) < len(u_cols):
+                bad_lines = ', '.join(f'L{ln} ({ccard})' for ln, ccard in many_edges)
+                problems.append(
+                    f'[{er_name}] {p} -> {alias} uses crow\'s-foot many cardinality ({bad_lines}) '
+                    f'for single-column UNIQUE/sole-PK FK ({", ".join(u_cols)})'
+                )
 
     # Core persisted class -> ER table parity (V1-V5 classes minus explicit non-persisted allowlist)
     table_names = {info['table'] for info in entities.values()}

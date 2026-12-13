@@ -446,7 +446,7 @@ entity "payments" as payments {
     *amount : DECIMAL[12,2]
     *currency : CHAR[3]
     *payment_date : DATE
-    reference : VARCHAR[120]
+    reference : VARCHAR[150]
     *source : VARCHAR[30]
     description : VARCHAR[300]
     *evidence : TEXT

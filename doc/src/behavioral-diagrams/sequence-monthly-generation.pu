@@ -74,11 +74,51 @@ loop for each subscription
     InvRepo --> Ctrl : invoice [0..1]
     deactivate InvRepo
 
-    alt already invoiced (FR14.3, no duplicates)
+    alt already invoiced and completed (FR14.3, no duplicates)
         Ctrl -> Run : recordItem(ref, "issuance", SKIPPED, "already invoiced")
         activate Run
         Run --> Ctrl
         deactivate Run
+    else already issued, PDF missing or failed (UC-06 4b / UC-19 9a-10a)
+        Ctrl -> Ctrl : resumeDocumentStage(ctx, invoice)
+        activate Ctrl
+        deactivate Ctrl
+        alt documentStage == PRESERVED
+            Ctrl -> Ctrl : sendInvoice(ctx, invoice)
+            activate Ctrl
+            deactivate Ctrl
+            alt delivery accepted
+                Ctrl -> Run : recordItem(ref, "delivery", CREATED, null)
+                activate Run
+                Run --> Ctrl
+                deactivate Run
+            else delivery failed
+                Ctrl -> Run : recordItem(ref, "delivery", FAILED, reason)
+                activate Run
+                Run --> Ctrl
+                deactivate Run
+            end
+        else PDF or storage failed
+            Ctrl -> Run : recordItem(ref, "pdf", FAILED, reason)
+            activate Run
+            Run --> Ctrl
+            deactivate Run
+        end
+    else already preserved, delivery pending/failed (UC-06 4c / UC-19 11a)
+        Ctrl -> Ctrl : sendInvoice(ctx, invoice)
+        activate Ctrl
+        deactivate Ctrl
+        alt delivery accepted
+            Ctrl -> Run : recordItem(ref, "delivery", CREATED, null)
+            activate Run
+            Run --> Ctrl
+            deactivate Run
+        else delivery failed
+            Ctrl -> Run : recordItem(ref, "delivery", FAILED, reason)
+            activate Run
+            Run --> Ctrl
+            deactivate Run
+        end
     else not invoiced yet
         Ctrl -> Sub : buildRecurringProposal(period)
         activate Sub
@@ -110,6 +150,14 @@ loop for each subscription
             end note
             Inv --> Ctrl : snapshot
             deactivate Inv
+            Ctrl -> InvRepo : save(invoice)
+            activate InvRepo
+            note right of InvRepo
+              Persists legal number and IssuedSnapshot
+              before PDF work (UC-06 4b / UC-19 9a-10a).
+            end note
+            InvRepo --> Ctrl : invoice
+            deactivate InvRepo
 
             Ctrl -> Pdf : renderInvoice(snapshot, number)
             activate Pdf
@@ -119,27 +167,49 @@ loop for each subscription
             activate Storage
             Storage --> Ctrl : documentRef
             deactivate Storage
-            create Doc
-            Ctrl -> Doc : <<create>> InvoiceDocument(documentRef)
-            Ctrl -> Inv : attachOriginalDocument(document)
-            activate Inv
-            Inv --> Ctrl
-            deactivate Inv
-            Ctrl -> InvRepo : save(invoice)
-            activate InvRepo
-            InvRepo --> Ctrl : invoice
-            deactivate InvRepo
-            Ctrl -> Ctrl : sendInvoice(ctx, invoice)
-            activate Ctrl
-            note right of Ctrl
-              UC-20: email to the
-              eligible recipients.
-            end note
-            deactivate Ctrl
-            Ctrl -> Run : recordItem(ref, "delivery", CREATED, null)
-            activate Run
-            Run --> Ctrl
-            deactivate Run
+
+            alt PDF rendered and stored
+                create Doc
+                Ctrl -> Doc : <<create>> InvoiceDocument(documentRef)
+                Ctrl -> Inv : attachOriginalDocument(document)
+                activate Inv
+                Inv --> Ctrl
+                deactivate Inv
+                Ctrl -> InvRepo : save(invoice)
+                activate InvRepo
+                note right of InvRepo
+                  Persists DocumentStage.PRESERVED.
+                end note
+                InvRepo --> Ctrl : invoice
+                deactivate InvRepo
+                Ctrl -> Ctrl : sendInvoice(ctx, invoice)
+                activate Ctrl
+                note right of Ctrl
+                  UC-20: email to the
+                  eligible recipients.
+                end note
+                deactivate Ctrl
+                alt delivery accepted
+                    Ctrl -> Run : recordItem(ref, "delivery", CREATED, null)
+                    activate Run
+                    Run --> Ctrl
+                    deactivate Run
+                else delivery failed
+                    Ctrl -> Run : recordItem(ref, "delivery", FAILED, reason)
+                    activate Run
+                    Run --> Ctrl
+                    deactivate Run
+                end
+            else PDF or storage failed
+                note right of InvRepo
+                  Issued number & snapshot remain
+                  persisted; UC-20 is not called.
+                end note
+                Ctrl -> Run : recordItem(ref, "pdf", FAILED, reason)
+                activate Run
+                Run --> Ctrl
+                deactivate Run
+            end
         end
     end
 end
@@ -170,11 +240,10 @@ deactivate Sched
 note over Sched, InvRepo
   Recovery (UC-06 1a / UC-19): after an outage the Scheduler calls
   generateMonthlyInvoices() again for the missed period. Step [06]
-  skips subscriptions already issued and preserved, so only the
-  missing invoices are created. If an invoice was issued (number and
-  IssuedSnapshot persisted) before PDF preservation or delivery failed,
-  recovery retains the issued number/snapshot and resumes only the
-  missing stage via resumeDocumentStage() / sendInvoice().
+  checks existing invoices: completed ones are skipped, while issued
+  invoices with missing PDF or pending/failed delivery retain their
+  legal number and IssuedSnapshot and resume only the missing stage
+  via resumeDocumentStage() / sendInvoice().
 end note
 
 @enduml
