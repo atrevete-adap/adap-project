@@ -267,7 +267,7 @@ else ready to issue
     activate Att
     Att --> Ctrl
     deactivate Att
-    opt [receipt.status in {SENT, DELIVERED}]
+    opt receipt.status in {SENT, DELIVERED}
         Ctrl -> Inv : markSent()
         activate Inv
         note right of Inv : ISSUED -> SENT (State, #96;\nQUEUED waits for delivery report)
