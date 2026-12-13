@@ -59,9 +59,10 @@ hide User methods
 hide Concept methods
 !elseif ($VIEW == "invoicing")
 title V2 - Invoicing and Fiscal Records
-caption Responsibility: Invoice drafts, issuance, immutable fiscal snapshots, numbering series, corrections and accounting periods.\nAnchors (attributes only; full definition in home view): Customer & Subscription -> V1 Customers, AutomationRun -> V5 Operations.
+caption Responsibility: Invoice drafts, issuance, immutable fiscal snapshots, numbering series, corrections and accounting periods.\nAnchors (attributes only; full definition in home view): Customer & Subscription -> V1 Customers, User -> V4 Access, AutomationRun -> V5 Operations.
 hide Customer methods
 hide Subscription methods
+hide User methods
 hide AutomationRun methods
 !elseif ($VIEW == "collections")
 title V3 - Delivery, Payments and Issue Follow-Up
@@ -89,7 +90,7 @@ title V6 - Application Layer and Coordination
 caption Responsibility: Use-case controllers, execution context, internal Scheduler, SystemTimer and required domain ports.\nAnchors: Domain ports & repositories -> V7 Ports and Adapters (interfaces always show their full contract); DomainEventPublisher -> V8 (Observer).
 !elseif ($VIEW == "patterns")
 title V8 - Design Patterns: State, Observer, Strategy and Adapter
-caption Four GoF patterns integrated into the model (Sessions 3.3-3.4). Notes show the key code.\nAnchors (full definition in home view): Invoice -> V2 and Subscription -> V1 show attributes only, Notification -> V4 without methods; CommercialException (V1), AlertRule (V4), ports and adapters (V7) in full, because their operations take part in the pattern.
+caption Four GoF patterns integrated into the model (Sessions 3.3-3.4). Notes show the key code.\nAnchors (full definition in home view): Invoice -> V2 and Subscription -> V1 show attributes only, Notification -> V4 without methods; InvoiceStatus (V2), CommercialException (V1), AlertRule (V4), ports (PaymentGateway, CommunicationService, WorkRepository, UserRepository, InvoiceRepository) and adapters (V7) in full, because their operations or values take part in the pattern.
 hide Invoice methods
 hide Subscription methods
 hide Notification methods
@@ -354,7 +355,7 @@ package "V2: Invoicing and Fiscal Records" {
         + findDeliveryAttempt(providerMessageRef: String): DeliveryAttempt [0..1]
         + isNotified(): Boolean
         + createCorrection(reason: String, proposal: InvoiceProposal): Invoice
-        + linkCorrection(correction: Invoice): void
+        + linkCorrection(correction: Invoice, now: DateTime): void
         + isCorrective(): Boolean
         + adjustedTotal(): Money
         + allocatedAmount(): Money
@@ -425,7 +426,8 @@ package "V2: Invoicing and Fiscal Records" {
         - kind: PeriodKind
         - status: PeriodStatus
         - reason: String [0..1]
-        + close(reason: String): void
+        - closedAt: DateTime [0..1]
+        + close(reason: String, closedBy: User, closedAt: DateTime): void
         + reopen(reason: String): void
         + allowsFinancialChange(hasExceptionalAuthority: Boolean): Boolean
         + blockingExceptions(): List<String>
@@ -541,7 +543,7 @@ package "V3: Delivery, Payments and Follow-Up" {
     class Payment $collections #FFF3C9 {
         - amount: Money
         - date: Date
-        - reference: String
+        - reference: String [0..1]
         - source: PaymentSource
         - providerTransactionId: String
         - processedEventIds: Set<String>
@@ -695,7 +697,7 @@ package "V3: Delivery, Payments and Follow-Up" {
 !if ($VIEW == "all")
 package "V4: Access Control, Approvals and Workspace" {
 !endif
-    class User $access $customers $collections $operations #FFF3C9 {
+    class User $access $customers $invoicing $collections $operations #FFF3C9 {
         - corporateEmail: String
         - role: Role
         - capabilities: Set<Capability>
@@ -1012,7 +1014,7 @@ package "V5: Policies, Automation, Audit and Backups" {
         - version: Integer [0..1]
         - status: ReportStatus
         - documentRef: DocumentRef [0..1]
-        - retainedUntil: Date
+        - retainedUntil: Date [0..1]
         + markFailed(stage: String): void
         + isDownloadable(now: DateTime): Boolean
     }
@@ -1171,7 +1173,7 @@ package "V6: Application Layer" {
         + confirmImport(ctx: ExecutionContext, customerImport: CustomerImport): CustomerImport
         + previewSubscription(ctx: ExecutionContext, customer: Customer, terms: SubscriptionTerms): Preview
         + confirmSubscription(ctx: ExecutionContext, customer: Customer, terms: SubscriptionTerms): Subscription
-        + pauseSubscription(ctx: ExecutionContext, subscription: Subscription, reason: String, startDate: Date, reactivationDate: Date): SubscriptionPause
+        + pauseSubscription(ctx: ExecutionContext, subscription: Subscription, reason: String, startDate: Date, reactivationDate: Date [0..1]): SubscriptionPause
         + reactivateSubscription(ctx: ExecutionContext, subscription: Subscription, date: Date): Subscription
         + requestCommercialException(ctx: ExecutionContext, subscription: Subscription, type: ExceptionType, value: Decimal, startDate: Date, endDate: Date): ApprovalRequest
         + createDueReviews(ctx: ExecutionContext, year: Integer): AutomationRun
@@ -1334,6 +1336,7 @@ package "V7: Ports and Adapters" {
 
     interface CommunicationService <<interface>> $ports $application $patterns #DDF0E0 {
         + send(message: OutboundMessage, recipients: List<Contact>, channel: DeliveryChannel): DispatchReceipt
+        + sendToStaff(message: OutboundMessage, recipients: List<User>, channel: DeliveryChannel): DispatchReceipt
         + verifyDeliveryReport(channel: DeliveryChannel, rawReport: String): DeliveryEvidence [0..1]
         + queryStatus(channel: DeliveryChannel, providerMessageRef: String): DeliveryEvidence [0..1]
     }
@@ -1375,9 +1378,10 @@ package "V7: Ports and Adapters" {
         + findBillable(period: YearMonth): List<Subscription>
         + findDueForReview(year: Integer): List<Subscription>
         + save(subscription: Subscription): Subscription
+        + saveCancellation(cancellation: Cancellation): Cancellation
     }
 
-    interface InvoiceRepository <<interface>> $ports $application #DDF0E0 {
+    interface InvoiceRepository <<interface>> $ports $application $patterns #DDF0E0 {
         + findOpenByReference(reference: String): List<Invoice>
         + findForSubscriptionPeriod(subscription: Subscription, period: YearMonth): Invoice [0..1]
         + findOutstanding(customer: Customer): List<Invoice>
@@ -1473,6 +1477,7 @@ package "V7: Ports and Adapters" {
         - reportSecret: String
         - client: SmtpClient
         + send(message: OutboundMessage, recipients: List<Contact>, channel: DeliveryChannel): DispatchReceipt
+        + sendToStaff(message: OutboundMessage, recipients: List<User>, channel: DeliveryChannel): DispatchReceipt
         + verifyDeliveryReport(channel: DeliveryChannel, rawReport: String): DeliveryEvidence [0..1]
         + queryStatus(channel: DeliveryChannel, providerMessageRef: String): DeliveryEvidence [0..1]
     }
@@ -1482,6 +1487,7 @@ package "V7: Ports and Adapters" {
         - reportSecret: String
         - api: WhatsAppCloudApi
         + send(message: OutboundMessage, recipients: List<Contact>, channel: DeliveryChannel): DispatchReceipt
+        + sendToStaff(message: OutboundMessage, recipients: List<User>, channel: DeliveryChannel): DispatchReceipt
         + verifyDeliveryReport(channel: DeliveryChannel, rawReport: String): DeliveryEvidence [0..1]
         + queryStatus(channel: DeliveryChannel, providerMessageRef: String): DeliveryEvidence [0..1]
     }
@@ -1529,7 +1535,7 @@ package "V7: Ports and Adapters" {
         - providerTransactionId: String
         - amount: Money
         - date: Date
-        - reference: String
+        - reference: String [0..1]
         - description: String [0..1]
     }
 
@@ -1735,8 +1741,11 @@ Subscription "0..*" --> "1..* concepts" Concept
 Subscription "0..*" --> "0..1 tier" RateTier
 Subscription "1" *--> "0..* pauses" SubscriptionPause
 AnnualReview "0..*" --> "1 subscription" Subscription
-AnnualReview "0..*" --> "1 proposedTier" RateTier
-Cancellation "0..1" --> "1 subscription" Subscription
+AnnualReview "0..*" --> "0..1 proposedTier" RateTier
+Cancellation "0..*" --> "1 subscription" Subscription
+note on link
+  {at most one PENDING or CONFIRMED per subscription}
+end note
 !endif
 
 ' --- V2: Invoicing and Fiscal Records
@@ -1759,6 +1768,7 @@ Invoice "0..*" --> "0..1 generatedBy" AutomationRun
 InvoiceLine "0..*" --> "0..1 concept" Concept
 InvoiceLine "0..*" --> "1 tax" Tax
 Concept "0..*" --> "0..1 defaultTax" Tax
+AccountingPeriod "0..*" --> "0..1 closedBy" User
 !endif
 
 ' --- V3: Delivery, Payments and Issue Follow-Up
@@ -1768,7 +1778,7 @@ Concept "0..*" --> "0..1 defaultTax" Tax
 ' locate the attempt and navigate Invoice --> Customer --> User.
 Invoice "1" --> "0..* deliveries" DeliveryAttempt
 DeliveryAttempt "0..*" --> "1..* recipients" Contact
-DeliveryAttempt "0..*" --> "0..1 template" MessageTemplate
+DeliveryAttempt "0..*" --> "1 template" MessageTemplate
 DeliveryAttempt "0..*" --> "0..1 reminder" Reminder
 Reminder "0..*" --> "1 invoice" Invoice
 Reminder "0..*" --> "0..1 sentBy" AutomationRun
@@ -1867,6 +1877,7 @@ StaffNotifier ..> Notification : create
 StaffNotifier ..> WorkRepository : saveNotification
 StaffNotifier ..> UserRepository : findAdministrators
 AlertRuleEvaluator ..> WorkRepository : findActiveAlertRules, saveNotification
+AlertRuleEvaluator ..> InvoiceRepository : findOutstanding
 AlertRuleEvaluator ..> AlertRule : matches, matchesCustomer
 AlertRuleEvaluator ..> Notification : create
 
@@ -1946,6 +1957,9 @@ Scheduler ..> ExecutionContext : system identity
 AccessController ..> UserRepository
 AccessController ..> AuditRepository
 AccessController ..> PasswordHasher
+AccessController ..> CommunicationService
+AccessController ..> CustomerRepository
+AccessController ..> WorkRepository
 CustomerSubscriptionController ..> CustomerRepository
 CustomerSubscriptionController ..> SubscriptionRepository
 CustomerSubscriptionController ..> AnnualRevenueProvider
@@ -1970,8 +1984,9 @@ CollectionsController ..> DocumentStorage
 CollectionsController ..> CommunicationService
 CollectionsController ..> ConfigurationRepository
 CollectionsController ..> AuditRepository
-CollectionsController ..> WorkRepository
 ApprovalController ..> ApprovalRepository
+ApprovalController ..> ConfigurationRepository
+ApprovalController ..> AuditRepository
 ReportingOperationsController ..> WorkRepository
 ReportingOperationsController ..> ReportRepository
 ReportingOperationsController ..> AccountingPeriodRepository

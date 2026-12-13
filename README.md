@@ -49,7 +49,7 @@ This project models and designs an **independent, internal responsive web applic
   - `doc/scrum-reports/` — `scrum-report.pdf`, `scrum-report-delivery-2.pdf`.
 - `doc/src/` — Editable source files, mirroring the same view folders:
   - `doc/src/architectural-view/` — `architecture.md`, `component-diagram.pu` and `component-allocation.md` (workflow modules, classes and ports).
-  - `doc/src/user-manual/` — editable user manual aligned with the UI screen IDs.
+  - `doc/src/user-manual/` — `user-manual.md` (editable user manual aligned with the UI screen IDs).
   - `doc/src/structure-diagrams/` — `domain-model.pu`, `class-diagram-view-map.pu`, `class-diagram.pu` (one source, Overview + V1–V8 modular views), `class-diagram-traceability.md` (Reading Guide and Traceability) and `design-patterns.md` (pattern rationale and code examples).
   - `doc/src/behavioral-diagrams/` — `use-case-diagram.pu`, [`use-cases/`](doc/src/behavioral-diagrams/use-cases/README.md) (Cockburn contracts UC-01 to UC-22 with index and traceability; `use-case-specification.md` redirects to this index), and `sequence-*.pu`.
   - `doc/src/data-design/` — `er-diagram.pu`.
@@ -65,7 +65,7 @@ This project models and designs an **independent, internal responsive web applic
 - `scripts/render-wireframes.cjs` — `node scripts/render-wireframes.cjs` renders all `doc/src/ui-design/wireframes/ui-*.html` files to 2x PNGs in `doc/src/img/` and verifies zero horizontal overflow on `360×800` mobile captures.
 - `scripts/export-ui-pdf.cjs` — `node scripts/export-ui-pdf.cjs` exports `doc/src/ui-design/ui-design.md` to `doc/ui-design/ui-design.pdf`.
 - `scripts/check-design-consistency.py` — `python3 scripts/check-design-consistency.py` checks class, component and sequence contracts, dependencies and ports.
-- `scripts/export-design-pdfs.py` — regenerates the architecture, component, sequence, class and user-manual deliverables. Run `python3 scripts/export-design-pdfs.py --help` for the required tools and options.
+- `scripts/export-design-pdfs.py` — regenerates `architecture.pdf`, `component-diagram.pdf`, `sequence-diagrams.pdf`, `domain-model.pdf`, `class-diagram.pdf`, `class-diagram-traceability.pdf`, `design-patterns.pdf`, `er-diagram.pdf`, and `user-manual.pdf`. Run `python3 scripts/export-design-pdfs.py --help` for the required tools and options.
 - `README.md` — Project overview and documentation index.
 - `.gitignore` — Git ignore rules.
 
@@ -82,12 +82,12 @@ Status as of 12/12/2026. Work addresses the Submission 2 evaluation feedback (#7
 | UML class diagram: remove invalid stereotypes, fix enums, and redesign `AnnotationTarget` | #80 | Done (PR #99) |
 | UML class diagram: complete core classes, fix bidirectional associations, and document views | #81 | Done (PR #98) |
 | Architecture & component diagram: split God components, fix interfaces, client/server boundary, and intra-layer links | #82 | Done (PR #102) |
-| UML sequence diagrams: add missing activation boxes and review UML notation | #83 | Open |
-| Manual cross-diagram consistency audit (ERD, Class, Component, Sequence) | #84 | First pass in PR #102; second reviewer pending |
+| UML sequence diagrams: add missing activation boxes and review UML notation | #83 | Done (PR #105, updated in PR #106) |
+| Manual cross-diagram consistency audit (ERD, Class, Component, Sequence) | #84 | In review (PR #108) — final cross-diagram audit & fixes |
 | UI: graphical user interface wireframes traced to use cases (UC-01 to UC-22) | #94 | Done (PR #101) |
 | UI: navigation modeling diagram (screens, transitions, and guard conditions) | #95 | Done (PR #104) |
-| Design Patterns: integrate >=4 GoF patterns into UML class diagram and document rationale | #96 | Open |
-| Documentation: create User Manual for TurbineH (`.pdf`) | #97 | Manual aligned with the final navigation and reviewed by Víctor; follow-up in PR #107 |
+| Design Patterns: integrate >=4 GoF patterns into UML class diagram and document rationale | #96 | Done (PR #106) |
+| Documentation: create User Manual for TurbineH (`.pdf`) | #97 | Done (PR #102, PR #107) |
 | Update README for Submission 3 | #85 | Done (PR #92) |
 | Scrum Report – Submission 3 | #86 | Open |
 | Export Submission 3 artifacts to PDF in `doc/` | #87 | Open |
@@ -113,7 +113,7 @@ Status as of 15/11/2026. Each artifact is tracked as an issue on the project boa
 | UML sequence diagram: prepare, issue and send an invoice | `behavioral-diagrams/sequence-issue-invoice.pu` | #47 | Done |
 | UML sequence diagram: reconcile a payment | `behavioral-diagrams/sequence-reconcile-payment.pu` | #49 | Done |
 | UML sequence diagram: cancellation with debt query | `behavioral-diagrams/sequence-cancellation.pu` | #50 | Done (PR #75) |
-| Consistency check across the design artifacts | `scripts/check-design-consistency.py`, decisions in `structure-diagrams/class-diagram-traceability.md` (section 9) | #51 | Done (final check 15/11: 0 problems) |
+| Consistency check across the design artifacts | `scripts/check-design-consistency.py`, decisions in `structure-diagrams/class-diagram-traceability.md` (Section 4) | #51 | Done (final check 15/11: 0 problems) |
 | Scrum Report (Markdown + PDF) | `scrum-reports/scrum-report-delivery-2.md` and `doc/scrum-reports/scrum-report-delivery-2.pdf` | #53 | Final version in PR #39 |
 
 The feedback on Submission 1 that affects the design was applied first, in Sprint 3 (#27–#38): Functional Requirements consolidated into 80 parent FRs with sub-requirements and MoSCoW priorities on the parents, User Requirements in standard format with UR → FR traceability, measurable NFRs, use case diagram notation fixes, and the Time actor replaced by the system Scheduler.

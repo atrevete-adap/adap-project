@@ -119,9 +119,9 @@ Customer "1..*" -- "0..*" Contact : has
 Customer "1" -- "0..*" Subscription : contracts
 Subscription "0..*" -- "1..*" Concept : bills
 Subscription "1" -- "0..*" AnnualReview : reviewed in
-AnnualReview "0..*" -- "1" RateTier : proposes
+AnnualReview "0..*" -- "0..1" RateTier : proposes
 Subscription "0..*" -- "0..1" RateTier : priced by
-Subscription "1" -- "0..1" Cancellation : ended by
+Subscription "1" -- "0..*" Cancellation : ended by
 
 ' --- invoicing and collection
 Customer "1" -- "0..*" Invoice : is billed with

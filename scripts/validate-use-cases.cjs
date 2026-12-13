@@ -19,7 +19,9 @@ const frRefs = text => unique(text.match(/(?<![A-Za-z0-9])FR\d+(?:\.\d+)*/g) || 
 const ucRefs = text => unique(text.match(/\bUC-\d{2}\b/g) || []);
 const field = (text, name) => text.match(new RegExp('^\\* \\*\\*' + name + ':\\*\\* (.+)$', 'm'))?.[1];
 const section = (text, heading) => {
-  const tail = text.slice(text.indexOf(heading) + heading.length);
+  const idx = text.indexOf(heading);
+  if (idx === -1) return '';
+  const tail = text.slice(idx + heading.length);
   return tail.split('\n## ')[0];
 };
 const rows = text => text.split('\n').filter(line => /^\| /.test(line)).map(line => line.split('|').slice(1, -1).map(cell => cell.trim()));
@@ -51,11 +53,12 @@ const index = read(`${directory}/README.md`);
 const inventory = rows(section(index, '## 2. Inventory')).filter(row => /^\[UC-/.test(row[0]));
 check(same(inventory.flatMap(row => ucRefs(row[0])), ids), 'Inventory IDs differ from contract filenames.');
 check(inventory.length === contracts.length, 'Inventory has duplicate or missing rows.');
+const handoffFile = 'notes/delivery2-use-case-handoff.md';
 const active = [
   ['README.md', read('README.md')],
   ['doc/src/behavioral-diagrams/use-case-specification.md', read('doc/src/behavioral-diagrams/use-case-specification.md')],
   [`${directory}/README.md`, index],
-  ['notes/delivery2-use-case-handoff.md', read('notes/delivery2-use-case-handoff.md')],
+  ...(fs.existsSync(path.join(root, handoffFile)) ? [[handoffFile, read(handoffFile)]] : []),
   ...contracts.map(uc => [uc.file, uc.text])
 ];
 for (const [file, text] of active) {
@@ -99,14 +102,14 @@ for (const uc of contracts) {
     check(/^The (system|Operational User|Administrator|Super Administrator) |^(Communication Service|External Application) /.test(m[2]), `${uc.id} step ${m[1]}: acting party not explicit.`);
     check(!/; (?:the (?:system|user)|Communication Service)/i.test(m[2]), `${uc.id} step ${m[1]}: combined acting parties.`);
   });
+  uc.scenario = scenario;
+  uc.extensions = uc.text.split('* **Extensions:**')[1] || '';
   const labels = [...uc.text.matchAll(/^  \* \*\*(\d+)([a-z])\.\*\* (.+):$/gm)];
   check(labels.length > 0, `${uc.id}: no labelled extensions.`);
-  check(labels.length === (uc.extensions || uc.text.split('* **Extensions:**')[1] || '').split('\n').filter(line => /^  \* /.test(line)).length, `${uc.id}: malformed extension label or condition.`);
+  check(labels.length === uc.extensions.split('\n').filter(line => /^  \* /.test(line)).length, `${uc.id}: malformed extension label or condition.`);
   check(unique(labels.map(m => m[1] + m[2])).length === labels.length, `${uc.id}: duplicate extension labels.`);
   for (const label of labels) check(Number(label[1]) >= 1 && Number(label[1]) <= steps.length, `${uc.id}: extension ${label[1]}${label[2]} targets a missing step.`);
   for (const jump of uc.text.matchAll(/\bstep (\d+)\b/gi)) check(Number(jump[1]) >= 1 && Number(jump[1]) <= steps.length, `${uc.id}: jump to missing step ${jump[1]}.`);
-  uc.scenario = scenario;
-  uc.extensions = uc.text.split('* **Extensions:**')[1] || '';
   for (const branch of uc.extensions.split(/^  \* /m).slice(1)) {
     const actions = [...branch.matchAll(/^    (\d+)\. (.+)$/gm)];
     check(actions.length > 0, `${uc.id}: extension without numbered actions.`);

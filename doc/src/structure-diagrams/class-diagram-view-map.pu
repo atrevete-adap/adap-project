@@ -50,13 +50,14 @@ rectangle "<b>Domain Model Views (V1 - V5)</b>" as DomainGroup #F5F7FA {
 }
 
 ' Application -> Ports (dependency inversion) & Domain
-V6 ..> V7 : 45 controller -> port\n& repository dependencies
+V6 ..> V7 : 49 controller -> port\n& repository dependencies
 V6 ..> DomainGroup : coordinates domain classes\n(domain never depends on V6)
 
 ' Cross-view domain connections (tail view -> anchor home view)
 V1 --> V2 : Concept
 V1 --> V4 : User (responsible, runBy)
 V2 --> V1 : Customer, Subscription
+V2 --> V4 : User (closedBy)
 V2 --> V5 : AutomationRun (generatedBy)
 V3 --> V2 : Invoice (deliveries, allocations [B2], issues)
 V3 --> V1 : Customer, Contact
@@ -70,7 +71,7 @@ V2 --> V8 : InvoiceState (State)
 V1 ..> V8 : PricingStrategy (Strategy)
 V8 ..> V4 : Notification, AlertRule (Observer)
 V7 --> V8 : adaptees (Adapter)
-V8 ..> V7 : WorkRepository, UserRepository (Observer)
+V8 ..> V7 : WorkRepository, UserRepository,\nInvoiceRepository (Observer)
 V6 ..> V8 : DomainEventPublisher (Observer)
 
 note right of V7

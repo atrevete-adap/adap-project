@@ -87,7 +87,7 @@ UI_01 -u-> UI_00 : Sign out or [session expired]
 UI_01 -u-> SH_5 : Direct URL [capability missing]
 SH_5 --> UI_01 : Back to workspace
 UI_01 -u-> SH_4 : Idle timeout (any screen)
-SH_4 --> UI_01 : Extend session
+SH_4 --> UI_01 : Stay signed in
 SH_4 -r-> UI_00 : Timeout or Sign out
 
 ' --- Tier 2: Customers & Subscriptions (Nav-1b) ---
@@ -222,11 +222,11 @@ UI_01 -l-> SH_5 : Direct URL\n[capability missing]
 SH_5 -r-> UI_01 : Back to workspace
 
 UI_01 -r-> SH_4 : Idle timeout
-SH_4 -l-> UI_01 : Extend session
+SH_4 -l-> UI_01 : Stay signed in
 SH_4 -u-> UI_00 : Timeout or Sign out
 
 ' --- Tier 3: Workspace Settings, Jobs Tray & Mobile Reflow ---
-state "UI-01.a · Notification Prefs" as UI_01_a <<modal>> : In-app, Email, Digest (FR7.2)
+state "UI-01.a · Notification Prefs" as UI_01_a <<modal>> : In-app, Email, Digest (FR7.1.2)
 state "UI-01.b · Alert Rules" as UI_01_b <<modal>> : Closed-set rules (UC-09 1c)
 state "SH-3 · Jobs Tray" as SH_3 <<async>> : Async operations > 1,000 items\n(FR14, FR8.7)
 state "UI-01-M · Mobile Workspace" as UI_01_M <<mobile>> : 360x800 single-column reflow\n5-tab bar + ☰ drawer (NFR-02)
@@ -310,6 +310,7 @@ state "UI-05.d · 4. Import Result" as UI_05_d : Counters + rejected CSV
 state "UI-03.a · Duplicate Tax ID" as UI_03_a <<modal>> : Amber warning (P6)\nNever auto-merged (FR1.8)
 state "UI-03.b · Deactivate Gate" as UI_03_b <<gate>> : Logical delete only (UC-02 8b)
 
+UI_01 --> UI_05_a : Import CSV\n[IMPORT_CUSTOMERS]
 UI_02 --> UI_05_a : Import CSV [IMPORT_CUSTOMERS]
 UI_05_a -u-> UI_02 : Cancel
 UI_05_a --> UI_05_b : Next [valid UTF-8]
@@ -537,7 +538,7 @@ UI_14_e --> UI_14_e : Reject [blockers 4a or 4b]
 
 ' --- Row 3: Configuration (UI-16) & Staff Access (UI-15) ---
 state "UI-16 · Configuration" as UI_16 : Billing · Policies · Calendar\nNo 'Run now' (P3)
-state "UI-16.a · Policy Gate (L2)" as UI_16_a <<gate>> : Prospective version (FR13.1.4)
+state "UI-16.a · Policy Gate (L2)" as UI_16_a <<gate>> : Prospective version (FR13.3)
 state "UI-16.b · ES/EN Templates" as UI_16_b : Token chips + test-to-self
 
 state "UI-15.a · Staff List" as UI_15_a : Active · Invite failed (8a)

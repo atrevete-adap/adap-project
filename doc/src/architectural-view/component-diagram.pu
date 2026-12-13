@@ -60,7 +60,7 @@ StaffEndpoint ..> ApplicationOperations
 RestAPI ..> ApplicationOperations
 IntegrationEndpoint ..> ApplicationOperations
 Scheduler ..> ApplicationOperations : scheduled actions
-SystemTimer ..> JobTrigger : tick
+SystemTimer ..> JobTrigger : onTick
 Workflows ..> BusinessModel : apply rules
 Workflows ..> PersistenceAdapter : repository ports
 Workflows ..> ProviderAdapters : integration ports
@@ -287,12 +287,14 @@ left to right direction
 title 3. Integration ports
 package "Application consumers" #EFF5FA {
   component "Authentication" as Auth
+  component "Staff Administration" as StaffAdmin
   component "Annual Rate Review" as RateReview
   component "Invoice Issuance" as Issuance
   component "Invoice Delivery" as Delivery
   component "Payment Reconciliation" as Reconcile
   component "Reminder Processing" as Reminders
   component "Billing Support" as Support
+  component "Daily Workspace" as Workspace
   component "External Access" as ExternalAccess
   component "Financial Reporting" as Reporting
   component "Billing Configuration" as BillingConfig
@@ -319,6 +321,8 @@ package "Infrastructure providers" #F7FAFC {
 }
 
 Auth ..> PasswordHasher
+Auth ..> CommunicationService
+StaffAdmin ..> CommunicationService
 RateReview ..> AnnualRevenueProvider
 Issuance ..> PdfRenderer
 Issuance ..> DocumentStorage
@@ -327,6 +331,7 @@ Delivery ..> DocumentStorage
 Reconcile ..> PaymentGateway
 Reminders ..> CommunicationService
 Support ..> DocumentStorage
+Workspace ..> CommunicationService
 ExternalAccess ..> PasswordHasher
 Reporting ..> CommunicationService
 Reporting ..> PdfRenderer
@@ -378,6 +383,7 @@ skinparam noteBorderColor #B98C49
 left to right direction
 title 4a. Persistence ports · customer, invoice and payment records
 package "Application consumers" #EFF5FA {
+  component "Staff Administration" as StaffAdmin
   component "Customer Registry" as Registry
   component "Subscription Lifecycle" as Subscriptions
   component "Annual Rate Review" as RateReview
@@ -405,6 +411,7 @@ package "Infrastructure providers" #F7FAFC {
   component "Persistence Adapter" as PersistenceAdapter
 }
 
+StaffAdmin ..> CustomerRepository
 Registry ..> CustomerRepository
 Subscriptions ..> CustomerRepository
 Subscriptions ..> SubscriptionRepository
@@ -464,6 +471,7 @@ package "Application consumers" #EFF5FA {
   component "Annual Rate Review" as RateReview
   component "Invoice Issuance" as Issuance
   component "Invoice Delivery" as Delivery
+  component "Financial Approval" as Approval
   component "Payment Reconciliation" as Reconcile
   component "Reminder Processing" as Reminders
   component "Billing Support" as Support
@@ -492,6 +500,7 @@ package "Infrastructure providers" #F7FAFC {
 
 Auth ..> UserRepository
 StaffAdmin ..> UserRepository
+StaffAdmin ..> WorkRepository
 StaffAdmin ..> AuditRepository
 Registry ..> AuditRepository
 Subscriptions ..> WorkRepository
@@ -501,11 +510,11 @@ Issuance ..> AuditRepository
 Issuance ..> ConfigurationRepository
 Issuance ..> AutomationRunRepository
 Delivery ..> ConfigurationRepository
-Reconcile ..> WorkRepository
+Approval ..> ConfigurationRepository
+Approval ..> AuditRepository
 Reconcile ..> AuditRepository
 Reminders ..> ConfigurationRepository
 Support ..> IssueRepository
-Support ..> WorkRepository
 Support ..> AuditRepository
 Workspace ..> WorkRepository
 Debt ..> AuditRepository
@@ -535,5 +544,8 @@ Database -- RelationalStore
 note bottom of Database
   The physical ER diagram specifies tables and constraints.
   Consumers and owning classes are listed in the allocation table.
+  V8 Observer (in Workflow Services): DomainEventPublisher
+  notifies StaffNotifier (WorkRepository, UserRepository) and
+  AlertRuleEvaluator (WorkRepository; InvoiceRepository in View 4a).
 end note
 @enduml

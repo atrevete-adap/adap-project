@@ -92,10 +92,12 @@ else Verified settled transaction evidence
       Collections -> Collections: reconcileAutomatically(systemCtx, payment)
       activate Collections
 
-      Collections -> Invoices: findOpenByReference(evidence.reference)
-      activate Invoices
-      Invoices --> Collections: eligible open invoice candidates
-      deactivate Invoices
+      opt evidence.reference != null
+        Collections -> Invoices: findOpenByReference(evidence.reference)
+        activate Invoices
+        Invoices --> Collections: eligible open invoice candidates
+        deactivate Invoices
+      end
 
       opt Exactly one candidate
         Collections -> PaymentEntity: matchesExactly(invoice)

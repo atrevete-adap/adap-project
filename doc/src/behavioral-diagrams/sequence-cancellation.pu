@@ -119,9 +119,9 @@ alt New staff request
     activate CustRepo
     CustRepo --> CustCtrl : customer
     deactivate CustRepo
-    CustCtrl -> SubRepo : save(subscription)
+    CustCtrl -> SubRepo : saveCancellation(cancellation)
     activate SubRepo
-    SubRepo --> CustCtrl : subscription
+    SubRepo --> CustCtrl : cancellation
     deactivate SubRepo
     CustCtrl -> WorkRepo : saveTask(task)
     activate WorkRepo
@@ -130,9 +130,9 @@ alt New staff request
     CustCtrl --> Staff : pending cancellation
     deactivate CustCtrl
 else Pending intake task
-    Staff -> RepCtrl : openWorkItem(staffCtx, task)
+    Staff -> RepCtrl : openWorkItem(staffCtx, workItem)
     activate RepCtrl
-    RepCtrl --> Staff : authorised pending task
+    RepCtrl --> Staff : authorised pending workItem
     deactivate RepCtrl
 end
 
@@ -190,6 +190,10 @@ alt Current obligations available and effective date valid
     CustCtrl -> SubRepo : save(subscription)
     activate SubRepo
     SubRepo --> CustCtrl : subscription
+    deactivate SubRepo
+    CustCtrl -> SubRepo : saveCancellation(cancellation)
+    activate SubRepo
+    SubRepo --> CustCtrl : cancellation
     deactivate SubRepo
     CustCtrl -> AuditRepo : append(entry)
     activate AuditRepo

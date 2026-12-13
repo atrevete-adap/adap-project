@@ -52,6 +52,7 @@ const srcLines = fs.readFileSync(puSrc, 'utf8').replace(/\r\n/g, '\n').split('\n
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'turbineh-nav-'));
 const spawnEnv = { ...process.env, PLANTUML_LIMIT_SIZE: '8192' };
 const useShell = !jarPath && process.platform === 'win32';
+const quoteShellArg = arg => (useShell ? `"${arg.replace(/"/g, '\\"')}"` : arg);
 
 try {
   for (const [view, pngName] of VIEWS) {
@@ -62,7 +63,7 @@ try {
     const cmd = jarPath ? 'java' : 'plantuml';
     const cmdArgs = jarPath
       ? ['-Djava.awt.headless=true', '-DPLANTUML_LIMIT_SIZE=8192', '-jar', jarPath, '-tpng', '-o', tmpDir, tmpPu]
-      : ['-tpng', '-o', tmpDir, tmpPu];
+      : ['-tpng', '-o', quoteShellArg(tmpDir), quoteShellArg(tmpPu)];
 
     const res = spawnSync(cmd, cmdArgs, {
       stdio: 'inherit',

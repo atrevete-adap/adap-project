@@ -47,7 +47,7 @@ The infrastructure System Timer requires **JobTrigger**, provided by the applica
 | Backup creation | Backup Management | UC-21, FR9 |
 | Annual review tasks | Annual Rate Review | UC-04, FR5 |
 | Financial summaries | Financial Reporting | UC-12, FR8.8 |
-| Daily digests and configured alerts | Daily Workspace | UC-09, FR7.1.2 and FR7.2; alert scope remains a proposal |
+| Daily digests and time-based overdue alerts (`INVOICE_OVERDUE_DAYS`) | Daily Workspace | UC-09, FR7.1.2 and FR7.2 (time-based alert rule via `evaluateAlertRules`; event-driven rules `SENDING_FAILED_TIMES` and `OUTSTANDING_BALANCE_ABOVE` are evaluated synchronously by V8 `AlertRuleEvaluator` via `DomainEventPublisher` in Workflow Services) |
 
 Restoration requires explicit Super Administrator confirmation. A timer tick never confirms it.
 
