@@ -313,6 +313,11 @@ entry_interfaces = {name for name, _, _ in markdown_table(allocation, 'Entry con
 known_interfaces = all_ports_cd | contracts.keys() | entry_interfaces
 
 # --- V8 Observer & Design Pattern allocation checks
+allowed_v8_components = {
+    'Workflow Services',
+    'Business Model (Domain)',
+    'Provider Adapters (Infrastructure)',
+}
 v8_allocated_ports = set()
 v8_documented_classes = set()
 v8_class_ports = {}
@@ -339,6 +344,13 @@ for sec_match in v8_section_matches:
             cells = [c.strip() for c in row_line.strip('|').split('|')]
             if len(cells) != len(headers):
                 continue
+            if any(k in headers[0] for k in ('component', 'module', 'layer')):
+                comp_cell = cells[0].strip('` ')
+                if comp_cell not in allowed_v8_components:
+                    problems.append(
+                        f'[allocation:{sec_title}] unknown V8 architectural component {comp_cell!r} '
+                        f'(expected one of: {", ".join(sorted(allowed_v8_components))})'
+                    )
             row_map = dict(zip(headers, cells))
             row_classes = []
             for h, val in row_map.items():
@@ -674,7 +686,11 @@ def validate_er_diagram(path):
             if alias_target is not None:
                 cands = [alias_target] if alias_target in inc_parents else []
             else:
-                cands = [p for p in inc_parents if any(col == pk or col.endswith('_' + pk) for pk in entities[p]['pks'])]
+                cands = [
+                    p for p in inc_parents
+                    if len(entities[p]['pks']) == 1
+                    and (col == entities[p]['pks'][0] or col.endswith('_' + entities[p]['pks'][0]))
+                ]
             if len(cands) != 1:
                 all_matched = False
                 if len(cands) == 0:
@@ -708,7 +724,8 @@ def validate_er_diagram(path):
                         f'FKs(NOT NULL={fk_pair[0]}, nullable={fk_pair[1]}) vs edges(||={edge_pair[0]}, |o={edge_pair[1]})'
                     )
 
-        for p, u_cols in sorted(unique_fks_by_parent.items()):
+        for p in sorted(inc_parents):
+            u_cols = unique_fks_by_parent.get(p, [])
             p_edges = [(ln, ccard) for ln, ep, _, ccard, _ in inc if ep == p]
             one_to_one_edges = [e for e in p_edges if '{' not in e[1] and '}' not in e[1]]
             many_edges = [e for e in p_edges if '{' in e[1] or '}' in e[1]]
@@ -717,6 +734,12 @@ def validate_er_diagram(path):
                 problems.append(
                     f'[{er_name}] {p} -> {alias} uses crow\'s-foot many cardinality ({bad_lines}) '
                     f'for single-column UNIQUE/sole-PK FK ({", ".join(u_cols)})'
+                )
+            if len(one_to_one_edges) > len(u_cols):
+                bad_lines = ', '.join(f'L{ln} ({ccard})' for ln, ccard in one_to_one_edges)
+                problems.append(
+                    f'[{er_name}] {p} -> {alias} uses 1/0..1 child cardinality ({bad_lines}) '
+                    f'without a single-column [FK, UNIQUE] or sole [PK, FK] referencing {p}'
                 )
 
     # Core persisted class -> ER table parity (V1-V5 classes minus explicit non-persisted allowlist)

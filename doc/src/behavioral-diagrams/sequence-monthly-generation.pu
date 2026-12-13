@@ -82,39 +82,44 @@ loop for each subscription
     else already issued, PDF missing or failed (UC-06 4b / UC-19 9a-10a)
         Ctrl -> Ctrl : resumeDocumentStage(ctx, invoice)
         activate Ctrl
-        deactivate Ctrl
         alt documentStage == PRESERVED
+            Ctrl --> Ctrl : invoice
+            deactivate Ctrl
             Ctrl -> Ctrl : sendInvoice(ctx, invoice)
             activate Ctrl
+            Ctrl --> Ctrl : attempt
             deactivate Ctrl
-            alt delivery accepted
+            alt attempt.status != FAILED
                 Ctrl -> Run : recordItem(ref, "delivery", CREATED, null)
                 activate Run
                 Run --> Ctrl
                 deactivate Run
-            else delivery failed
-                Ctrl -> Run : recordItem(ref, "delivery", FAILED, reason)
+            else attempt.status == FAILED
+                Ctrl -> Run : recordItem(ref, "delivery", FAILED, attempt.failureReason)
                 activate Run
                 Run --> Ctrl
                 deactivate Run
             end
         else PDF or storage failed
-            Ctrl -> Run : recordItem(ref, "pdf", FAILED, reason)
+            Ctrl --> Ctrl : docError
+            deactivate Ctrl
+            Ctrl -> Run : recordItem(ref, "pdf", FAILED, docError)
             activate Run
             Run --> Ctrl
             deactivate Run
         end
-    else already preserved, delivery pending/failed (UC-06 4c / UC-19 11a)
+    else already preserved, no attempt or last attempt FAILED (UC-06 4c / UC-19 11a)
         Ctrl -> Ctrl : sendInvoice(ctx, invoice)
         activate Ctrl
+        Ctrl --> Ctrl : attempt
         deactivate Ctrl
-        alt delivery accepted
+        alt attempt.status != FAILED
             Ctrl -> Run : recordItem(ref, "delivery", CREATED, null)
             activate Run
             Run --> Ctrl
             deactivate Run
-        else delivery failed
-            Ctrl -> Run : recordItem(ref, "delivery", FAILED, reason)
+        else attempt.status == FAILED
+            Ctrl -> Run : recordItem(ref, "delivery", FAILED, attempt.failureReason)
             activate Run
             Run --> Ctrl
             deactivate Run
@@ -161,51 +166,66 @@ loop for each subscription
 
             Ctrl -> Pdf : renderInvoice(snapshot, number)
             activate Pdf
-            Pdf --> Ctrl : content
-            deactivate Pdf
-            Ctrl -> Storage : store(content)
-            activate Storage
-            Storage --> Ctrl : documentRef
-            deactivate Storage
-
-            alt PDF rendered and stored
-                create Doc
-                Ctrl -> Doc : <<create>> InvoiceDocument(documentRef)
-                Ctrl -> Inv : attachOriginalDocument(document)
-                activate Inv
-                Inv --> Ctrl
-                deactivate Inv
-                Ctrl -> InvRepo : save(invoice)
-                activate InvRepo
-                note right of InvRepo
-                  Persists DocumentStage.PRESERVED.
-                end note
-                InvRepo --> Ctrl : invoice
-                deactivate InvRepo
-                Ctrl -> Ctrl : sendInvoice(ctx, invoice)
-                activate Ctrl
-                note right of Ctrl
-                  UC-20: email to the
-                  eligible recipients.
-                end note
-                deactivate Ctrl
-                alt delivery accepted
-                    Ctrl -> Run : recordItem(ref, "delivery", CREATED, null)
-                    activate Run
-                    Run --> Ctrl
-                    deactivate Run
-                else delivery failed
-                    Ctrl -> Run : recordItem(ref, "delivery", FAILED, reason)
+            alt PDF rendered
+                Pdf --> Ctrl : content
+                deactivate Pdf
+                Ctrl -> Storage : store(content)
+                activate Storage
+                alt PDF stored
+                    Storage --> Ctrl : documentRef
+                    deactivate Storage
+                    create Doc
+                    Ctrl -> Doc : <<create>> InvoiceDocument(documentRef)
+                    Ctrl -> Inv : attachOriginalDocument(document)
+                    activate Inv
+                    Inv --> Ctrl
+                    deactivate Inv
+                    Ctrl -> InvRepo : save(invoice)
+                    activate InvRepo
+                    note right of InvRepo
+                      Persists DocumentStage.PRESERVED.
+                    end note
+                    InvRepo --> Ctrl : invoice
+                    deactivate InvRepo
+                    Ctrl -> Ctrl : sendInvoice(ctx, invoice)
+                    activate Ctrl
+                    note right of Ctrl
+                      UC-20: email to the
+                      eligible recipients.
+                    end note
+                    Ctrl --> Ctrl : attempt
+                    deactivate Ctrl
+                    alt attempt.status != FAILED
+                        Ctrl -> Run : recordItem(ref, "delivery", CREATED, null)
+                        activate Run
+                        Run --> Ctrl
+                        deactivate Run
+                    else attempt.status == FAILED
+                        Ctrl -> Run : recordItem(ref, "delivery", FAILED, attempt.failureReason)
+                        activate Run
+                        Run --> Ctrl
+                        deactivate Run
+                    end
+                else storage failed
+                    Storage --> Ctrl : storageError
+                    deactivate Storage
+                    note right of InvRepo
+                      Issued number & snapshot remain
+                      persisted; UC-20 is not called.
+                    end note
+                    Ctrl -> Run : recordItem(ref, "pdf", FAILED, storageError)
                     activate Run
                     Run --> Ctrl
                     deactivate Run
                 end
-            else PDF or storage failed
+            else PDF render failed
+                Pdf --> Ctrl : pdfError
+                deactivate Pdf
                 note right of InvRepo
                   Issued number & snapshot remain
-                  persisted; UC-20 is not called.
+                  persisted; Storage & UC-20 are not called.
                 end note
-                Ctrl -> Run : recordItem(ref, "pdf", FAILED, reason)
+                Ctrl -> Run : recordItem(ref, "pdf", FAILED, pdfError)
                 activate Run
                 Run --> Ctrl
                 deactivate Run
@@ -241,7 +261,7 @@ note over Sched, InvRepo
   Recovery (UC-06 1a / UC-19): after an outage the Scheduler calls
   generateMonthlyInvoices() again for the missed period. Step [06]
   checks existing invoices: completed ones are skipped, while issued
-  invoices with missing PDF or pending/failed delivery retain their
+  invoices with missing PDF or no/failed delivery attempt retain their
   legal number and IssuedSnapshot and resume only the missing stage
   via resumeDocumentStage() / sendInvoice().
 end note
