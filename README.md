@@ -46,7 +46,7 @@ This project models and designs an **independent, internal responsive web applic
   - `doc/data-design/` — `er-diagram.pdf`.
   - `doc/ui-design/` — `ui-design.pdf` (annotated GUI wireframes traced to `UC-01`–`UC-22`, role/capability matrix, `NFR-01`/`NFR-02` rationale, UML navigation model with Overview + modular views N1a, N1b, N2a, N2b, N3 on A4-landscape pages, guard catalog, AST forward/reverse reachability verification, and out-of-scope guardrails).
   - `doc/requirements/` — `requirements.pdf`.
-  - `doc/scrum-reports/` — `scrum-report.pdf`, `scrum-report-delivery-2.pdf`.
+  - `doc/scrum-reports/` — `scrum-report.pdf`, `scrum-report-delivery-2.pdf`, `scrum-report-delivery-3.pdf`.
 - `doc/src/` — Editable source files, mirroring the same view folders:
   - `doc/src/architectural-view/` — `architecture.md`, `component-diagram.pu` and `component-allocation.md` (workflow modules, classes and ports).
   - `doc/src/user-manual/` — `user-manual.md` (editable user manual aligned with the UI screen IDs).
@@ -55,7 +55,7 @@ This project models and designs an **independent, internal responsive web applic
   - `doc/src/data-design/` — `er-diagram.pu`.
   - `doc/src/ui-design/` — [`ui-design.md`](doc/src/ui-design/ui-design.md), [`navigation-model.pu`](doc/src/ui-design/navigation-model.pu) (single-source PlantUML navigation model: Overview + Views N1a, N1b, N2a, N2b, N3), and `wireframes/` (25 editable mid-fidelity HTML wireframes sharing `wireframe.css`).
   - `doc/src/requirements/` — `requirements.md` (Business, User, Functional with sub-requirements and MoSCoW priorities, Non-Functional Requirements, contradictions and out-of-scope items).
-  - `doc/src/scrum-reports/` — `scrum-report.md` (Submission 1) and `scrum-report-delivery-2.md` (Submission 2).
+  - `doc/src/scrum-reports/` — `scrum-report.md` (Submission 1), `scrum-report-delivery-2.md` (Submission 2), and `scrum-report-delivery-3.md` (Submission 3).
   - `doc/src/img/` — Exported diagram images (including the `pattern-*.svg` figures), rendered UI wireframes (`ui-*.png`), and GitHub Projects board screenshots.
 - `notes/` — Coordination and review notes; not part of the deliverables.
 - `scripts/validate-use-cases.cjs` — `node scripts/validate-use-cases.cjs` checks the use case contracts' structure, links and traceability against the requirements.
@@ -73,7 +73,7 @@ This project models and designs an **independent, internal responsive web applic
 
 ## 4. Submission 3: User Interface Design, Design Patterns, and Documentation (delivery date: December 15, 2026)
 
-Status as of 12/12/2026. Work addresses the Submission 2 evaluation feedback (#78–#84) alongside the Submission 3 mandatory deliverables and Scrum tracking (#85–#91, #94–#97).
+Status as of 14/12/2026. Work addresses the Submission 2 evaluation feedback (#78–#84) alongside the Submission 3 mandatory deliverables and Scrum tracking (#85–#91, #94–#97).
 
 | Work Item | Issue | Status |
 | :--- | :--- | :--- |
@@ -83,18 +83,23 @@ Status as of 12/12/2026. Work addresses the Submission 2 evaluation feedback (#7
 | UML class diagram: complete core classes, fix bidirectional associations, and document views | #81 | Done (PR #98) |
 | Architecture & component diagram: split God components, fix interfaces, client/server boundary, and intra-layer links | #82 | Done (PR #102) |
 | UML sequence diagrams: add missing activation boxes and review UML notation | #83 | Done (PR #105, updated in PR #106) |
-| Manual cross-diagram consistency audit (ERD, Class, Component, Sequence) | #84 | In review (PR #108) — final cross-diagram audit & fixes |
-| UI: graphical user interface wireframes traced to use cases (UC-01 to UC-22) | #94 | Done (PR #101) |
+| Manual cross-diagram consistency audit (ERD, Class, Component, Sequence) | #84 | Done (PR #108) |
+| UI: graphical user interface wireframes traced to use cases (UC-01 to UC-22) | #94 | Done (PR #101, Decision 14 in PR #103) |
 | UI: navigation modeling diagram (screens, transitions, and guard conditions) | #95 | Done (PR #104) |
 | Design Patterns: integrate >=4 GoF patterns into UML class diagram and document rationale | #96 | Done (PR #106) |
 | Documentation: create User Manual for TurbineH (`.pdf`) | #97 | Done (PR #102, PR #107) |
-| Update README for Submission 3 | #85 | Done (PR #92) |
-| Scrum Report – Submission 3 | #86 | Open |
+| Update README for Submission 3 | #85 | Done (PR #92, updated in PR #103, PR #108) |
+| Scrum Report – Submission 3 | #86 | In review |
 | Export Submission 3 artifacts to PDF in `doc/` | #87 | Open |
 | Presentation – Submission 3 slides | #88 | Open |
 | Presentation – rehearsal with timer | #89 | Open |
 | Balls method peer evaluation – Submission 3 | #90 | Open |
 | Submit `.zip` + repo URL to Campus Virtual – Submission 3 | #91 | Open |
+
+| Sprint | Dates | Goal |
+| :--- | :--- | :--- |
+| Sprint 6 | 03/12 – 09/12 | Reorganize repository folders, resolve Submission 2 feedback on core models, update README, and start UI wireframes. |
+| Sprint 7 | 10/12 – 14/12 | Complete architecture/sequence refactors, navigation model, GoF patterns, User Manual, cross-diagram consistency audit, and Scrum Report. |
 
 ---
 
