@@ -89,8 +89,8 @@ Status as of 14/12/2026. Work addresses the Submission 2 evaluation feedback (#7
 | Design Patterns: integrate >=4 GoF patterns into UML class diagram and document rationale | #96 | Done (PR #106) |
 | Documentation: create User Manual for TurbineH (`.pdf`) | #97 | Done (PR #102, PR #107) |
 | Update README for Submission 3 | #85 | Done (PR #92, updated in PR #103, PR #108) |
-| Scrum Report – Submission 3 | #86 | In review |
-| Export Submission 3 artifacts to PDF in `doc/` | #87 | Open |
+| Scrum Report – Submission 3 | #86 | Done (PR #109) |
+| Export Submission 3 artifacts to PDF in `doc/` | #87 | In review |
 | Presentation – Submission 3 slides | #88 | Open |
 | Presentation – rehearsal with timer | #89 | Open |
 | Balls method peer evaluation – Submission 3 | #90 | Open |
