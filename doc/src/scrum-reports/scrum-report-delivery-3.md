@@ -46,7 +46,7 @@ Delivery 2 closed with five improvement actions for Submission 3. Their status d
 | --- | --- | --- |
 | Plan Sprint 6 with tasks small enough to open a PR within two days | Partly met | PR `#92` opened on `03/12`, but most Sprint 6 PRs (`#93`, `#98`–`#102`) opened on `08/12`–`09/12`, causing `#82`, `#83`, and `#84` to carry over to Sprint 7. |
 | Review every PR within 24 hours and merge once approved | Mostly met | Most PRs (`#92`, `#93`, `#98`–`#101`, `#105`–`#110`) were reviewed and merged within 24 hours; multi-round reviews (`#102`, `#104`) spanned 2 days. |
-| Share one PlantUML setup and export images in the same PR as the source | Met | Diagram images and PDFs were exported in each PR; remaining stale exports (`er-diagram.pdf`, Submission 1 PDFs) were rebuilt in PR `#108` and PR `#110`. |
+| Share one PlantUML setup and export images in the same PR as the source | Partly met | Diagram images and PDFs were exported in each PR, but some exported artifacts remained outdated until rebuilt in PR `#108` (`er-diagram.pdf`) and PR `#110` (Submission 1 PDFs). |
 | Keep running `check-design-consistency.py` and trace UI screens to UCs and classes | Met | `check-design-consistency.py` was kept running and extended in PR `#108` (`9/9` mutation tests); UI wireframes (`#94`) and navigation (`#95`) were traced to `UC-01`–`UC-22` and checked with `validate-ui-traceability.cjs`. |
 | Name a backup owner for each task | Partly met | Paired co-ownership was used on `#97` (Pablo and Víctor), while other tasks kept a single owner; no task had to be reassigned. |
 
@@ -99,7 +99,7 @@ Project board: **ADAP - Atrévete** (GitHub Projects). Milestone for all tasks: 
 | #97 | Documentation: create User Manual for TurbineH (`.pdf`) | Pablo, Víctor | High | `design` | Sprint 7 | Done (PR #102 & PR #107, 12/12) | #94, #95 |
 | #86 | Scrum Report – Submission 3 | Héctor | High | `feedback`, `scrum` | Sprint 7 | Done (PR #109, 14/12; revised 15/12) | #78–#84, #94–#97 |
 | #87 | Export Submission 3 artifacts to PDF in `doc/` | Héctor | Medium | `scrum` | After Sprint 7 | Done (PR #110, 14/12) | #84, #86 |
-| #88 | Presentation – Submission 3 slides | All members | Medium | `scrum` | After delivery | Planned (presentation session) | #87 |
+| #88 | Presentation – Submission 3 slides | All members | Medium | `scrum` | After delivery | Done (15/12) | #87 |
 | #89 | Presentation – rehearsal with timer | All members | Medium | `scrum` | After delivery | Planned (presentation session) | #88 |
 | #90 | Balls method peer evaluation – Submission 3 | All members | High | `scrum` | After delivery | Planned (presentation session) | – |
 | #91 | Submit `.zip` + repo URL to Campus Virtual – Submission 3 | Héctor | High | `scrum` | After Sprint 7 | Planned (15/12) | #86, #87 |
@@ -217,9 +217,9 @@ No capture of the Sprint Backlog board view was taken at Sprint 6 planning; the 
   * **Impact:** After merging PR `#106`, mismatches remained across the ER diagram (stale `er-diagram.png`/`er-diagram.pdf` missing `invoices.disputed`, missing `notifications.channel`, and `audit_entries` drawn as `||` with nullable FKs), sequence diagrams (`recordItem` called with 3 vs. 4 arguments and unguarded `markSent()`), and `component-allocation.md` (missing V8 pattern allocation).
   * **Solution:** Executed a manual two-reviewer cross-diagram audit (PR `#108`), aligned all affected diagrams and PDFs, and hardened `scripts/check-design-consistency.py` and `scripts/validate-class-diagram.cjs` (9/9 mutation tests caught; `0 problems`).
   * **Status:** Resolved.
-* **Remaining packaging and oral presentation risk (`#88`–`#91`).**
-  * **Impact:** Submission 2 feedback (§6) noted over-reliance on reading a script during the oral presentation. Separately, two stale Submission 1 PDFs (`doc/requirements/requirements.pdf` and `doc/behavioral-diagrams/use-case-specification.pdf`) were flagged during `#84` and regenerated in `#87` (PR `#110`, merged `14/12`).
-  * **Solution:** Packaging and submission (`#91`) are scheduled for `15/12`, followed by concise visual slides (`#88`), a script-free timed rehearsal (`#89`) where each member defends their artifacts and design decisions, and the Balls method peer evaluation (`#90`).
+* **Remaining packaging and oral presentation risk (`#89`–`#91`).**
+  * **Impact:** Submission 2 feedback (§6) noted over-reliance on reading a script during the oral presentation. Separately, two stale Submission 1 PDFs (`doc/requirements/requirements.pdf` and `doc/behavioral-diagrams/use-case-specification.pdf`) were flagged during `#84` and regenerated in `#87` (PR `#110`, merged `14/12`), and the visual presentation slides (`#88`) were finalized on `15/12`.
+  * **Solution:** Packaging and submission (`#91`) are scheduled for `15/12`, followed by a script-free timed rehearsal (`#89`) where each member defends their artifacts and design decisions, and the Balls method peer evaluation (`#90`).
   * **Status:** Open (mitigation scheduled).
 
 ## 5. Final Assessment
@@ -232,7 +232,9 @@ No capture of the Sprint Backlog board view was taken at Sprint 6 planning; the 
 - Complete GUI wireframes (`UI-00`–`UI-18`, 25 responsive HTML/PNG captures) traced bidirectionally to `UC-01`–`UC-22` (`#94`), plus the UML navigation model (Overview + 5 modular views `N1a`–`N3`, RBAC guard catalog, AST reachability verification) (`#95`).
 - Four GoF design patterns (**State**, **Observer**, **Strategy**, **Adapter**) integrated into Class Diagram View `V8`, sequence diagrams, class-diagram traceability, and `design-patterns.pdf` (`#96`).
 - Role-based **User Manual** aligned with UI wireframes and navigation paths (`#97`).
-- Manual two-reviewer cross-diagram consistency audit (`#84`) — including V8 pattern allocation in `component-allocation.md` and hardened validators passing with `0 problems` (9/9 mutation tests caught) — plus this Scrum Report (`#86`, PR `#109`) and refreshed Submission 1 PDFs (`#87`, PR `#110`).
+- Manual two-reviewer cross-diagram consistency audit (`#84`) — including V8 pattern allocation in `component-allocation.md` and hardened validators passing with `0 problems` (9/9 mutation tests caught).
+
+On `14/12/2026`, this Scrum Report (`#86`, PR `#109`; revised on `15/12`) and the refreshed Submission 1 PDFs (`#87`, PR `#110`) were reviewed and merged into `main`. On `15/12/2026`, the Submission 3 presentation slides (`#88`) were finalized.
 
 **What went well.**
 
@@ -253,6 +255,5 @@ No capture of the Sprint Backlog board view was taken at Sprint 6 planning; the 
 To close Submission 3 and address the remaining evaluation points (including Submission 2 Feedback §6 on the oral presentation), the team will:
 
 1. **Finalize this Scrum Report revision and submit on time (`#86`, `#91`, `15/12`):** Merge this revised Scrum Report PDF, run all validation scripts one final time (`0 problems`), build the `.zip` archive mirroring the reorganized `doc/` structure, and submit the archive and repository URL to Campus Virtual before the `15/12/2026` deadline.
-2. **Prepare visual, script-free presentation slides (`#88`):** Focus slides on architectural improvements, UI wireframes/navigation guards, the four GoF design patterns, and cross-diagram consistency rather than dense text blocks.
-3. **Run a timed rehearsal without reading a script (`#89`):** Practice the delivery with a timer so each member can explain and defend their own artifacts and design decisions in response to questions.
-4. **Complete the Balls method peer evaluation (`#90`):** Reflect each member's technical contributions, review effort, and adherence to team norms (including authorship and attendance) during the presentation session.
+2. **Run a timed rehearsal without reading a script (`#89`):** Practice the delivery using the finalized visual slides (`#88`) with a timer so each member can explain and defend their own artifacts and design decisions in response to questions.
+3. **Complete the Balls method peer evaluation (`#90`):** Reflect each member's technical contributions, review effort, and adherence to team norms (including authorship and attendance) during the presentation session.

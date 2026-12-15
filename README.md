@@ -91,7 +91,7 @@ Status as of 15/12/2026. Work addresses the Submission 2 evaluation feedback (#7
 | Update README for Submission 3 | #85 | Done (PR #92, updated in PR #103, PR #108) |
 | Scrum Report – Submission 3 | #86 | Done (PR #109, revised 15/12) |
 | Export Submission 3 artifacts to PDF in `doc/` | #87 | Done (PR #110) |
-| Presentation – Submission 3 slides | #88 | Open |
+| Presentation – Submission 3 slides | #88 | Done |
 | Presentation – rehearsal with timer | #89 | Open |
 | Balls method peer evaluation – Submission 3 | #90 | Open |
 | Submit `.zip` + repo URL to Campus Virtual – Submission 3 | #91 | Open |
