@@ -25,7 +25,7 @@ This project models and designs an **independent, internal responsive web applic
 
 | Full Name | GitHub User | Submission 1 | Submission 2 | Submission 3 |
 | :--- | :--- | :--- | :--- | :--- |
-| **Adam Antonio Ehmidi Álvarez** | `@T00sahic` | Scrum Master | Team Member | Team Member |
+| **Adam Antonio Ehmidi Álvarez** | `@Toosahic` | Scrum Master | Team Member | Team Member |
 | **Héctor Encinas García** | `@HecTPlay` | Team Member | Team Member | Scrum Master |
 | **Deniz Klaastjerk Inan** | `@DenizUMA` | Team Member | Scrum Master | Team Member |
 | **Víctor Navas Ramos** | `@victornr1` | Team Member | Team Member | Team Member |
@@ -73,7 +73,7 @@ This project models and designs an **independent, internal responsive web applic
 
 ## 4. Submission 3: User Interface Design, Design Patterns, and Documentation (delivery date: December 15, 2026)
 
-Status as of 14/12/2026. Work addresses the Submission 2 evaluation feedback (#78–#84) alongside the Submission 3 mandatory deliverables and Scrum tracking (#85–#91, #94–#97).
+Status as of 15/12/2026. Work addresses the Submission 2 evaluation feedback (#78–#84) alongside the Submission 3 mandatory deliverables and Scrum tracking (#85–#91, #94–#97).
 
 | Work Item | Issue | Status |
 | :--- | :--- | :--- |
@@ -89,8 +89,8 @@ Status as of 14/12/2026. Work addresses the Submission 2 evaluation feedback (#7
 | Design Patterns: integrate >=4 GoF patterns into UML class diagram and document rationale | #96 | Done (PR #106) |
 | Documentation: create User Manual for TurbineH (`.pdf`) | #97 | Done (PR #102, PR #107) |
 | Update README for Submission 3 | #85 | Done (PR #92, updated in PR #103, PR #108) |
-| Scrum Report – Submission 3 | #86 | Done (PR #109) |
-| Export Submission 3 artifacts to PDF in `doc/` | #87 | In review |
+| Scrum Report – Submission 3 | #86 | Done (PR #109, revised 15/12) |
+| Export Submission 3 artifacts to PDF in `doc/` | #87 | Done (PR #110) |
 | Presentation – Submission 3 slides | #88 | Open |
 | Presentation – rehearsal with timer | #89 | Open |
 | Balls method peer evaluation – Submission 3 | #90 | Open |
